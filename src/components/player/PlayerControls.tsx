@@ -190,6 +190,7 @@ export function PlayerControls({
           >
             <Captions className="h-4 w-4" />
           </ControlButton>
+          <SubtitleSettings style={subtitleStyle} onChange={onSubtitleStyleChange} />
           <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
             <FileText className="h-4 w-4" />
           </ControlButton>
