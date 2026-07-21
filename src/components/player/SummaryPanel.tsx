@@ -141,6 +141,7 @@ export function SummaryPanel({
             </Button>
           </div>
         </motion.aside>
+        </>
       )}
     </AnimatePresence>
   );
