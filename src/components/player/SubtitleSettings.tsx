@@ -1,0 +1,164 @@
+import { Type } from "lucide-react";
+import { motion } from "framer-motion";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Slider } from "@/components/ui/slider";
+import {
+  type SubtitleStyle,
+  type SubtitlePosition,
+  type SubtitleTheme,
+  THEME_COLORS,
+} from "./subtitleStyle";
+
+const POSITIONS: { value: SubtitlePosition; label: string }[] = [
+  { value: "top", label: "Top" },
+  { value: "middle", label: "Middle" },
+  { value: "bottom", label: "Bottom" },
+];
+
+export function SubtitleSettings({
+  style,
+  onChange,
+}: {
+  style: SubtitleStyle;
+  onChange: (s: SubtitleStyle) => void;
+}) {
+  const set = <K extends keyof SubtitleStyle>(k: K, v: SubtitleStyle[K]) =>
+    onChange({ ...style, [k]: v });
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <motion.button
+          whileHover={{ scale: 1.06 }}
+          whileTap={{ scale: 0.94 }}
+          aria-label="Caption style"
+          title="Caption style"
+          className="grid h-9 w-9 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white"
+        >
+          <Type className="h-4 w-4" />
+        </motion.button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        sideOffset={8}
+        className="w-72 border-white/10 bg-black/90 p-4 text-white backdrop-blur-xl"
+        onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-white/50">
+          Caption style
+        </div>
+
+        {/* Font size */}
+        <Row label="Font size" value={`${style.fontSize}px`}>
+          <Slider
+            min={12}
+            max={28}
+            step={1}
+            value={[style.fontSize]}
+            onValueChange={(v) => set("fontSize", v[0])}
+          />
+        </Row>
+
+        {/* Background opacity */}
+        <Row label="Background" value={`${style.bgOpacity}%`}>
+          <Slider
+            min={0}
+            max={100}
+            step={5}
+            value={[style.bgOpacity]}
+            onValueChange={(v) => set("bgOpacity", v[0])}
+          />
+        </Row>
+
+        {/* Theme */}
+        <div className="mb-4">
+          <div className="mb-1.5 text-xs text-white/60">Theme</div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(Object.keys(THEME_COLORS) as SubtitleTheme[]).map((t) => {
+              const c = THEME_COLORS[t];
+              const active = style.theme === t;
+              return (
+                <button
+                  key={t}
+                  onClick={() => set("theme", t)}
+                  className={`flex items-center justify-between rounded-md border px-2.5 py-1.5 text-xs transition ${
+                    active
+                      ? "border-white/40 bg-white/10 text-white"
+                      : "border-white/10 bg-white/[0.03] text-white/75 hover:bg-white/[0.06]"
+                  }`}
+                >
+                  <span>{c.label}</span>
+                  <span className="flex gap-1">
+                    <span
+                      className="h-3 w-3 rounded-full ring-1 ring-black/40"
+                      style={{ background: c.primary }}
+                    />
+                    <span
+                      className="h-3 w-3 rounded-full ring-1 ring-black/40"
+                      style={{ background: c.secondary }}
+                    />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Position */}
+        <div>
+          <div className="mb-1.5 text-xs text-white/60">Safe-area position</div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {POSITIONS.map((p) => {
+              const active = style.position === p.value;
+              return (
+                <button
+                  key={p.value}
+                  onClick={() => set("position", p.value)}
+                  className={`flex flex-col items-center gap-1 rounded-md border px-2 py-2 text-[11px] transition ${
+                    active
+                      ? "border-white/40 bg-white/10 text-white"
+                      : "border-white/10 bg-white/[0.03] text-white/70 hover:bg-white/[0.06]"
+                  }`}
+                >
+                  <PositionGlyph position={p.value} />
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function Row({
+  label,
+  value,
+  children,
+}: {
+  label: string;
+  value: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="mb-4">
+      <div className="mb-1.5 flex items-center justify-between text-xs">
+        <span className="text-white/60">{label}</span>
+        <span className="font-mono text-white/80">{value}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function PositionGlyph({ position }: { position: SubtitlePosition }) {
+  const barY = position === "top" ? "3" : position === "middle" ? "9" : "15";
+  return (
+    <svg width="26" height="20" viewBox="0 0 26 20" fill="none">
+      <rect x="1" y="1" width="24" height="18" rx="3" className="stroke-white/30" strokeWidth="1" />
+      <rect x="5" y={barY} width="16" height="2" rx="1" className="fill-white/80" />
+    </svg>
+  );
+}
