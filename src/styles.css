@@ -144,3 +144,14 @@
 .animate-float { animation: float-slow 7s ease-in-out infinite; }
 .animate-pulse-soft { animation: pulse-soft 2.4s ease-in-out infinite; }
 .animate-marquee { animation: marquee 40s linear infinite; }
+
+/* Hide Lovable badge */
+#lovable-badge,
+a[href*="lovable.dev"][target="_blank"],
+[id^="lovable-badge"],
+[class*="lovable-badge"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
