@@ -21,7 +21,7 @@ function BentoCard({
         className="group relative h-full overflow-hidden rounded-3xl border border-white/10 bg-[oklch(0.19_0.022_265)]/60 p-6 backdrop-blur-xl transition-colors hover:border-white/20"
       >
         <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-          style={{ background: "radial-gradient(500px circle at var(--x,50%) var(--y,20%), oklch(0.72 0.19 295 / 0.15), transparent 60%)" }}
+          style={{ background: "radial-gradient(500px circle at var(--x,50%) var(--y,20%), oklch(1 0 0 / 0.15), transparent 60%)" }}
         />
         {children}
       </motion.div>
