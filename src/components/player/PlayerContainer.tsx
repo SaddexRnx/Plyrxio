@@ -49,6 +49,7 @@ export function PlayerContainer() {
   const [muted, setMuted] = useState(false);
   const [quality, setQuality] = useState("Auto");
   const [subsOn, setSubsOn] = useState(true);
+  const [subtitleStyle, setSubtitleStyle] = useState<SubtitleStyle>(DEFAULT_SUBTITLE_STYLE);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [uiVisible, setUiVisible] = useState(true);
@@ -211,7 +212,7 @@ export function PlayerContainer() {
         </motion.div>
       </AnimatePresence>
 
-      <SubtitleOverlay en={active.en} es={active.es} visible={subsOn} />
+      <SubtitleOverlay en={active.en} es={active.es} visible={subsOn} style={subtitleStyle} />
 
       {/* Shortcuts help */}
       <AnimatePresence>
@@ -267,6 +268,8 @@ export function PlayerContainer() {
           onQuality={setQuality}
           onToggleSubs={() => setSubsOn((s) => !s)}
           subsOn={subsOn}
+          subtitleStyle={subtitleStyle}
+          onSubtitleStyleChange={setSubtitleStyle}
           onToggleSummary={() => setSummaryOpen((s) => !s)}
           summaryOpen={summaryOpen}
           onFullscreen={fs}
