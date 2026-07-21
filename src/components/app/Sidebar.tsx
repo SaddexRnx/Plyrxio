@@ -13,14 +13,14 @@ import {
 import { Logo } from "@/components/landing/Logo";
 import { cn } from "@/lib/utils";
 
-const items = [
+const items: { to: "/app" | "/app/library" | "/app/studio" | "/app/integrations" | "/app/keys" | "/app/settings"; label: string; icon: typeof LayoutDashboard; exact?: boolean }[] = [
   { to: "/app", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { to: "/app/library", label: "Media Library", icon: Film },
   { to: "/app/studio", label: "AI Studio", icon: Sparkles },
   { to: "/app/integrations", label: "Integrations", icon: Plug },
   { to: "/app/keys", label: "API Keys", icon: KeyRound },
   { to: "/app/settings", label: "Settings", icon: Settings },
-] as const;
+];
 
 export function Sidebar({
   collapsed,
