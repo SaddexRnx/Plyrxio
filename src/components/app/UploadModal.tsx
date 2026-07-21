@@ -20,8 +20,7 @@ export function UploadModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        showCloseButton={false}
-        className="max-w-2xl overflow-hidden border-white/10 bg-[oklch(0.16_0_0)]/95 p-0 backdrop-blur-2xl"
+        className="max-w-2xl overflow-hidden border-white/10 bg-[oklch(0.16_0_0)]/95 p-0 backdrop-blur-2xl [&>button.absolute]:hidden"
       >
         <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
           <DialogTitle className="text-base font-semibold text-white">Ingest media</DialogTitle>
