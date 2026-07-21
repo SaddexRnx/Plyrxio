@@ -50,12 +50,12 @@ const ecosystem = ["React", "Vue", "Svelte", "Next.js", "Webflow", "WordPress (S
 function highlight(code: string) {
   const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   let out = escape(code);
-  out = out.replace(/(&quot;|&#039;|`)(.*?)\1/g, '<span style="color:oklch(0.85 0.15 190)">$1$2$1</span>');
-  out = out.replace(/(".*?")/g, '<span style="color:oklch(0.85 0.15 190)">$1</span>');
+  out = out.replace(/(&quot;|&#039;|`)(.*?)\1/g, '<span style="color:oklch(0.95 0 0)">$1$2$1</span>');
+  out = out.replace(/(".*?")/g, '<span style="color:oklch(0.95 0 0)">$1</span>');
   out = out.replace(/\b(import|from|export|default|const|let|return|function|async|await|new)\b/g,
-    '<span style="color:oklch(0.72 0.19 295);font-weight:600">$1</span>');
-  out = out.replace(/\b(true|false|null)\b/g, '<span style="color:oklch(0.78 0.16 220)">$1</span>');
-  out = out.replace(/(&lt;\/?[a-zA-Z][^&]*?&gt;)/g, '<span style="color:oklch(0.78 0.16 220)">$1</span>');
+    '<span style="color:oklch(1 0 0);font-weight:600">$1</span>');
+  out = out.replace(/\b(true|false|null)\b/g, '<span style="color:oklch(0.85 0 0)">$1</span>');
+  out = out.replace(/(&lt;\/?[a-zA-Z][^&]*?&gt;)/g, '<span style="color:oklch(0.85 0 0)">$1</span>');
   out = out.replace(/(\/\/[^\n]*)/g, '<span style="color:oklch(0.55 0.02 265)">$1</span>');
   return out;
 }

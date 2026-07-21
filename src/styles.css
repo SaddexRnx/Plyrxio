@@ -50,7 +50,7 @@
   --popover-foreground: oklch(0.98 0.005 250);
 
   /* Primary = electric violet */
-  --primary: oklch(0.72 0.19 295);
+  --primary: oklch(1 0 0);
   --primary-foreground: oklch(0.13 0.02 265);
 
   --secondary: oklch(0.24 0.025 265);
@@ -64,16 +64,16 @@
 
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 10%);
-  --ring: oklch(0.72 0.19 295);
+  --ring: oklch(1 0 0);
 
   /* Brand palette */
-  --brand: oklch(0.72 0.19 295);      /* violet */
-  --brand-2: oklch(0.78 0.16 220);    /* electric blue */
-  --brand-3: oklch(0.85 0.15 190);    /* cyan-mint */
+  --brand: oklch(1 0 0);      /* violet */
+  --brand-2: oklch(0.85 0 0);    /* electric blue */
+  --brand-3: oklch(0.95 0 0);    /* cyan-mint */
 
-  --gradient-brand: linear-gradient(135deg, oklch(0.72 0.19 295), oklch(0.78 0.16 220) 55%, oklch(0.85 0.15 190));
-  --gradient-radial: radial-gradient(ellipse at top, oklch(0.72 0.19 295 / 0.28), transparent 60%);
-  --shadow-glow: 0 20px 80px -20px oklch(0.72 0.19 295 / 0.45);
+  --gradient-brand: linear-gradient(135deg, oklch(1 0 0), oklch(0.85 0 0) 55%, oklch(0.95 0 0));
+  --gradient-radial: radial-gradient(ellipse at top, oklch(1 0 0 / 0.28), transparent 60%);
+  --shadow-glow: 0 20px 80px -20px oklch(1 0 0 / 0.45);
   --shadow-soft: 0 10px 40px -12px oklch(0 0 0 / 0.5);
 }
 
@@ -97,12 +97,12 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, oklch(0.72 0.19 295 / 0.18), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 90% 20%, oklch(0.78 0.16 220 / 0.12), transparent 60%);
+      radial-gradient(ellipse 80% 50% at 50% -10%, oklch(1 0 0 / 0.18), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 90% 20%, oklch(0.85 0 0 / 0.12), transparent 60%);
     background-attachment: fixed;
   }
   ::selection {
-    background: oklch(0.72 0.19 295 / 0.35);
+    background: oklch(1 0 0 / 0.35);
     color: var(--color-foreground);
   }
 }
@@ -123,7 +123,7 @@
 @utility glow-ring {
   box-shadow:
     0 0 0 1px oklch(1 0 0 / 0.06),
-    0 20px 60px -20px oklch(0.72 0.19 295 / 0.5);
+    0 20px 60px -20px oklch(1 0 0 / 0.5);
 }
 
 @keyframes float-slow {
