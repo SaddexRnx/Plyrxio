@@ -5,6 +5,7 @@ import { PlayerControls, type Highlight } from "./PlayerControls";
 import { SubtitleOverlay } from "./SubtitleOverlay";
 import { SummaryPanel } from "./SummaryPanel";
 import { ChatOverlay } from "./ChatOverlay";
+import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle } from "./subtitleStyle";
 
 const DURATION = 254; // seconds -> 04:14
 
