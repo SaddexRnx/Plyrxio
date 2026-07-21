@@ -1,0 +1,68 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { PlayerContainer } from "@/components/player/PlayerContainer";
+import { Logo } from "@/components/landing/Logo";
+
+export const Route = createFileRoute("/player-preview")({
+  head: () => ({
+    meta: [
+      { title: "Player Preview — OmniPlayer AI" },
+      {
+        name: "description",
+        content:
+          "See the embedded OmniPlayer experience — dual subtitles, AI summary, and voice chat.",
+      },
+      { property: "og:title", content: "OmniPlayer AI — Player Preview" },
+      {
+        property: "og:description",
+        content: "Real-time translation, chapter highlights, and voice Q&A in one player.",
+      },
+    ],
+  }),
+  component: PlayerPreview,
+});
+
+function PlayerPreview() {
+  return (
+    <div className="min-h-screen bg-[oklch(0.12_0_0)] px-4 py-6 md:px-8 md:py-10">
+      <header className="mx-auto flex max-w-6xl items-center justify-between">
+        <Logo />
+        <Link
+          to="/app"
+          className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/80 transition hover:bg-white/10 hover:text-white"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to dashboard
+        </Link>
+      </header>
+
+      <main className="mx-auto mt-8 max-w-6xl">
+        <div className="mb-6">
+          <h1 className="text-3xl font-semibold tracking-tight text-white md:text-4xl">
+            Player Preview
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm text-white/50">
+            This is exactly what your visitors will see when they embed OmniPlayer on
+            any website. Try the controls, highlights, summary, and voice chat.
+          </p>
+        </div>
+
+        <PlayerContainer />
+
+        <div className="mt-6 grid gap-3 text-xs text-white/50 sm:grid-cols-3">
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+            <div className="text-white">Dual subtitles</div>
+            <p className="mt-1">Real-time translation rendered inline.</p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+            <div className="text-white">AI highlights</div>
+            <p className="mt-1">Glowing dots surface important moments.</p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+            <div className="text-white">Voice Q&A</div>
+            <p className="mt-1">Hold the mic to ask about anything on-screen.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
