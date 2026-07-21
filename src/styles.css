@@ -40,46 +40,44 @@
 
 :root {
   --radius: 0.875rem;
-  /* Deep, premium near-black with a cool undertone */
-  --background: oklch(0.145 0.02 265);
-  --foreground: oklch(0.98 0.005 250);
+  /* Pure neutral near-black */
+  --background: oklch(0.14 0 0);
+  --foreground: oklch(0.985 0 0);
 
-  --card: oklch(0.19 0.022 265);
-  --card-foreground: oklch(0.98 0.005 250);
-  --popover: oklch(0.19 0.022 265);
-  --popover-foreground: oklch(0.98 0.005 250);
+  --card: oklch(0.19 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.19 0 0);
+  --popover-foreground: oklch(0.985 0 0);
 
-  /* Primary = electric violet */
   --primary: oklch(1 0 0);
-  --primary-foreground: oklch(0.13 0.02 265);
+  --primary-foreground: oklch(0.14 0 0);
 
-  --secondary: oklch(0.24 0.025 265);
-  --secondary-foreground: oklch(0.98 0.005 250);
-  --muted: oklch(0.22 0.02 265);
-  --muted-foreground: oklch(0.68 0.02 260);
-  --accent: oklch(0.26 0.03 265);
-  --accent-foreground: oklch(0.98 0.005 250);
+  --secondary: oklch(0.24 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.22 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.26 0 0);
+  --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.65 0.24 27);
-  --destructive-foreground: oklch(0.98 0.005 250);
+  --destructive-foreground: oklch(0.985 0 0);
 
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 10%);
   --ring: oklch(1 0 0);
 
-  /* Brand palette */
-  --brand: oklch(1 0 0);      /* violet */
-  --brand-2: oklch(0.85 0 0);    /* electric blue */
-  --brand-3: oklch(0.95 0 0);    /* cyan-mint */
+  --brand: oklch(1 0 0);
+  --brand-2: oklch(0.85 0 0);
+  --brand-3: oklch(0.7 0 0);
 
-  --gradient-brand: linear-gradient(135deg, oklch(1 0 0), oklch(0.85 0 0) 55%, oklch(0.95 0 0));
-  --gradient-radial: radial-gradient(ellipse at top, oklch(1 0 0 / 0.28), transparent 60%);
-  --shadow-glow: 0 20px 80px -20px oklch(1 0 0 / 0.45);
-  --shadow-soft: 0 10px 40px -12px oklch(0 0 0 / 0.5);
+  --gradient-brand: linear-gradient(135deg, oklch(1 0 0), oklch(0.75 0 0));
+  --gradient-radial: radial-gradient(ellipse at top, oklch(1 0 0 / 0.12), transparent 60%);
+  --shadow-glow: 0 20px 80px -20px oklch(1 0 0 / 0.25);
+  --shadow-soft: 0 10px 40px -12px oklch(0 0 0 / 0.6);
 }
 
 .dark {
-  --background: oklch(0.145 0.02 265);
-  --foreground: oklch(0.98 0.005 250);
+  --background: oklch(0.14 0 0);
+  --foreground: oklch(0.985 0 0);
 }
 
 @layer base {
@@ -97,8 +95,8 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, oklch(1 0 0 / 0.18), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 90% 20%, oklch(0.85 0 0 / 0.12), transparent 60%);
+      radial-gradient(ellipse 80% 50% at 50% -10%, oklch(1 0 0 / 0.08), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 90% 20%, oklch(1 0 0 / 0.04), transparent 60%);
     background-attachment: fixed;
   }
   ::selection {
