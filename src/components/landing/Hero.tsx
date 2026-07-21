@@ -72,7 +72,7 @@ export function Hero() {
         >
           <Button
             size="lg"
-            className="group h-12 rounded-full bg-gradient-to-r from-[oklch(0.72_0.19_295)] to-[oklch(0.78_0.16_220)] px-6 text-[15px] font-semibold text-[oklch(0.13_0.02_265)] shadow-[0_18px_50px_-15px_oklch(0.72_0.19_295/0.8)] transition hover:brightness-110"
+            className="group h-12 rounded-full bg-white px-6 text-[15px] font-semibold text-black shadow-[0_18px_50px_-15px_rgba(255,255,255,0.4)] transition hover:bg-white/90"
           >
             <Code2 className="mr-2 h-4 w-4" />
             Get Embed Code
