@@ -3,6 +3,7 @@ import { X, FileText, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const chapters = [
   { t: "00:24", label: "Introduction & agenda" },
@@ -28,6 +29,7 @@ export function SummaryPanel({
   onSeek: (t: string) => void;
 }) {
   const [loading, setLoading] = useState(true);
+  const isMobile = useIsMobile();
   useEffect(() => {
     if (!open) return;
     setLoading(true);
@@ -35,16 +37,37 @@ export function SummaryPanel({
     return () => clearTimeout(t);
   }, [open]);
 
+  const mobileMotion = {
+    initial: { y: "100%", opacity: 0 },
+    animate: { y: 0, opacity: 1 },
+    exit: { y: "100%", opacity: 0 },
+  };
+  const desktopMotion = {
+    initial: { x: "100%", opacity: 0 },
+    animate: { x: 0, opacity: 1 },
+    exit: { x: "100%", opacity: 0 },
+  };
+  const m = isMobile ? mobileMotion : desktopMotion;
+
   return (
     <AnimatePresence>
       {open && (
-        <motion.aside
-          initial={{ x: "100%", opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          exit={{ x: "100%", opacity: 0 }}
-          transition={{ type: "spring", stiffness: 240, damping: 30 }}
-          className="absolute right-0 top-0 z-30 flex h-full w-full flex-col border-l border-white/10 bg-black/70 backdrop-blur-2xl md:w-96"
-        >
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="absolute inset-0 z-20 bg-black/40 md:hidden"
+          />
+          <motion.aside
+            initial={m.initial}
+            animate={m.animate}
+            exit={m.exit}
+            transition={{ type: "spring", stiffness: 240, damping: 30 }}
+            className="absolute bottom-0 right-0 z-30 flex max-h-[85%] w-full flex-col rounded-t-2xl border border-white/10 bg-black/70 backdrop-blur-2xl md:top-0 md:h-full md:max-h-none md:w-96 md:rounded-none md:border-0 md:border-l"
+          >
+            <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-white/20 md:hidden" />
           <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 text-white/80" />
@@ -118,6 +141,7 @@ export function SummaryPanel({
             </Button>
           </div>
         </motion.aside>
+        </>
       )}
     </AnimatePresence>
   );

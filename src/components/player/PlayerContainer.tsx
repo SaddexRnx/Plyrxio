@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Play, Pause, Keyboard } from "lucide-react";
 import { PlayerControls, type Highlight } from "./PlayerControls";
 import { SubtitleOverlay } from "./SubtitleOverlay";
 import { SummaryPanel } from "./SummaryPanel";
@@ -22,6 +23,18 @@ const subtitleTrack: { at: number; en: string; es: string }[] = [
   { at: 15, en: "We continue to invest in edge inference.", es: "Seguimos invirtiendo en inferencia en el borde." },
 ];
 
+const SHORTCUTS = [
+  { k: "Space / K", d: "Play / Pause" },
+  { k: "← / →", d: "Seek ±5s" },
+  { k: "J / L", d: "Seek ±10s" },
+  { k: "↑ / ↓", d: "Volume" },
+  { k: "M", d: "Mute" },
+  { k: "C", d: "Captions" },
+  { k: "S", d: "Summary" },
+  { k: "F", d: "Fullscreen" },
+  { k: "?", d: "This help" },
+];
+
 function fmt(t: number) {
   const m = Math.floor(t / 60);
   const s = Math.floor(t % 60);
@@ -32,11 +45,16 @@ export function PlayerContainer() {
   const [playing, setPlaying] = useState(true);
   const [time, setTime] = useState(0);
   const [volume, setVolume] = useState(75);
+  const [muted, setMuted] = useState(false);
   const [quality, setQuality] = useState("Auto");
   const [subsOn, setSubsOn] = useState(true);
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const [chatOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [uiVisible, setUiVisible] = useState(true);
+  const [burstKey, setBurstKey] = useState(0);
+  const [burstIcon, setBurstIcon] = useState<"play" | "pause">("play");
   const ref = useRef<HTMLDivElement>(null);
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!playing) return;
@@ -46,27 +64,90 @@ export function PlayerContainer() {
     return () => clearInterval(id);
   }, [playing]);
 
-  const seekPct = (p: number) => setTime((p / 100) * DURATION);
-  const seekTime = (mmss: string) => {
+  const seekPct = useCallback((p: number) => setTime((p / 100) * DURATION), []);
+  const seekTime = useCallback((mmss: string) => {
     const [m, s] = mmss.split(":").map(Number);
     setTime(m * 60 + s);
-  };
+  }, []);
+  const seekBy = useCallback((d: number) => {
+    setTime((t) => Math.max(0, Math.min(DURATION, t + d)));
+  }, []);
+
+  const togglePlay = useCallback(() => {
+    setPlaying((p) => {
+      setBurstIcon(p ? "pause" : "play");
+      setBurstKey((k) => k + 1);
+      return !p;
+    });
+  }, []);
+
+  const fs = useCallback(() => {
+    if (!document.fullscreenElement) ref.current?.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }, []);
+
+  // Idle auto-hide controls
+  const wake = useCallback(() => {
+    setUiVisible(true);
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => {
+      if (playing && !summaryOpen && !helpOpen) setUiVisible(false);
+    }, 2600);
+  }, [playing, summaryOpen, helpOpen]);
+
+  useEffect(() => {
+    wake();
+    return () => {
+      if (idleTimer.current) clearTimeout(idleTimer.current);
+    };
+  }, [wake]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+      wake();
+      switch (e.key) {
+        case " ":
+        case "k":
+        case "K":
+          e.preventDefault();
+          togglePlay();
+          break;
+        case "ArrowLeft": e.preventDefault(); seekBy(-5); break;
+        case "ArrowRight": e.preventDefault(); seekBy(5); break;
+        case "j": case "J": seekBy(-10); break;
+        case "l": case "L": seekBy(10); break;
+        case "ArrowUp": e.preventDefault(); setVolume((v) => Math.min(100, v + 5)); setMuted(false); break;
+        case "ArrowDown": e.preventDefault(); setVolume((v) => Math.max(0, v - 5)); break;
+        case "m": case "M": setMuted((m) => !m); break;
+        case "c": case "C": setSubsOn((s) => !s); break;
+        case "s": case "S": setSummaryOpen((s) => !s); break;
+        case "f": case "F": fs(); break;
+        case "?": setHelpOpen((h) => !h); break;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [togglePlay, seekBy, fs, wake]);
 
   const active = [...subtitleTrack].reverse().find((s) => time >= s.at) ?? subtitleTrack[0];
   const progress = (time / DURATION) * 100;
-
-  const fs = () => {
-    if (ref.current?.requestFullscreen) ref.current.requestFullscreen();
-  };
+  const buffered = Math.min(100, progress + 8);
+  const controlsHidden = !uiVisible && playing && !summaryOpen;
 
   return (
     <div
       ref={ref}
-      className="relative w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
-      style={{ aspectRatio: "16/9" }}
+      onMouseMove={wake}
+      onMouseLeave={() => playing && !summaryOpen && setUiVisible(false)}
+      onDoubleClick={fs}
+      className="group/player relative w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
+      style={{ aspectRatio: "16/9", cursor: controlsHidden ? "none" : "default" }}
     >
       {/* Animated gradient "video" */}
-      <div className="absolute inset-0">
+      <div className="absolute inset-0" onClick={togglePlay}>
         <motion.div
           animate={{
             background: [
@@ -88,35 +169,108 @@ export function PlayerContainer() {
       </div>
 
       {/* Watermark / title */}
-      <div className="absolute left-5 top-5 z-10">
+      <motion.div
+        animate={{ opacity: uiVisible ? 1 : 0 }}
+        transition={{ duration: 0.25 }}
+        className="pointer-events-none absolute left-5 top-5 z-10"
+      >
         <div className="text-xs font-medium uppercase tracking-widest text-white/50">
           Live · Aurora Labs
         </div>
         <div className="text-lg font-semibold text-white">Q3 Earnings Call</div>
-      </div>
+      </motion.div>
+
+      {/* Keyboard hint button */}
+      <motion.button
+        animate={{ opacity: uiVisible ? 1 : 0 }}
+        transition={{ duration: 0.25 }}
+        onClick={(e) => { e.stopPropagation(); setHelpOpen((h) => !h); }}
+        className="absolute right-5 top-5 z-20 grid h-8 w-8 place-items-center rounded-md border border-white/10 bg-black/40 text-white/70 backdrop-blur transition hover:bg-white/10 hover:text-white"
+        aria-label="Keyboard shortcuts"
+      >
+        <Keyboard className="h-4 w-4" />
+      </motion.button>
+
+      {/* Play/pause burst */}
+      <AnimatePresence>
+        <motion.div
+          key={burstKey}
+          initial={{ scale: 0.4, opacity: 0.9 }}
+          animate={{ scale: 1.4, opacity: 0 }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+          className="pointer-events-none absolute inset-0 z-10 grid place-items-center"
+        >
+          <div className="grid h-20 w-20 place-items-center rounded-full bg-white/15 backdrop-blur-md">
+            {burstIcon === "play" ? (
+              <Play className="ml-1 h-8 w-8 text-white" fill="currentColor" />
+            ) : (
+              <Pause className="h-8 w-8 text-white" fill="currentColor" />
+            )}
+          </div>
+        </motion.div>
+      </AnimatePresence>
 
       <SubtitleOverlay en={active.en} es={active.es} visible={subsOn} />
 
-      <PlayerControls
-        playing={playing}
-        onTogglePlay={() => setPlaying((p) => !p)}
-        progress={progress}
-        onSeekPct={seekPct}
-        volume={volume}
-        onVolume={setVolume}
-        currentTime={fmt(time)}
-        duration={fmt(DURATION)}
-        highlights={highlights}
-        quality={quality}
-        onQuality={setQuality}
-        onToggleSubs={() => setSubsOn((s) => !s)}
-        subsOn={subsOn}
-        onToggleSummary={() => setSummaryOpen((s) => !s)}
-        onToggleChat={() => {
-          /* Chat toggles itself via its bubble */
-        }}
-        onFullscreen={fs}
-      />
+      {/* Shortcuts help */}
+      <AnimatePresence>
+        {helpOpen && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.18 }}
+            onClick={(e) => e.stopPropagation()}
+            className="absolute left-1/2 top-1/2 z-40 w-[min(340px,90%)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/10 bg-black/80 p-5 backdrop-blur-2xl"
+          >
+            <div className="mb-3 text-sm font-semibold text-white">Keyboard shortcuts</div>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+              {SHORTCUTS.map((s) => (
+                <li key={s.k} className="flex items-center justify-between gap-2">
+                  <span className="text-white/60">{s.d}</span>
+                  <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                    {s.k}
+                  </kbd>
+                </li>
+              ))}
+            </ul>
+            <button
+              onClick={() => setHelpOpen(false)}
+              className="mt-4 w-full rounded-md bg-white/10 py-1.5 text-xs text-white hover:bg-white/15"
+            >
+              Close
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <motion.div
+        animate={{ opacity: uiVisible ? 1 : 0, y: uiVisible ? 0 : 10 }}
+        transition={{ duration: 0.25 }}
+        className={uiVisible ? "" : "pointer-events-none"}
+      >
+        <PlayerControls
+          playing={playing}
+          onTogglePlay={togglePlay}
+          progress={progress}
+          buffered={buffered}
+          onSeekPct={seekPct}
+          volume={volume}
+          onVolume={(v) => { setVolume(v); if (v > 0) setMuted(false); }}
+          muted={muted}
+          onToggleMute={() => setMuted((m) => !m)}
+          currentTime={fmt(time)}
+          duration={fmt(DURATION)}
+          highlights={highlights}
+          quality={quality}
+          onQuality={setQuality}
+          onToggleSubs={() => setSubsOn((s) => !s)}
+          subsOn={subsOn}
+          onToggleSummary={() => setSummaryOpen((s) => !s)}
+          summaryOpen={summaryOpen}
+          onFullscreen={fs}
+        />
+      </motion.div>
 
       <SummaryPanel
         open={summaryOpen}
@@ -125,7 +279,6 @@ export function PlayerContainer() {
       />
 
       <ChatOverlay onSeek={seekTime} />
-      {chatOpen /* satisfy TS unused warning */ && null}
     </div>
   );
 }

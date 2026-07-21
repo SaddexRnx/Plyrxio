@@ -3,6 +3,7 @@ import {
   Play,
   Pause,
   Volume2,
+  VolumeX,
   Settings2,
   Captions,
   FileText,
@@ -25,9 +26,12 @@ export function PlayerControls({
   playing,
   onTogglePlay,
   progress,
+  buffered = 0,
   onSeekPct,
   volume,
   onVolume,
+  muted,
+  onToggleMute,
   currentTime,
   duration,
   highlights,
@@ -36,15 +40,18 @@ export function PlayerControls({
   onToggleSubs,
   subsOn,
   onToggleSummary,
-  onToggleChat,
+  summaryOpen,
   onFullscreen,
 }: {
   playing: boolean;
   onTogglePlay: () => void;
   progress: number;
+  buffered?: number;
   onSeekPct: (p: number) => void;
   volume: number;
   onVolume: (v: number) => void;
+  muted: boolean;
+  onToggleMute: () => void;
   currentTime: string;
   duration: string;
   highlights: Highlight[];
@@ -53,13 +60,19 @@ export function PlayerControls({
   onToggleSubs: () => void;
   subsOn: boolean;
   onToggleSummary: () => void;
-  onToggleChat: () => void;
+  summaryOpen: boolean;
   onFullscreen: () => void;
 }) {
   const [hoverPct, setHoverPct] = useState<number | null>(null);
 
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
+
   return (
-    <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-3 pt-10 md:px-5">
+    <div
+      onClick={stop}
+      onDoubleClick={stop}
+      className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-3 pt-10 md:px-5"
+    >
       {/* Progress bar */}
       <TooltipProvider delayDuration={100}>
         <div
@@ -74,12 +87,22 @@ export function PlayerControls({
           }}
           onMouseLeave={() => setHoverPct(null)}
         >
-          <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-white/15">
+          <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-white/15 transition-[height] duration-150 group-hover:h-1.5">
             <div
-              className="h-full rounded-full bg-white transition-[width] duration-150"
+              className="absolute inset-y-0 left-0 rounded-full bg-white/25"
+              style={{ width: `${buffered}%` }}
+            />
+            <div
+              className="relative h-full rounded-full bg-white transition-[width] duration-150"
               style={{ width: `${progress}%` }}
             />
           </div>
+
+          {/* Scrubber head */}
+          <div
+            className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white opacity-0 shadow-[0_0_12px_rgba(255,255,255,0.7)] transition-opacity group-hover:opacity-100"
+            style={{ left: `${progress}%` }}
+          />
 
           {/* AI highlight dots */}
           {highlights.map((h) => (
@@ -109,9 +132,11 @@ export function PlayerControls({
 
           {hoverPct !== null && (
             <div
-              className="pointer-events-none absolute -top-1 h-3 w-0.5 -translate-x-1/2 rounded-full bg-white/70"
+              className="pointer-events-none absolute -top-7 -translate-x-1/2 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[10px] text-white/90 backdrop-blur"
               style={{ left: `${hoverPct}%` }}
-            />
+            >
+              {formatPct(hoverPct)}
+            </div>
           )}
         </div>
       </TooltipProvider>
@@ -122,9 +147,9 @@ export function PlayerControls({
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={playing ? "pause" : "play"}
-              initial={{ scale: 0.6, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.6, opacity: 0 }}
+              initial={{ scale: 0.6, opacity: 0, rotate: -20 }}
+              animate={{ scale: 1, opacity: 1, rotate: 0 }}
+              exit={{ scale: 0.6, opacity: 0, rotate: 20 }}
               transition={{ duration: 0.15 }}
               className="grid place-items-center"
             >
@@ -134,14 +159,14 @@ export function PlayerControls({
         </ControlButton>
 
         <div className="group flex items-center gap-2">
-          <ControlButton label="Volume">
-            <Volume2 className="h-4 w-4" />
+          <ControlButton onClick={onToggleMute} label={muted ? "Unmute" : "Mute"}>
+            {muted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </ControlButton>
           <input
             type="range"
             min={0}
             max={100}
-            value={volume}
+            value={muted ? 0 : volume}
             onChange={(e) => onVolume(Number(e.target.value))}
             className="volume-slider hidden h-1 w-0 cursor-pointer appearance-none rounded-full bg-white/20 transition-all group-hover:w-20 md:block"
           />
@@ -159,10 +184,10 @@ export function PlayerControls({
           >
             <Captions className="h-4 w-4" />
           </ControlButton>
-          <ControlButton onClick={onToggleSummary} label="Summary">
+          <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
             <FileText className="h-4 w-4" />
           </ControlButton>
-          <ControlButton onClick={onToggleChat} label="AI Chat">
+          <ControlButton label="AI Chat">
             <MessageSquare className="h-4 w-4" />
           </ControlButton>
 
@@ -198,6 +223,14 @@ export function PlayerControls({
   );
 }
 
+function formatPct(p: number) {
+  const total = 254;
+  const t = Math.max(0, Math.min(total, (p / 100) * total));
+  const m = Math.floor(t / 60);
+  const s = Math.floor(t % 60);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
 function ControlButton({
   children,
   onClick,
@@ -215,6 +248,7 @@ function ControlButton({
       whileTap={{ scale: 0.94 }}
       onClick={onClick}
       aria-label={label}
+      title={label}
       className={`grid h-9 w-9 place-items-center rounded-md transition ${
         active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
       }`}
