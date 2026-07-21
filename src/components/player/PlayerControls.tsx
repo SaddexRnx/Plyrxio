@@ -19,6 +19,8 @@ import {
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { SubtitleSettings } from "./SubtitleSettings";
+import type { SubtitleStyle } from "./subtitleStyle";
 
 export type Highlight = { pct: number; label: string; time: string };
 
@@ -42,6 +44,8 @@ export function PlayerControls({
   onToggleSummary,
   summaryOpen,
   onFullscreen,
+  subtitleStyle,
+  onSubtitleStyleChange,
 }: {
   playing: boolean;
   onTogglePlay: () => void;
@@ -62,6 +66,8 @@ export function PlayerControls({
   onToggleSummary: () => void;
   summaryOpen: boolean;
   onFullscreen: () => void;
+  subtitleStyle: SubtitleStyle;
+  onSubtitleStyleChange: (s: SubtitleStyle) => void;
 }) {
   const [hoverPct, setHoverPct] = useState<number | null>(null);
 
