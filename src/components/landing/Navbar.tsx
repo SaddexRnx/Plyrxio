@@ -49,7 +49,7 @@ export function Navbar() {
           </Button>
           <Button
             size="sm"
-            className="rounded-full bg-gradient-to-r from-[oklch(0.72_0.19_295)] to-[oklch(0.78_0.16_220)] text-[oklch(0.13_0.02_265)] font-semibold shadow-[0_10px_30px_-10px_oklch(0.72_0.19_295/0.8)] hover:opacity-95"
+            className="rounded-full bg-white text-black font-semibold shadow-[0_10px_30px_-10px_rgba(255,255,255,0.4)] hover:bg-white/90"
           >
             Get Started
           </Button>

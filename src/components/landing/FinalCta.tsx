@@ -27,7 +27,7 @@ export function FinalCta() {
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
               <Button
                 size="lg"
-                className="group h-14 rounded-full bg-gradient-to-r from-[oklch(0.72_0.19_295)] to-[oklch(0.78_0.16_220)] px-8 text-[16px] font-semibold text-[oklch(0.13_0.02_265)] shadow-[0_25px_60px_-15px_oklch(0.72_0.19_295/0.85)] hover:brightness-110"
+                className="group h-14 rounded-full bg-white px-8 text-[16px] font-semibold text-black shadow-[0_25px_60px_-15px_rgba(255,255,255,0.4)] hover:bg-white/90"
               >
                 Start Building for Free
                 <ArrowRight className="ml-1.5 h-5 w-5 transition-transform group-hover:translate-x-0.5" />
