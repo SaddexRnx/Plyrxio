@@ -232,11 +232,10 @@ export function PlayerControls({
           title="More player tools"
           onPointerDown={(e) => {
             e.stopPropagation();
-            e.preventDefault();
-            setMobileToolsOpen((open) => !open);
           }}
           onClick={(e) => {
             e.stopPropagation();
+            setMobileToolsOpen((open) => !open);
           }}
           className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition sm:hidden ${
             mobileToolsOpen ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
