@@ -1735,8 +1735,9 @@ export function PlayerContainer({
                   </div>
                 )}
               </>
-            ) : (
+            ) : translatingLang ? (
               <>
+
                 <div className="mb-2 flex items-center gap-2 text-xs font-medium text-white">
                   <motion.span
                     animate={{ rotate: 360 }}
