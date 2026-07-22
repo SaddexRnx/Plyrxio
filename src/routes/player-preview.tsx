@@ -40,7 +40,7 @@ export const Route = createFileRoute("/player-preview")({
 });
 
 const DEMO_SRC =
-  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+  "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4";
 const DEMO_TITLE = "Big Buck Bunny — Demo";
 
 function PlayerPreview() {
