@@ -37,6 +37,7 @@ export function PlayerControls({
   onToggleMute,
   currentTime,
   duration,
+  durationSec = 0,
   highlights,
   quality,
   onQuality,
@@ -49,6 +50,10 @@ export function PlayerControls({
   onFullscreen,
   subtitleStyle,
   onSubtitleStyleChange,
+  qualityOpen,
+  onQualityOpenChange,
+  ccStyleOpen,
+  onCcStyleOpenChange,
 }: {
   playing: boolean;
   onTogglePlay: () => void;
@@ -61,6 +66,7 @@ export function PlayerControls({
   onToggleMute: () => void;
   currentTime: string;
   duration: string;
+  durationSec?: number;
   highlights: Highlight[];
   quality: string;
   onQuality: (q: string) => void;
@@ -73,6 +79,10 @@ export function PlayerControls({
   onFullscreen: () => void;
   subtitleStyle: SubtitleStyle;
   onSubtitleStyleChange: (s: SubtitleStyle) => void;
+  qualityOpen?: boolean;
+  onQualityOpenChange?: (open: boolean) => void;
+  ccStyleOpen?: boolean;
+  onCcStyleOpenChange?: (open: boolean) => void;
 }) {
   const [hoverPct, setHoverPct] = useState<number | null>(null);
 
