@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { X, FileText, Download, Loader2, RefreshCw, AlignLeft } from "lucide-react";
-import { useMemo, useState } from "react";
+import { X, FileText, Download, Loader2, RefreshCw, AlignLeft, Users } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Cue } from "@/lib/captions";
+import type { SpeakerData } from "@/lib/videoAiCache";
 
 export type Chapter = { seconds: number; label: string };
 export type SummaryData = {
