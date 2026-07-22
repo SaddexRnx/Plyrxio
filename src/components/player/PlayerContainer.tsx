@@ -1773,7 +1773,20 @@ export function PlayerContainer({
                   </span>
                 </div>
               </>
-            )}
+            ) : translateRetryAfter > 0 ? (
+              <div className="flex items-center gap-2 text-xs font-medium text-white">
+                <span className="grid h-5 w-5 place-items-center rounded-full bg-amber-400/20 text-amber-200">
+                  <Sparkles className="h-3 w-3" />
+                </span>
+                <span>Rate limited — retrying in {translateRetryAfter}s</span>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setTranslateRetryAfter(0); }}
+                  className="pointer-events-auto ml-auto rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/80 transition hover:bg-white/15"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : null}
           </motion.div>
         )}
       </AnimatePresence>
