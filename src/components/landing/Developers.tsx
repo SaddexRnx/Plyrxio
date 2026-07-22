@@ -1,9 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Reveal } from "./motion-primitives";
 import { Check, Copy } from "lucide-react";
 
-const EMBED_ORIGIN = "https://play-fluent-ai.lovable.app";
 const DEMO_VIDEO = "https://vjs.zencdn.net/v/oceans.mp4";
 
 function highlight(code: string) {
@@ -21,31 +20,34 @@ function highlight(code: string) {
 }
 
 export function Developers() {
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+
   const [videoUrl, setVideoUrl] = useState(DEMO_VIDEO);
   const [copied, setCopied] = useState<string | null>(null);
 
   const embedSrc = useMemo(
-    () => `${EMBED_ORIGIN}/player-preview?embed=1&src=${encodeURIComponent(videoUrl)}`,
-    [videoUrl],
+    () => (origin ? `${origin}/player-preview?embed=1&src=${encodeURIComponent(videoUrl)}` : ""),
+    [origin, videoUrl],
   );
 
   const snippets = useMemo(() => {
-    const src = embedSrc;
+    const base = origin || "https://your-plyrxio-domain.com";
+    const src = `${base}/player-preview?embed=1&src=${encodeURIComponent(videoUrl)}`;
     return {
-      embed: `<!-- Drop-in responsive embed. Works on any site: WordPress,
-     Wix, Squarespace, Webflow, Notion, Ghost, plain HTML. -->
+      embed: `<!-- Plyrxio · drop-in responsive embed.
+     Works on WordPress, Wix, Squarespace, Webflow, Notion, plain HTML. -->
 <div style="position:relative;width:100%;padding-top:56.25%">
   <iframe
     src="${src}"
     style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:12px"
     allow="autoplay; fullscreen; picture-in-picture; microphone; clipboard-write"
-    allowfullscreen
-    loading="lazy"
+    allowfullscreen loading="lazy"
   ></iframe>
 </div>`,
-      react: `// React / Next.js — no npm package required
-export function Player({ src }: { src: string }) {
-  const url = \`${EMBED_ORIGIN}/player-preview?embed=1&src=\${encodeURIComponent(src)}\`;
+      react: `// Plyrxio · React / Next.js — no npm package required
+export function Plyrxio({ src }: { src: string }) {
+  const url = \`${base}/player-preview?embed=1&src=\${encodeURIComponent(src)}\`;
   return (
     <div style={{ position: "relative", paddingTop: "56.25%" }}>
       <iframe
@@ -57,8 +59,8 @@ export function Player({ src }: { src: string }) {
     </div>
   );
 }`,
-      wp: `<!-- WordPress: paste into a "Custom HTML" block.
-     Squarespace / Wix / Webflow: use their Embed / HTML block. -->
+      wp: `<!-- WordPress · paste into a "Custom HTML" block.
+     Wix / Squarespace / Webflow · use the HTML / Embed block. -->
 <iframe
   src="${src}"
   width="100%" height="480"
@@ -67,7 +69,7 @@ export function Player({ src }: { src: string }) {
   allowfullscreen loading="lazy"
 ></iframe>`,
     };
-  }, [embedSrc]);
+  }, [origin, videoUrl]);
 
   const copy = (key: string, value: string) => {
     void navigator.clipboard.writeText(value);
@@ -81,23 +83,21 @@ export function Player({ src }: { src: string }) {
         <div className="text-center">
           <Reveal>
             <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-muted-foreground">
-              Embed anywhere · One line of HTML
+              Embed Plyrxio anywhere · One line of HTML
             </div>
           </Reveal>
           <Reveal delay={0.05}>
             <h2 className="mx-auto mt-5 max-w-3xl text-4xl font-extrabold tracking-[-0.02em] sm:text-5xl">
-              Try it live, then <span className="text-gradient">paste it on your site.</span>
+              Try Plyrxio live, then paste it on your site.
             </h2>
           </Reveal>
           <Reveal delay={0.1}>
             <p className="mx-auto mt-4 max-w-xl text-base text-muted-foreground sm:text-lg">
-              This is the real player — the same one that runs inside the iframe below.
-              Change the URL, grab the snippet, drop it into any website.
+              The player below is the real Plyrxio — change the URL, grab the snippet, drop it into any website.
             </p>
           </Reveal>
         </div>
 
-        {/* Live player */}
         <Reveal delay={0.15} className="mt-12">
           <div className="mx-auto max-w-4xl">
             <div className="mb-3 flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-2 sm:flex-row">
@@ -118,39 +118,32 @@ export function Player({ src }: { src: string }) {
 
             <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[var(--shadow-soft)]">
               <div style={{ position: "relative", paddingTop: "56.25%" }}>
-                <iframe
-                  key={embedSrc}
-                  src={embedSrc}
-                  title="Plyrxio live embed"
-                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
-                  allow="autoplay; fullscreen; picture-in-picture; microphone; clipboard-write"
-                  allowFullScreen
-                  loading="lazy"
-                />
+                {embedSrc && (
+                  <iframe
+                    key={embedSrc}
+                    src={embedSrc}
+                    title="Plyrxio live embed"
+                    style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+                    allow="autoplay; fullscreen; picture-in-picture; microphone; clipboard-write"
+                    allowFullScreen
+                  />
+                )}
               </div>
             </div>
             <p className="mt-3 text-center text-xs text-muted-foreground">
-              ⬆ That iframe above is exactly what visitors see on your site. Fully responsive on
-              desktop, tablet, and mobile.
+              Fully responsive on desktop, tablet, and mobile.
             </p>
           </div>
         </Reveal>
 
-        {/* Snippets */}
         <Reveal delay={0.2} className="mt-12">
           <div className="glass mx-auto max-w-3xl rounded-2xl p-2 shadow-[var(--shadow-soft)]">
             <Tabs defaultValue="embed" className="w-full">
               <div className="flex items-center justify-between px-2 pt-1">
                 <TabsList className="h-9 rounded-full border border-white/10 bg-white/[0.04] p-1">
-                  <TabsTrigger value="embed" className="rounded-full px-4 text-xs data-[state=active]:bg-white/10 data-[state=active]:text-foreground">
-                    HTML
-                  </TabsTrigger>
-                  <TabsTrigger value="react" className="rounded-full px-4 text-xs data-[state=active]:bg-white/10 data-[state=active]:text-foreground">
-                    React
-                  </TabsTrigger>
-                  <TabsTrigger value="wp" className="rounded-full px-4 text-xs data-[state=active]:bg-white/10 data-[state=active]:text-foreground">
-                    WordPress / Wix
-                  </TabsTrigger>
+                  <TabsTrigger value="embed" className="rounded-full px-4 text-xs data-[state=active]:bg-white/10 data-[state=active]:text-foreground">HTML</TabsTrigger>
+                  <TabsTrigger value="react" className="rounded-full px-4 text-xs data-[state=active]:bg-white/10 data-[state=active]:text-foreground">React</TabsTrigger>
+                  <TabsTrigger value="wp" className="rounded-full px-4 text-xs data-[state=active]:bg-white/10 data-[state=active]:text-foreground">WordPress / Wix</TabsTrigger>
                 </TabsList>
               </div>
 
@@ -174,7 +167,7 @@ export function Player({ src }: { src: string }) {
 
             <div className="grid gap-3 px-2 py-4 sm:grid-cols-3">
               {[
-                { t: "1. Copy", d: "Grab the HTML snippet above." },
+                { t: "1. Copy", d: "Grab the snippet above." },
                 { t: "2. Paste", d: "Drop it into any page, block, or CMS." },
                 { t: "3. Done", d: "Works on mobile, tablet, desktop." },
               ].map((s) => (
