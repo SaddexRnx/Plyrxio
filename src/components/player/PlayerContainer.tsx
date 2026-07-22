@@ -202,12 +202,20 @@ export function PlayerContainer({
   const translationStatus = useRef<Record<string, "pending" | "done">>({});
   const translateFn = useServerFn(translateLines);
   const summarizeFn = useServerFn(summarizeVideo);
+  const inferSpeakersFn = useServerFn(inferSpeakers);
 
   // AI summary state (TL;DR + chapters + action items) derived from the transcript.
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryStartedAt, setSummaryStartedAt] = useState(0);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const summarizedKeyRef = useRef<string>("");
+
+  // Inferred speaker labels + per-cue assignments (from a second AI pass).
+  const [speakers, setSpeakers] = useState<SpeakerData | null>(null);
+  const [speakersLoading, setSpeakersLoading] = useState(false);
+  const speakersKeyRef = useRef<string>("");
+
   const [autoTranscribeAttempted, setAutoTranscribeAttempted] = useState(false);
 
   const anyOverlayOpen =
