@@ -1184,12 +1184,14 @@ export function PlayerContainer({
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             data-player-overlay
-            className="absolute right-5 top-16 z-40 flex max-h-[calc(100vh-6rem)] w-[min(360px,calc(100%-2.5rem))] flex-col overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-black/85 p-4 backdrop-blur-2xl"
+            className="absolute right-5 top-16 z-[90] flex max-h-[calc(100vh-6rem)] w-[min(360px,calc(100%-2.5rem))] flex-col overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-black/85 p-4 backdrop-blur-2xl"
           >
             <div className="mb-3 flex items-center justify-between">
               <div className="text-sm font-semibold text-white">Caption source</div>
               <button
+                type="button"
                 onClick={() => setSourcesOpen(false)}
+                onPointerDown={(e) => e.stopPropagation()}
                 className="grid h-6 w-6 place-items-center rounded text-white/50 hover:bg-white/5 hover:text-white"
                 aria-label="Close"
               >
