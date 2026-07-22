@@ -50,7 +50,7 @@ export function SubtitleOverlay({
           </span>
           {secondary && (
             <span
-              className={`rounded-lg font-medium shadow-[0_4px_20px_rgba(0,0,0,0.6)] backdrop-blur-md ${pad}`}
+              className={`rounded-lg font-medium shadow-[0_4px_20px_rgba(0,0,0,0.6)] ${blurClass} ${pad}`}
               style={{
                 background: bg,
                 color: theme.secondary,
