@@ -11,6 +11,7 @@ import {
   Youtube,
   X,
   Check,
+  Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -35,6 +36,7 @@ import {
   findActiveCueIdx,
   parseYouTubeJson3,
 } from "@/lib/captions";
+import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
 
 const DEMO_VIDEO_ID = "vid_q3_earnings";
 const DURATION = 254;
@@ -141,6 +143,7 @@ export function PlayerContainer({
   const [stt, setStt] = useState<SttState>(DEFAULT_STT);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const sttAbortRef = useRef<AbortController | null>(null);
+  const cancelTranslationRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (initialSubtitleStyle) {
@@ -225,10 +228,24 @@ export function PlayerContainer({
 
     let cancelled = false;
     let failed = false;
+    let userCancelled = false;
     let clearTimer: ReturnType<typeof setTimeout> | undefined;
     translationStatus.current[cacheKey] = "pending";
     setTranslatingLang(cacheKey);
     setTranslateProgress(2);
+    cancelTranslationRef.current = () => {
+      if (cancelled) return;
+      cancelled = true;
+      userCancelled = true;
+      delete translationStatus.current[cacheKey];
+      setAiTranslations((prev) => {
+        const next = { ...prev };
+        delete next[cacheKey];
+        return next;
+      });
+      setTranslatingLang(null);
+      setTranslateProgress(0);
+    };
 
     const lines = activeCues.map((c) => c.text);
     const CHUNK = 20;
@@ -298,6 +315,11 @@ export function PlayerContainer({
         toast.success(`Translated to ${label}`);
       })
       .finally(() => {
+        if (userCancelled) {
+          setTranslatingLang(null);
+          setTranslateProgress(0);
+          return;
+        }
         clearTimer = setTimeout(() => {
           setTranslatingLang(null);
           setTranslateProgress(0);
@@ -310,6 +332,7 @@ export function PlayerContainer({
         delete translationStatus.current[cacheKey];
       }
       if (clearTimer) clearTimeout(clearTimer);
+      if (cancelTranslationRef.current) cancelTranslationRef.current = null;
     };
   }, [
     subtitleStyle.secondaryLang,
@@ -317,6 +340,10 @@ export function PlayerContainer({
     activeCues,
     translateFn,
   ]);
+
+  const cancelTranslation = useCallback(() => {
+    cancelTranslationRef.current?.();
+  }, []);
 
   // -------- Auto-play tick for demo (no real src) --------
   useEffect(() => {
@@ -536,11 +563,20 @@ export function PlayerContainer({
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      toast.error("Extraction failed", { description: msg });
+      toast.error("Extraction failed", {
+        description: msg,
+        action: src
+          ? {
+              label: "Use AI instead",
+              onClick: () => void runTranscribe(),
+            }
+          : undefined,
+      });
     } finally {
       setExtracting(false);
     }
-  }, [extractUrl]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extractUrl, src]);
 
   // -------- Generate AI captions from current media (STT) --------
   const runTranscribe = useCallback(async () => {
@@ -627,6 +663,41 @@ export function PlayerContainer({
     sttAbortRef.current?.abort();
     setStt(DEFAULT_STT);
   }, []);
+
+  const selectCueSource = useCallback(
+    (next: CueSource) => {
+      if (next !== "ai" && stt.active) cancelTranscribe();
+      setCueSource(next);
+    },
+    [stt.active, cancelTranscribe],
+  );
+
+  const downloadSubtitles = useCallback(
+    (format: "vtt" | "srt") => {
+      if (activeCues.length === 0) {
+        toast.error("No subtitles to download");
+        return;
+      }
+      const lang = subtitleStyle.secondaryLang;
+      let secondary: (string | undefined)[] | undefined;
+      if (lang && lang !== "off" && lang !== "en") {
+        if (effectiveSource === "builtin" && (BUILTIN_LANGS as string[]).includes(lang)) {
+          secondary = demoTrack.map((d) => d[lang as BuiltInLang]);
+        } else {
+          const cacheKey = `${effectiveSource}:${lang}`;
+          secondary = aiTranslations[cacheKey];
+        }
+      }
+      const base = (title || "subtitles").replace(/[^\w.-]+/g, "_").slice(0, 60);
+      if (format === "vtt") {
+        downloadTextFile(`${base}.vtt`, "text/vtt", cuesToVtt(activeCues, secondary));
+      } else {
+        downloadTextFile(`${base}.srt`, "application/x-subrip", cuesToSrt(activeCues, secondary));
+      }
+      toast.success(`Downloaded ${format.toUpperCase()}`);
+    },
+    [activeCues, effectiveSource, subtitleStyle.secondaryLang, aiTranslations, title],
+  );
 
   return (
     <div
@@ -782,7 +853,7 @@ export function PlayerContainer({
                     : "Built-in track"
                 }
                 selected={cueSource === "builtin"}
-                onClick={() => setCueSource("builtin")}
+                onClick={() => selectCueSource("builtin")}
               />
               <SourceRow
                 label="Extracted (embed CC)"
@@ -793,7 +864,7 @@ export function PlayerContainer({
                 }
                 selected={cueSource === "extracted"}
                 disabled={extractedCues.length === 0}
-                onClick={() => extractedCues.length > 0 && setCueSource("extracted")}
+                onClick={() => extractedCues.length > 0 && selectCueSource("extracted")}
               />
               <SourceRow
                 label="AI-generated (STT)"
@@ -804,8 +875,26 @@ export function PlayerContainer({
                 }
                 selected={cueSource === "ai"}
                 disabled={aiCues.length === 0}
-                onClick={() => aiCues.length > 0 && setCueSource("ai")}
+                onClick={() => aiCues.length > 0 && selectCueSource("ai")}
               />
+            </div>
+
+            {/* Download current subtitles */}
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                onClick={() => downloadSubtitles("vtt")}
+                disabled={activeCues.length === 0}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-white/85 transition hover:bg-white/10 disabled:opacity-40"
+              >
+                <Download className="h-3 w-3" /> Download .vtt
+              </button>
+              <button
+                onClick={() => downloadSubtitles("srt")}
+                disabled={activeCues.length === 0}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-white/85 transition hover:bg-white/10 disabled:opacity-40"
+              >
+                <Download className="h-3 w-3" /> Download .srt
+              </button>
             </div>
 
             {/* Extract action */}
@@ -922,7 +1011,15 @@ export function PlayerContainer({
                   {stt.phase === "uploading"
                     ? "Uploading audio…"
                     : `Transcribing… ${stt.segments > 0 ? `~${stt.segments} segments` : ""}`}
-                  <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-white/60" />
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      cancelTranscribe();
+                    }}
+                    className="pointer-events-auto ml-auto rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/80 transition hover:bg-white/15"
+                  >
+                    Cancel
+                  </button>
                 </div>
                 <div className="mb-2 h-1 overflow-hidden rounded-full bg-white/10">
                   <motion.div
@@ -951,7 +1048,15 @@ export function PlayerContainer({
                   {LANG_LABELS[translatingLang?.split(":")[1] ?? ""] ??
                     translatingLang?.split(":")[1]}
                   …
-                  <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-white/60" />
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      cancelTranslation();
+                    }}
+                    className="pointer-events-auto ml-auto rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/80 transition hover:bg-white/15"
+                  >
+                    Cancel
+                  </button>
                 </div>
                 <div className="h-1 overflow-hidden rounded-full bg-white/10">
                   <motion.div
