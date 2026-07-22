@@ -664,6 +664,41 @@ export function PlayerContainer({
     setStt(DEFAULT_STT);
   }, []);
 
+  const selectCueSource = useCallback(
+    (next: CueSource) => {
+      if (next !== "ai" && stt.active) cancelTranscribe();
+      setCueSource(next);
+    },
+    [stt.active, cancelTranscribe],
+  );
+
+  const downloadSubtitles = useCallback(
+    (format: "vtt" | "srt") => {
+      if (activeCues.length === 0) {
+        toast.error("No subtitles to download");
+        return;
+      }
+      const lang = subtitleStyle.secondaryLang;
+      let secondary: (string | undefined)[] | undefined;
+      if (lang && lang !== "off" && lang !== "en") {
+        if (effectiveSource === "builtin" && (BUILTIN_LANGS as string[]).includes(lang)) {
+          secondary = demoTrack.map((d) => d[lang as BuiltInLang]);
+        } else {
+          const cacheKey = `${effectiveSource}:${lang}`;
+          secondary = aiTranslations[cacheKey];
+        }
+      }
+      const base = (title || "subtitles").replace(/[^\w.-]+/g, "_").slice(0, 60);
+      if (format === "vtt") {
+        downloadTextFile(`${base}.vtt`, "text/vtt", cuesToVtt(activeCues, secondary));
+      } else {
+        downloadTextFile(`${base}.srt`, "application/x-subrip", cuesToSrt(activeCues, secondary));
+      }
+      toast.success(`Downloaded ${format.toUpperCase()}`);
+    },
+    [activeCues, effectiveSource, subtitleStyle.secondaryLang, aiTranslations, title],
+  );
+
   return (
     <div
       ref={ref}
