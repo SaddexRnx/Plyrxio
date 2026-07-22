@@ -317,7 +317,7 @@ function ControlButton({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`grid h-9 w-9 place-items-center rounded-md transition ${
+      className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition sm:h-9 sm:w-9 ${
         active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
       }`}
     >
