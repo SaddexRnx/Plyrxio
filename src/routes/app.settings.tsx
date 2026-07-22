@@ -5,6 +5,16 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/app/settings")({
+  head: () => ({
+    meta: [
+      { title: "Settings — Plyrxio" },
+      { name: "description", content: "Configure Plyrxio workspace settings, notifications, and playback defaults." },
+      { property: "og:title", content: "Plyrxio Settings" },
+      { property: "og:description", content: "Configure workspace settings, notifications, and playback defaults." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Settings,
 });
 

@@ -25,7 +25,7 @@ export const Route = createFileRoute("/player-preview")({
     position: search.position as string | undefined,
     src: typeof search.src === "string" ? search.src : undefined,
     title: typeof search.title === "string" ? search.title : undefined,
-    embed: search.embed != null ? String(search.embed) : undefined,
+    embed: search.embed != null ? String(search.embed).replace(/^"|"$/g, "") : undefined,
   }),
   head: () => ({
     meta: [
@@ -40,6 +40,8 @@ export const Route = createFileRoute("/player-preview")({
         property: "og:description",
         content: "Real-time translation, chapter highlights, and voice Q&A in one player.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: PlayerPreview,
