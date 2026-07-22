@@ -5,7 +5,7 @@ const EMBED_ORIGIN = "https://play-fluent-ai.lovable.app";
 const DEMO_VIDEO = "https://vjs.zencdn.net/v/oceans.mp4";
 
 export function HeroMockup() {
-  const src = `${EMBED_ORIGIN}/player-preview?embed=1&src=${encodeURIComponent(DEMO_VIDEO)}&title=${encodeURIComponent("OmniPlayer · Live Demo")}`;
+  const src = `${EMBED_ORIGIN}/player-preview?embed=1&src=${encodeURIComponent(DEMO_VIDEO)}&title=${encodeURIComponent("Plyrxio · Live Demo")}`;
 
   return (
     <motion.div
@@ -37,7 +37,7 @@ export function HeroMockup() {
           <div style={{ position: "relative", paddingTop: "56.25%" }}>
             <iframe
               src={src}
-              title="OmniPlayer live demo"
+              title="Plyrxio live demo"
               style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
               allow="autoplay; fullscreen; picture-in-picture; microphone; clipboard-write"
               allowFullScreen

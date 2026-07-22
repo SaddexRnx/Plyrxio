@@ -121,7 +121,7 @@ export function Player({ src }: { src: string }) {
                 <iframe
                   key={embedSrc}
                   src={embedSrc}
-                  title="OmniPlayer live embed"
+                  title="Plyrxio live embed"
                   style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
                   allow="autoplay; fullscreen; picture-in-picture; microphone; clipboard-write"
                   allowFullScreen

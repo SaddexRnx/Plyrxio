@@ -22,7 +22,7 @@ function DashboardHome() {
             Welcome back, Alex
           </h1>
           <p className="mt-1 text-sm text-white/50">
-            Here's what's happening across your OmniPlayer workspace today.
+            Here's what's happening across your Plyrxio workspace today.
           </p>
         </div>
         <div className="flex items-center gap-2">

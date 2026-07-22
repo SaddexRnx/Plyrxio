@@ -2,7 +2,7 @@
 // Uses an object URL so the <video> element can play the raw file
 // without any upload/round-trip.
 
-const KEY = "omniplayer:localMedia";
+const KEY = "plyrxio:localMedia";
 
 export type LocalMedia = {
   url: string;

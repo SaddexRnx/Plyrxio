@@ -6,9 +6,9 @@ import { Topbar } from "@/components/app/Topbar";
 export const Route = createFileRoute("/app")({
   head: () => ({
     meta: [
-      { title: "Dashboard — OmniPlayer AI" },
+      { title: "Dashboard — Plyrxio" },
       { name: "description", content: "Manage your media library, AI settings, and embeds." },
-      { property: "og:title", content: "OmniPlayer AI Dashboard" },
+      { property: "og:title", content: "Plyrxio Dashboard" },
       { property: "og:description", content: "Manage your media library, AI settings, and embeds." },
     ],
   }),

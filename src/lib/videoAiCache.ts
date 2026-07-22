@@ -6,7 +6,7 @@ import type { Cue } from "./captions";
 // fingerprint so re-loading the same video reuses summaries/chat while
 // a new src or fresh transcript triggers regeneration.
 
-const NS = "omniplayer:videoai:v1";
+const NS = "plyrxio:videoai:v1";
 
 export function makeVideoKey(src: string | undefined, cues: Cue[]): string {
   if (!src) return "";

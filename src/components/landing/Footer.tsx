@@ -8,7 +8,7 @@ export function Footer() {
         <div className="flex items-center gap-3">
           <Logo />
           <span className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} OmniPlayer AI
+            © {new Date().getFullYear()} Plyrxio
           </span>
         </div>
 

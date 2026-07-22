@@ -42,10 +42,10 @@ export function EmbedGenerator() {
     const opts = `data-video-id="${videoId}" data-accent="${accent}" data-subs="${showSubs}" data-summary="${showSummary}" ${styleAttrs}`;
     const query = `accent=${encodeURIComponent(accent)}&subs=${showSubs}&summary=${showSummary}&ccSize=${style.fontSize}&ccTheme=${style.theme}&ccBg=${style.bgOpacity}&ccPos=${style.position}`;
     return {
-      html: `<script src="https://cdn.omniplayer.ai/v1/player.js" async></script>\n<div class="omniplayer" ${opts}></div>`,
-      react: `import { OmniPlayer } from "@omniplayer/react";\n\n<OmniPlayer\n  videoId="${videoId}"\n  accent="${accent}"\n  subtitles={${showSubs}}\n  summary={${showSummary}}\n  captionStyle={{ fontSize: ${style.fontSize}, theme: "${style.theme}", bgOpacity: ${style.bgOpacity}, position: "${style.position}" }}\n/>`,
-      iframe: `<iframe\n  src="https://embed.omniplayer.ai/${videoId}?${query}"\n  width="100%" height="480"\n  frameborder="0" allow="autoplay; fullscreen" allowfullscreen\n></iframe>`,
-      wp: `[omniplayer id="${videoId}" accent="${accent}"]`,
+      html: `<script src="https://cdn.plyrxio.ai/v1/player.js" async></script>\n<div class="plyrxio" ${opts}></div>`,
+      react: `import { Plyrxio } from "@plyrxio/react";\n\n<Plyrxio\n  videoId="${videoId}"\n  accent="${accent}"\n  subtitles={${showSubs}}\n  summary={${showSummary}}\n  captionStyle={{ fontSize: ${style.fontSize}, theme: "${style.theme}", bgOpacity: ${style.bgOpacity}, position: "${style.position}" }}\n/>`,
+      iframe: `<iframe\n  src="https://embed.plyrxio.ai/${videoId}?${query}"\n  width="100%" height="480"\n  frameborder="0" allow="autoplay; fullscreen" allowfullscreen\n></iframe>`,
+      wp: `[plyrxio id="${videoId}" accent="${accent}"]`,
     };
   }, [videoId, accent, showSubs, showSummary, style]);
 

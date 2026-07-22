@@ -26,13 +26,13 @@ export const Route = createFileRoute("/player-preview")({
   }),
   head: () => ({
     meta: [
-      { title: "Player Preview — OmniPlayer AI" },
+      { title: "Player Preview — Plyrxio" },
       {
         name: "description",
         content:
-          "See the embedded OmniPlayer experience — dual subtitles, AI summary, and voice chat.",
+          "See the embedded Plyrxio experience — dual subtitles, AI summary, and voice chat.",
       },
-      { property: "og:title", content: "OmniPlayer AI — Player Preview" },
+      { property: "og:title", content: "Plyrxio — Player Preview" },
       {
         property: "og:description",
         content: "Real-time translation, chapter highlights, and voice Q&A in one player.",
@@ -117,7 +117,7 @@ function PlayerPreview() {
         sources: result.sources,
       };
       setMedia(next);
-      try { sessionStorage.setItem("omniplayer:localMedia", JSON.stringify(next)); } catch { /* ignore */ }
+      try { sessionStorage.setItem("plyrxio:localMedia", JSON.stringify(next)); } catch { /* ignore */ }
       toast.success("Media ready", { description: next.name });
     } catch (error) {
       toast.error("This URL cannot be played", {
@@ -155,7 +155,7 @@ function PlayerPreview() {
                   Player Preview
                 </h1>
                 <p className="mt-2 max-w-2xl text-sm text-white/50">
-                  This is exactly what your visitors will see when they embed OmniPlayer on
+                  This is exactly what your visitors will see when they embed Plyrxio on
                   any website. Try the controls, highlights, summary, and voice chat.
                 </p>
                 <p className="mt-2 max-w-2xl text-xs text-white/40">
