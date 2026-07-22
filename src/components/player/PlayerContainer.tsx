@@ -475,9 +475,53 @@ export function PlayerContainer({
   }, []);
 
   const fs = useCallback(() => {
-    if (!document.fullscreenElement) ref.current?.requestFullscreen?.();
-    else document.exitFullscreen?.();
+    const el = ref.current as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void>;
+    }) | null;
+    const v = videoRef.current as (HTMLVideoElement & {
+      webkitEnterFullscreen?: () => void;
+    }) | null;
+    const doc = document as Document & {
+      webkitExitFullscreen?: () => Promise<void>;
+      webkitFullscreenElement?: Element | null;
+    };
+    const inFs = !!(document.fullscreenElement || doc.webkitFullscreenElement);
+    if (!inFs) {
+      if (el?.requestFullscreen) void el.requestFullscreen().catch(() => {});
+      else if (el?.webkitRequestFullscreen) void el.webkitRequestFullscreen();
+      else if (v?.webkitEnterFullscreen) v.webkitEnterFullscreen(); // iOS Safari
+    } else {
+      if (document.exitFullscreen) void document.exitFullscreen().catch(() => {});
+      else if (doc.webkitExitFullscreen) void doc.webkitExitFullscreen();
+    }
   }, []);
+
+  const pip = useCallback(async () => {
+    const v = videoRef.current as (HTMLVideoElement & {
+      webkitSetPresentationMode?: (m: string) => void;
+      webkitPresentationMode?: string;
+    }) | null;
+    if (!v) return;
+    try {
+      const doc = document as Document & { pictureInPictureElement?: Element | null };
+      if (doc.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else if (typeof v.requestPictureInPicture === "function") {
+        await v.requestPictureInPicture();
+      } else if (v.webkitSetPresentationMode) {
+        v.webkitSetPresentationMode(
+          v.webkitPresentationMode === "picture-in-picture" ? "inline" : "picture-in-picture",
+        );
+      } else {
+        toast.error("Picture-in-Picture isn't supported in this browser");
+      }
+    } catch (err) {
+      toast.error("Couldn't toggle Picture-in-Picture", {
+        description: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }, []);
+
 
   const wake = useCallback(() => {
     setUiVisible(true);
