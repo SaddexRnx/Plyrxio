@@ -475,9 +475,53 @@ export function PlayerContainer({
   }, []);
 
   const fs = useCallback(() => {
-    if (!document.fullscreenElement) ref.current?.requestFullscreen?.();
-    else document.exitFullscreen?.();
+    const el = ref.current as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void>;
+    }) | null;
+    const v = videoRef.current as (HTMLVideoElement & {
+      webkitEnterFullscreen?: () => void;
+    }) | null;
+    const doc = document as Document & {
+      webkitExitFullscreen?: () => Promise<void>;
+      webkitFullscreenElement?: Element | null;
+    };
+    const inFs = !!(document.fullscreenElement || doc.webkitFullscreenElement);
+    if (!inFs) {
+      if (el?.requestFullscreen) void el.requestFullscreen().catch(() => {});
+      else if (el?.webkitRequestFullscreen) void el.webkitRequestFullscreen();
+      else if (v?.webkitEnterFullscreen) v.webkitEnterFullscreen(); // iOS Safari
+    } else {
+      if (document.exitFullscreen) void document.exitFullscreen().catch(() => {});
+      else if (doc.webkitExitFullscreen) void doc.webkitExitFullscreen();
+    }
   }, []);
+
+  const pip = useCallback(async () => {
+    const v = videoRef.current as (HTMLVideoElement & {
+      webkitSetPresentationMode?: (m: string) => void;
+      webkitPresentationMode?: string;
+    }) | null;
+    if (!v) return;
+    try {
+      const doc = document as Document & { pictureInPictureElement?: Element | null };
+      if (doc.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else if (typeof v.requestPictureInPicture === "function") {
+        await v.requestPictureInPicture();
+      } else if (v.webkitSetPresentationMode) {
+        v.webkitSetPresentationMode(
+          v.webkitPresentationMode === "picture-in-picture" ? "inline" : "picture-in-picture",
+        );
+      } else {
+        toast.error("Picture-in-Picture isn't supported in this browser");
+      }
+    } catch (err) {
+      toast.error("Couldn't toggle Picture-in-Picture", {
+        description: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }, []);
+
 
   const wake = useCallback(() => {
     setUiVisible(true);
@@ -772,21 +816,31 @@ export function PlayerContainer({
     setStt({ ...DEFAULT_STT, active: true, phase: "uploading", startedAt: Date.now() });
 
     let blob: Blob;
-    try {
-      const r = await fetch(src, { signal: controller.signal });
+    const tryFetch = async (u: string) => {
+      const r = await fetch(u, { signal: controller.signal });
       if (!r.ok) throw new Error(`Fetch ${r.status}`);
-      blob = await r.blob();
+      return r.blob();
+    };
+    try {
+      try {
+        blob = await tryFetch(src);
+      } catch {
+        // CORS / network — retry via server proxy that bypasses CORS.
+        const proxied = `/api/public/media-proxy?url=${encodeURIComponent(src)}`;
+        blob = await tryFetch(proxied);
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setStt({
         ...DEFAULT_STT,
         phase: "error",
         error:
-          "Couldn't read the media (usually CORS on cross-origin URLs). Load a local file to transcribe.",
+          "Couldn't read the media. If it's a private or auth-protected URL, download it and upload the file directly.",
       });
       toast.error("Can't access media for transcription", { description: msg });
       return;
     }
+
     setStt((s) => ({ ...s, phase: "streaming", progress: 6 }));
     try {
       const chunks = blob.size > 18 * 1024 * 1024
@@ -1080,7 +1134,7 @@ export function PlayerContainer({
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             data-player-overlay
-            className="absolute right-5 top-16 z-40 w-[min(360px,calc(100%-2.5rem))] rounded-2xl border border-white/10 bg-black/85 p-4 backdrop-blur-2xl"
+            className="absolute right-5 top-16 z-40 flex max-h-[calc(100vh-6rem)] w-[min(360px,calc(100%-2.5rem))] flex-col overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-black/85 p-4 backdrop-blur-2xl"
           >
             <div className="mb-3 flex items-center justify-between">
               <div className="text-sm font-semibold text-white">Caption source</div>
@@ -1398,6 +1452,7 @@ export function PlayerContainer({
           onToggleChat={() => setChatOpen((c) => !c)}
           chatOpen={chatOpen}
           onFullscreen={fs}
+          onPip={pip}
           qualityOpen={qualityOpen}
           onQualityOpenChange={setQualityOpen}
           ccStyleOpen={ccStyleOpen}

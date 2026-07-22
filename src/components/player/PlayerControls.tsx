@@ -9,6 +9,7 @@ import {
   FileText,
   MessageSquare,
   Maximize2,
+  PictureInPicture2,
   Check,
 } from "lucide-react";
 import { useState } from "react";
@@ -48,6 +49,7 @@ export function PlayerControls({
   onToggleChat,
   chatOpen,
   onFullscreen,
+  onPip,
   subtitleStyle,
   onSubtitleStyleChange,
   qualityOpen,
@@ -79,6 +81,7 @@ export function PlayerControls({
   onToggleChat?: () => void;
   chatOpen?: boolean;
   onFullscreen: () => void;
+  onPip?: () => void;
   subtitleStyle: SubtitleStyle;
   onSubtitleStyleChange: (s: SubtitleStyle) => void;
   qualityOpen?: boolean;
@@ -254,6 +257,11 @@ export function PlayerControls({
             </DropdownMenuContent>
           </DropdownMenu>
 
+          {onPip && (
+            <ControlButton onClick={onPip} label="Picture in Picture">
+              <PictureInPicture2 className="h-4 w-4" />
+            </ControlButton>
+          )}
           <ControlButton onClick={onFullscreen} label="Fullscreen">
             <Maximize2 className="h-4 w-4" />
           </ControlButton>
