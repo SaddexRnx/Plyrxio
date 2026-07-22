@@ -119,26 +119,7 @@ export function ChatOverlay({
 
   return (
     <>
-      <AnimatePresence>
-        {!isOpen && (
-          <motion.button
-            key="bubble"
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.6 }}
-            whileHover={{ scale: 1.06 }}
-            onClick={(e) => {
-              e.stopPropagation();
-              setOpen(true);
-            }}
-            data-player-overlay
-            className="absolute bottom-24 right-4 z-30 grid h-12 w-12 place-items-center rounded-full bg-white text-black shadow-[0_10px_40px_rgba(255,255,255,0.25)] md:bottom-28 md:right-6"
-            aria-label="Talk to video"
-          >
-            <MessageSquare className="h-5 w-5" />
-          </motion.button>
-        )}
-      </AnimatePresence>
+      {/* Floating chat bubble removed — use the chat icon in the player controls */}
 
       <AnimatePresence>
         {isOpen && (
