@@ -226,14 +226,24 @@ export function PlayerControls({
           <Maximize2 className="h-4 w-4" />
         </ControlButton>
 
-        <ControlButton
-          className="sm:hidden"
-          active={mobileToolsOpen}
-          onClick={() => setMobileToolsOpen((open) => !open)}
-          label="More player tools"
+        <button
+          type="button"
+          aria-label="More player tools"
+          title="More player tools"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            setMobileToolsOpen((open) => !open);
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition sm:hidden ${
+            mobileToolsOpen ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
+          }`}
         >
           <MoreHorizontal className="h-4 w-4" />
-        </ControlButton>
+        </button>
 
         <div className="col-span-3 mt-1 hidden min-w-0 items-center gap-0.5 overflow-x-auto overscroll-contain no-scrollbar pr-1 sm:col-span-1 sm:mt-0 sm:ml-auto sm:flex sm:gap-1.5 md:gap-2 [&>*]:shrink-0">
 
