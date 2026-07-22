@@ -73,6 +73,9 @@ export function ChatOverlay({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 260, damping: 26 }}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            data-player-overlay
             className="absolute bottom-24 right-4 z-30 flex h-[400px] w-[340px] max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-black/80 backdrop-blur-2xl md:bottom-28 md:right-6"
           >
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
