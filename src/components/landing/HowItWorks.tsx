@@ -1,10 +1,21 @@
-import { Link2, Settings2, Rocket } from "lucide-react";
 import { Reveal, RevealGroup, RevealItem } from "./motion-primitives";
 
 const steps = [
-  { icon: Link2, title: "Paste or upload", desc: "Drop a URL, upload a file, or connect your cloud." },
-  { icon: Settings2, title: "Configure AI", desc: "Toggle translation, summaries, lip-sync, and voice Q&A." },
-  { icon: Rocket, title: "Copy & ship", desc: "Grab your embed code and go live in seconds." },
+  {
+    n: "01",
+    title: "Paste or upload",
+    desc: "Drop any video URL, upload a file, or connect a cloud source. Plyrxio handles the rest.",
+  },
+  {
+    n: "02",
+    title: "Configure AI",
+    desc: "Toggle captions, translation, summaries, and chat — all running on the edge, no keys required.",
+  },
+  {
+    n: "03",
+    title: "Copy & ship",
+    desc: "Grab a one-line embed and paste it into any site, block, or CMS.",
+  },
 ];
 
 export function HowItWorks() {
@@ -14,32 +25,34 @@ export function HowItWorks() {
         <div className="text-center">
           <Reveal>
             <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-muted-foreground">
-              How it Works
+              How it works
             </div>
           </Reveal>
           <Reveal delay={0.05}>
             <h2 className="mx-auto mt-5 max-w-2xl text-4xl font-extrabold tracking-[-0.02em] sm:text-5xl">
-              Three simple steps. <span className="text-gradient">Zero friction.</span>
+              Three simple steps. Zero friction.
             </h2>
           </Reveal>
         </div>
 
-        <RevealGroup className="relative mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {/* connecting line */}
-          <div className="pointer-events-none absolute left-8 right-8 top-8 hidden h-px bg-gradient-to-r from-transparent via-white/15 to-transparent md:block" />
-          {steps.map((s, i) => (
-            <RevealItem key={s.title}>
-              <div className="relative rounded-2xl border border-white/10 bg-[oklch(0.19_0.022_265)]/60 p-6 backdrop-blur-xl">
-                <div className="flex items-center gap-3">
-                  <div className="relative grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-[oklch(0.72_0.19_295)] to-[oklch(0.78_0.16_220)] shadow-[0_10px_30px_-10px_oklch(0.72_0.19_295/0.8)]">
-                    <s.icon className="h-5 w-5 text-[oklch(0.13_0.02_265)]" />
-                  </div>
-                  <span className="rounded-full bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground ring-1 ring-white/10">
-                    Step {i + 1}
+        <RevealGroup className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {steps.map((s) => (
+            <RevealItem key={s.n}>
+              <div className="group relative h-full rounded-2xl border border-white/10 bg-white/[0.02] p-8 transition hover:border-white/20 hover:bg-white/[0.04]">
+                <div className="flex items-baseline justify-between border-b border-white/5 pb-6">
+                  <span className="font-mono text-4xl font-bold tracking-tight text-foreground/90">
+                    {s.n}
+                  </span>
+                  <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+                    Step
                   </span>
                 </div>
-                <h3 className="mt-5 text-xl font-semibold tracking-tight">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.desc}</p>
+                <h3 className="mt-6 text-xl font-semibold tracking-tight text-foreground">
+                  {s.title}
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  {s.desc}
+                </p>
               </div>
             </RevealItem>
           ))}
