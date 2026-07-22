@@ -42,6 +42,12 @@ export const Route = createFileRoute("/player-preview")({
 function PlayerPreview() {
   const search = Route.useSearch();
   const { style, issues } = validateSubtitleStyleParams(search);
+  const [media, setMedia] = useState<LocalMedia | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setMedia(getLocalMedia());
+  }, []);
 
   useEffect(() => {
     if (issues.length === 0) return;
@@ -54,6 +60,17 @@ function PlayerPreview() {
       },
     );
   }, [issues]);
+
+  const onPickFile = (f: File | undefined) => {
+    if (!f) return;
+    if (!f.type.startsWith("video/") && !f.type.startsWith("audio/")) {
+      toast.error("Unsupported file", { description: f.name });
+      return;
+    }
+    const m = setLocalMedia(f);
+    setMedia(m);
+    toast.success("Loaded", { description: f.name });
+  };
 
   return (
     <div className="min-h-screen bg-[oklch(0.12_0_0)] px-4 py-6 md:px-8 md:py-10">
@@ -68,22 +85,62 @@ function PlayerPreview() {
       </header>
 
       <main className="mx-auto mt-8 max-w-6xl">
-        <div className="mb-6">
-          <h1 className="text-3xl font-semibold tracking-tight text-white md:text-4xl">
-            Player Preview
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-white/50">
-            This is exactly what your visitors will see when they embed OmniPlayer on
-            any website. Try the controls, highlights, summary, and voice chat.
-          </p>
-          <p className="mt-2 max-w-2xl text-xs text-white/40">
-            Backend styling API: append{" "}
-            <code className="rounded bg-white/10 px-1 py-0.5 font-mono text-[11px] text-white/80">
-              ?ccSize=20&amp;ccTheme=neon&amp;ccBg=70&amp;ccPos=top
-            </code>{" "}
-            to control captions.
-          </p>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight text-white md:text-4xl">
+              Player Preview
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-white/50">
+              This is exactly what your visitors will see when they embed OmniPlayer on
+              any website. Try the controls, highlights, summary, and voice chat.
+            </p>
+            <p className="mt-2 max-w-2xl text-xs text-white/40">
+              Backend styling API: append{" "}
+              <code className="rounded bg-white/10 px-1 py-0.5 font-mono text-[11px] text-white/80">
+                ?ccSize=20&amp;ccTheme=neon&amp;ccBg=70&amp;ccPos=top
+              </code>{" "}
+              to control captions.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              ref={fileRef}
+              type="file"
+              accept="video/*,audio/*"
+              className="hidden"
+              onChange={(e) => {
+                onPickFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <button
+              onClick={() => fileRef.current?.click()}
+              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white text-black px-3 py-2 text-sm font-medium transition hover:bg-white/90"
+            >
+              <FileVideo className="h-4 w-4" />
+              {media ? "Change file" : "Load a local file"}
+            </button>
+            {media && (
+              <button
+                onClick={() => {
+                  clearLocalMedia();
+                  setMedia(null);
+                  toast.success("Cleared — showing demo");
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-xs text-white/70 transition hover:bg-white/10 hover:text-white"
+                aria-label="Clear file"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
+
+        {media && (
+          <div className="mb-4 truncate text-xs text-white/50">
+            Playing: <span className="text-white/80">{media.name}</span>
+          </div>
+        )}
 
         {issues.length > 0 && (
           <div
@@ -107,7 +164,14 @@ function PlayerPreview() {
           </div>
         )}
 
-        <PlayerContainer initialSubtitleStyle={style} />
+        <PlayerContainer
+          key={media?.url ?? "demo"}
+          initialSubtitleStyle={style}
+          src={media?.url}
+          title={media?.name}
+        />
+
+
 
 
         <div className="mt-6 grid gap-3 text-xs text-white/50 sm:grid-cols-3">
