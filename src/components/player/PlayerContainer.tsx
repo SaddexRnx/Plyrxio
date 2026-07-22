@@ -1120,8 +1120,9 @@ export function PlayerContainer({
 
       {/* Top-right buttons */}
       <motion.div
-        animate={{ opacity: uiVisible ? 1 : 0 }}
+        animate={{ opacity: uiVisible && !chatOpen && !summaryOpen ? 1 : 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        style={{ pointerEvents: chatOpen || summaryOpen ? "none" : "auto" }}
         className="absolute right-3 top-3 z-40 flex items-center gap-1.5 sm:right-5 sm:top-5 sm:gap-2"
       >
         <button
