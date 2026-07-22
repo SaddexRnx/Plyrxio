@@ -46,11 +46,16 @@ function fmt(t: number) {
 
 export function PlayerContainer({
   initialSubtitleStyle,
+  src,
+  title,
 }: {
   initialSubtitleStyle?: SubtitleStyle;
+  src?: string;
+  title?: string;
 } = {}) {
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(!src);
   const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(DURATION);
   const [volume, setVolume] = useState(75);
   const [muted, setMuted] = useState(false);
   const [quality, setQuality] = useState("Auto");
@@ -68,6 +73,7 @@ export function PlayerContainer({
   const [burstKey, setBurstKey] = useState(0);
   const [burstIcon, setBurstIcon] = useState<"play" | "pause">("play");
   const ref = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
