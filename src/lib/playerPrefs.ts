@@ -13,9 +13,9 @@ export type PlayerPrefs = {
 export const DEFAULT_PLAYER_PREFS: PlayerPrefs = {
   quality: "Auto",
   subsOn: true,
-  secondaryLang: "es",
+  secondaryLang: "off",
   cueSource: "builtin",
-  subtitleMode: "double",
+  subtitleMode: "single",
 };
 
 export function loadPlayerPrefs(): PlayerPrefs {
