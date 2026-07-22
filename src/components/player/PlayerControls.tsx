@@ -156,7 +156,7 @@ export function PlayerControls({
               className="pointer-events-none absolute -top-7 -translate-x-1/2 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[10px] text-white/90 backdrop-blur"
               style={{ left: `${hoverPct}%` }}
             >
-              {formatPct(hoverPct)}
+              {formatPct(hoverPct, durationSec)}
             </div>
           )}
         </div>
