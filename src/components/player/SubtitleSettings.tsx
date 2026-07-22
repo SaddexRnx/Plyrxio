@@ -146,6 +146,28 @@ export function SubtitleStyleControls({
           })}
         </div>
       </div>
+
+      <div className="mt-4">
+        <div className="mb-1.5 text-xs text-white/60">Translation language</div>
+        <div className="grid grid-cols-4 gap-1.5">
+          {LANGS.map((l) => {
+            const active = style.secondaryLang === l;
+            return (
+              <button
+                key={l}
+                onClick={() => set("secondaryLang", l)}
+                className={`rounded-md border px-2 py-1.5 text-[11px] transition ${
+                  active
+                    ? "border-white/40 bg-white/10 text-white"
+                    : "border-white/10 bg-white/[0.03] text-white/70 hover:bg-white/[0.06]"
+                }`}
+              >
+                {LANG_LABELS[l]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
