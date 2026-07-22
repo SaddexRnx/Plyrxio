@@ -1,13 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Play, Pause, Keyboard } from "lucide-react";
+import { Play, Pause, Keyboard, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 import { PlayerControls, type Highlight } from "./PlayerControls";
 import { SubtitleOverlay } from "./SubtitleOverlay";
 import { SummaryPanel } from "./SummaryPanel";
 import { ChatOverlay } from "./ChatOverlay";
-import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle } from "./subtitleStyle";
+import {
+  DEFAULT_SUBTITLE_STYLE,
+  LANG_LABELS,
+  type SubtitleStyle,
+} from "./subtitleStyle";
 import { loadSubtitleStyle } from "./subtitleStorage";
+import { loadPlayerPrefs, savePlayerPrefs } from "@/lib/playerPrefs";
+import { translateLines } from "@/lib/translate.functions";
 
 const DEMO_VIDEO_ID = "vid_q3_earnings";
 const DURATION = 254; // seconds -> 04:14
@@ -20,8 +27,11 @@ const highlights: Highlight[] = [
   { pct: 92, label: "Analyst Q&A", time: "03:53" },
 ];
 
-type Translations = { en: string; es: string; fr: string; de: string; ja: string; ar: string; zh: string; pt: string };
-const subtitleTrack: ({ at: number } & Translations)[] = [
+type BuiltInLang = "en" | "es" | "fr" | "de" | "ja" | "ar" | "zh" | "pt";
+const BUILTIN_LANGS: BuiltInLang[] = ["en", "es", "fr", "de", "ja", "ar", "zh", "pt"];
+type SubtitleCue = { at: number } & Record<BuiltInLang, string>;
+
+const subtitleTrack: SubtitleCue[] = [
   { at: 0, en: "Welcome to the Q3 investor update.", es: "Bienvenidos a la actualización del tercer trimestre.", fr: "Bienvenue à la mise à jour du T3.", de: "Willkommen zum Q3-Investoren-Update.", ja: "第3四半期の投資家アップデートへようこそ。", ar: "مرحبًا بكم في تحديث الربع الثالث للمستثمرين.", zh: "欢迎参加第三季度投资者更新会议。", pt: "Bem-vindos à atualização do 3º trimestre." },
   { at: 5, en: "Revenue grew 24% year over year.", es: "Los ingresos crecieron un 24% interanual.", fr: "Les revenus ont augmenté de 24 % en glissement annuel.", de: "Der Umsatz stieg im Jahresvergleich um 24 %.", ja: "収益は前年比24%増加しました。", ar: "نمت الإيرادات بنسبة 24٪ على أساس سنوي.", zh: "收入同比增长24%。", pt: "A receita cresceu 24% em relação ao ano anterior." },
   { at: 10, en: "Enterprise adoption exceeded our forecast.", es: "La adopción empresarial superó nuestro pronóstico.", fr: "L'adoption en entreprise a dépassé nos prévisions.", de: "Die Unternehmensakzeptanz übertraf unsere Prognose.", ja: "エンタープライズ導入は予測を上回りました。", ar: "تجاوز اعتماد المؤسسات توقعاتنا.", zh: "企业采用超出了我们的预期。", pt: "A adoção empresarial superou nossa previsão." },
@@ -55,20 +65,43 @@ export function PlayerContainer({
   src?: string;
   title?: string;
 } = {}) {
+  const prefs = useMemo(() => loadPlayerPrefs(), []);
   const [playing, setPlaying] = useState(!src);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(src ? 0 : DURATION);
   const [volume, setVolume] = useState(75);
   const [muted, setMuted] = useState(false);
-  const [quality, setQuality] = useState("Auto");
-  const [subsOn, setSubsOn] = useState(true);
-  const [subtitleStyle, setSubtitleStyle] = useState<SubtitleStyle>(
-    initialSubtitleStyle ?? DEFAULT_SUBTITLE_STYLE,
-  );
+  const [quality, setQuality] = useState(prefs.quality);
+  const [subsOn, setSubsOn] = useState(prefs.subsOn);
+  const [subtitleStyle, setSubtitleStyle] = useState<SubtitleStyle>(() => {
+    const base = initialSubtitleStyle ?? DEFAULT_SUBTITLE_STYLE;
+    return { ...base, secondaryLang: prefs.secondaryLang || base.secondaryLang };
+  });
   useEffect(() => {
-    if (initialSubtitleStyle) setSubtitleStyle(initialSubtitleStyle);
-    else setSubtitleStyle(loadSubtitleStyle(DEMO_VIDEO_ID));
+    if (initialSubtitleStyle) {
+      setSubtitleStyle({
+        ...initialSubtitleStyle,
+        secondaryLang: prefs.secondaryLang || initialSubtitleStyle.secondaryLang,
+      });
+    } else {
+      const stored = loadSubtitleStyle(DEMO_VIDEO_ID);
+      setSubtitleStyle({
+        ...stored,
+        secondaryLang: prefs.secondaryLang || stored.secondaryLang,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSubtitleStyle]);
+
+  // Persist prefs
+  useEffect(() => {
+    savePlayerPrefs({
+      quality,
+      subsOn,
+      secondaryLang: subtitleStyle.secondaryLang,
+    });
+  }, [quality, subsOn, subtitleStyle.secondaryLang]);
+
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -81,6 +114,12 @@ export function PlayerContainer({
   const videoRef = useRef<HTMLVideoElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // AI translation cache: lang -> string[] aligned to subtitleTrack index
+  const [aiTranslations, setAiTranslations] = useState<Record<string, string[]>>({});
+  const [translatingLang, setTranslatingLang] = useState<string | null>(null);
+  const [translateProgress, setTranslateProgress] = useState(0);
+  const translateFn = useServerFn(translateLines);
+
   const anyOverlayOpen = summaryOpen || chatOpen || helpOpen || qualityOpen || ccStyleOpen;
   const closeAllOverlays = useCallback(() => {
     setSummaryOpen(false);
@@ -89,6 +128,66 @@ export function PlayerContainer({
     setQualityOpen(false);
     setCcStyleOpen(false);
   }, []);
+
+  // Fetch AI translation for non-builtin languages
+  useEffect(() => {
+    const lang = subtitleStyle.secondaryLang;
+    if (!lang || lang === "off" || lang === "en") return;
+    if ((BUILTIN_LANGS as string[]).includes(lang)) return;
+    if (aiTranslations[lang]) return;
+    if (translatingLang === lang) return;
+
+    let cancelled = false;
+    setTranslatingLang(lang);
+    setTranslateProgress(6);
+    const progressTimer = setInterval(() => {
+      setTranslateProgress((p) => (p < 88 ? p + Math.max(1, Math.round((90 - p) / 8)) : p));
+    }, 220);
+    const lines = subtitleTrack.map((c) => c.en);
+    translateFn({
+      data: {
+        lines,
+        targetLang: lang,
+        targetLabel: LANG_LABELS[lang] ?? lang,
+        sourceLang: "en",
+      },
+    })
+      .then((r) => {
+        if (cancelled) return;
+        setAiTranslations((prev) => ({ ...prev, [lang]: r.lines }));
+        setTranslateProgress(100);
+        toast.success(`Translated to ${LANG_LABELS[lang] ?? lang}`);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes("429")) {
+          toast.error("Rate limited", { description: "Please retry in a moment." });
+        } else if (msg.includes("402")) {
+          toast.error("AI credits exhausted", {
+            description: "Add credits in workspace billing to keep translating.",
+          });
+        } else {
+          toast.error("AI translation failed", { description: msg });
+        }
+      })
+      .finally(() => {
+        clearInterval(progressTimer);
+        if (!cancelled) {
+          setTimeout(() => {
+            if (!cancelled) {
+              setTranslatingLang(null);
+              setTranslateProgress(0);
+            }
+          }, 400);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      clearInterval(progressTimer);
+    };
+  }, [subtitleStyle.secondaryLang, aiTranslations, translatingLang, translateFn]);
 
   useEffect(() => {
     if (src) return; // real video drives its own time via events
@@ -170,6 +269,25 @@ export function PlayerContainer({
     togglePlay();
   }, [anyOverlayOpen, closeAllOverlays, togglePlay]);
 
+  // Any pointer down inside the player root that lands on the background
+  // (not inside a menu button, popover, or control) closes open overlays.
+  const rootPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!anyOverlayOpen) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (
+        target.closest("[data-radix-popper-content-wrapper]") ||
+        target.closest("[data-player-overlay]") ||
+        target.closest("[data-player-controls]")
+      ) {
+        return;
+      }
+      closeAllOverlays();
+    },
+    [anyOverlayOpen, closeAllOverlays],
+  );
+
   useEffect(() => {
     wake();
     return () => {
@@ -200,26 +318,45 @@ export function PlayerContainer({
         case "c": case "C": setSubsOn((s) => !s); break;
         case "s": case "S": setSummaryOpen((s) => !s); break;
         case "f": case "F": fs(); break;
+        case "Escape": if (anyOverlayOpen) closeAllOverlays(); break;
         case "?": setHelpOpen((h) => !h); break;
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [togglePlay, seekBy, fs, wake]);
+  }, [togglePlay, seekBy, fs, wake, anyOverlayOpen, closeAllOverlays]);
 
-  const active = [...subtitleTrack].reverse().find((s) => time >= s.at) ?? subtitleTrack[0];
+  const activeIdx = useMemo(() => {
+    let idx = 0;
+    for (let i = 0; i < subtitleTrack.length; i++) {
+      if (time >= subtitleTrack[i].at) idx = i;
+    }
+    return idx;
+  }, [time]);
+  const active = subtitleTrack[activeIdx];
   const progress = duration > 0 ? (time / duration) * 100 : 0;
   const buffered = Math.min(100, progress + 8);
   const controlsHidden = !uiVisible && playing && !anyOverlayOpen;
-  const secondaryText =
-    subtitleStyle.secondaryLang === "off"
-      ? undefined
-      : (active as unknown as Record<string, string>)[subtitleStyle.secondaryLang];
+
+  const lang = subtitleStyle.secondaryLang;
+  let secondaryText: string | undefined;
+  if (lang && lang !== "off") {
+    if (lang === "en") {
+      secondaryText = active.en;
+    } else if ((BUILTIN_LANGS as string[]).includes(lang)) {
+      secondaryText = active[lang as BuiltInLang];
+    } else if (aiTranslations[lang]) {
+      secondaryText = aiTranslations[lang][activeIdx];
+    } else if (translatingLang === lang) {
+      secondaryText = undefined;
+    }
+  }
 
   return (
     <div
       ref={ref}
       onMouseMove={wake}
+      onPointerDown={rootPointerDown}
       onMouseLeave={() => {
         if (playing && !anyOverlayOpen) setUiVisible(false);
       }}
@@ -286,8 +423,8 @@ export function PlayerContainer({
 
       {/* Watermark / title */}
       <motion.div
-        animate={{ opacity: uiVisible ? 1 : 0 }}
-        transition={{ duration: 0.25 }}
+        animate={{ opacity: uiVisible ? 1 : 0, y: uiVisible ? 0 : -6 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         className="pointer-events-none absolute left-5 top-5 z-10"
       >
         <div className="text-xs font-medium uppercase tracking-widest text-white/50">
@@ -301,7 +438,7 @@ export function PlayerContainer({
       {/* Keyboard hint button */}
       <motion.button
         animate={{ opacity: uiVisible ? 1 : 0 }}
-        transition={{ duration: 0.25 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         onClick={(e) => { e.stopPropagation(); setHelpOpen((h) => !h); }}
         className="absolute right-5 top-5 z-20 grid h-8 w-8 place-items-center rounded-md border border-white/10 bg-black/40 text-white/70 backdrop-blur transition hover:bg-white/10 hover:text-white"
         aria-label="Keyboard shortcuts"
@@ -330,6 +467,39 @@ export function PlayerContainer({
 
       <SubtitleOverlay primary={active.en} secondary={secondaryText} visible={subsOn} style={subtitleStyle} />
 
+      {/* AI translation progress banner */}
+      <AnimatePresence>
+        {translatingLang && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: 0.25 }}
+            data-player-overlay
+            className="pointer-events-none absolute left-1/2 top-6 z-30 w-[min(360px,86%)] -translate-x-1/2 rounded-xl border border-white/10 bg-black/70 p-3 backdrop-blur-xl"
+          >
+            <div className="mb-2 flex items-center gap-2 text-xs font-medium text-white">
+              <motion.span
+                animate={{ rotate: 360 }}
+                transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }}
+                className="grid h-5 w-5 place-items-center rounded-full bg-white/10"
+              >
+                <Sparkles className="h-3 w-3 text-white" />
+              </motion.span>
+              Translating to {LANG_LABELS[translatingLang] ?? translatingLang}…
+              <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-white/60" />
+            </div>
+            <div className="h-1 overflow-hidden rounded-full bg-white/10">
+              <motion.div
+                animate={{ width: `${translateProgress}%` }}
+                transition={{ duration: 0.25 }}
+                className="h-full rounded-full bg-white shadow-[0_0_16px_rgba(255,255,255,0.6)]"
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Shortcuts help */}
       <AnimatePresence>
         {helpOpen && (
@@ -339,6 +509,7 @@ export function PlayerContainer({
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.18 }}
             onClick={(e) => e.stopPropagation()}
+            data-player-overlay
             className="absolute left-1/2 top-1/2 z-40 w-[min(340px,90%)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/10 bg-black/80 p-5 backdrop-blur-2xl"
           >
             <div className="mb-3 text-sm font-semibold text-white">Keyboard shortcuts</div>
@@ -363,9 +534,10 @@ export function PlayerContainer({
       </AnimatePresence>
 
       <motion.div
-        animate={{ opacity: uiVisible ? 1 : 0, y: uiVisible ? 0 : 10 }}
-        transition={{ duration: 0.25 }}
+        animate={{ opacity: uiVisible ? 1 : 0, y: uiVisible ? 0 : 12 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         className={uiVisible ? "" : "pointer-events-none"}
+        data-player-controls
       >
         <PlayerControls
           playing={playing}
