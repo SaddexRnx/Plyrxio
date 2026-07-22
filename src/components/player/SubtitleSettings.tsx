@@ -56,7 +56,8 @@ export function SubtitleSettings({
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-72 border-white/10 bg-black/90 p-4 text-white backdrop-blur-xl"
+        collisionPadding={12}
+        className="w-72 max-h-[min(70vh,32rem)] overflow-y-auto overscroll-contain border-white/10 bg-black/90 p-4 text-white backdrop-blur-xl"
         onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
       >
