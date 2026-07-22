@@ -4,7 +4,14 @@
 
 const KEY = "omniplayer:localMedia";
 
-export type LocalMedia = { url: string; name: string; type: string };
+export type LocalMedia = {
+  url: string;
+  name: string;
+  type: string;
+  originalUrl?: string;
+  poster?: string;
+  sources?: Record<string, string>;
+};
 
 export function setLocalMedia(file: File): LocalMedia {
   const url = URL.createObjectURL(file);

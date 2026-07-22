@@ -7,6 +7,7 @@ export type PlayerPrefs = {
   subsOn: boolean;
   secondaryLang: string;
   cueSource: CueSource;
+  subtitleMode: "single" | "double";
 };
 
 export const DEFAULT_PLAYER_PREFS: PlayerPrefs = {
@@ -14,6 +15,7 @@ export const DEFAULT_PLAYER_PREFS: PlayerPrefs = {
   subsOn: true,
   secondaryLang: "es",
   cueSource: "builtin",
+  subtitleMode: "double",
 };
 
 export function loadPlayerPrefs(): PlayerPrefs {

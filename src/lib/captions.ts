@@ -6,14 +6,11 @@ export type CueSource = "builtin" | "extracted" | "ai";
 
 export function findActiveCueIdx(cues: Cue[], time: number): number {
   if (cues.length === 0) return -1;
-  // Prefer strict range hit, else last cue whose start <= time.
-  let hit = -1;
   for (let i = 0; i < cues.length; i++) {
     const c = cues[i];
     if (time >= c.start && time < c.end) return i;
-    if (time >= c.start) hit = i;
   }
-  return hit;
+  return -1;
 }
 
 // Split a plain-text transcript into balanced subtitle-length chunks and
