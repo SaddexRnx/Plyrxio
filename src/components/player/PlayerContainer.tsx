@@ -1124,10 +1124,12 @@ export function PlayerContainer({
         className="absolute right-3 top-3 z-40 flex items-center gap-1.5 sm:right-5 sm:top-5 sm:gap-2"
       >
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             fs();
           }}
+          onPointerDown={(e) => e.stopPropagation()}
           title="Fullscreen"
           aria-label="Fullscreen"
           className="grid h-9 w-9 place-items-center rounded-md border border-white/10 bg-black/55 text-white backdrop-blur transition hover:bg-white/10 sm:hidden"
@@ -1135,10 +1137,12 @@ export function PlayerContainer({
           <Maximize2 className="h-4 w-4" />
         </button>
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             setSourcesOpen((v) => !v);
           }}
+          onPointerDown={(e) => e.stopPropagation()}
           data-player-overlay
           title="Caption source"
           aria-label="Caption source"
@@ -1154,10 +1158,12 @@ export function PlayerContainer({
           </span>
         </button>
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             setHelpOpen((h) => !h);
           }}
+          onPointerDown={(e) => e.stopPropagation()}
           className="grid h-9 w-9 place-items-center rounded-md border border-white/10 bg-black/55 text-white/70 backdrop-blur transition hover:bg-white/10 hover:text-white sm:h-8 sm:w-8"
           aria-label="Keyboard shortcuts"
         >
