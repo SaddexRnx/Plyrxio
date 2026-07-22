@@ -1182,6 +1182,7 @@ export function PlayerContainer({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.18 }}
+            style={{ zIndex: 120 }}
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             data-player-overlay
@@ -1467,7 +1468,8 @@ export function PlayerContainer({
       <motion.div
         animate={{ opacity: uiVisible ? 1 : 0, y: uiVisible ? 0 : 12 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className={uiVisible && !panelOverlayOpen ? "" : "pointer-events-none"}
+        style={{ zIndex: panelOverlayOpen ? 1 : 50, pointerEvents: uiVisible && !panelOverlayOpen ? "auto" : "none" }}
+        className="relative"
         data-player-controls
       >
         <PlayerControls
