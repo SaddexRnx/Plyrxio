@@ -7,6 +7,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { chatWithVideo } from "@/lib/videoAi.functions";
 import type { Cue } from "@/lib/captions";
 import { loadChat, saveChat } from "@/lib/videoAiCache";
+import { runChat } from "@/lib/aiClient";
 
 type Msg = { role: "user" | "assistant"; text: string; seekSeconds?: number | null };
 
