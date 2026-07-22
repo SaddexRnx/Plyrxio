@@ -48,7 +48,7 @@ export function SubtitleSettings({
           whileTap={{ scale: 0.94 }}
           aria-label="Caption style"
           title="Caption style"
-          className="grid h-9 w-9 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white data-[state=open]:bg-white/15 data-[state=open]:text-white"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white data-[state=open]:bg-white/15 data-[state=open]:text-white sm:h-9 sm:w-9"
         >
           <Type className="h-4 w-4" />
         </motion.button>
