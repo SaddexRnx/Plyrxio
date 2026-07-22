@@ -71,19 +71,23 @@ export function Hero() {
           className="mt-9 flex flex-wrap items-center justify-center gap-3"
         >
           <Button
+            asChild
             size="lg"
             className="group h-12 rounded-full bg-white px-6 text-[15px] font-semibold text-black shadow-[0_18px_50px_-15px_rgba(255,255,255,0.4)] transition hover:bg-white/90"
           >
-            <Code2 className="mr-2 h-4 w-4" />
-            Get Embed Code
-            <ArrowRight className="ml-1.5 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            <a href="#developers">
+              <Code2 className="mr-2 h-4 w-4" />
+              Get Embed Code
+              <ArrowRight className="ml-1.5 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </a>
           </Button>
           <Button
+            asChild
             size="lg"
             variant="outline"
             className="h-12 rounded-full border-white/15 bg-white/5 px-6 text-[15px] font-medium text-foreground backdrop-blur-md hover:bg-white/10 hover:text-foreground"
           >
-            View Documentation
+            <a href="/player-preview">Try the Player</a>
           </Button>
         </motion.div>
 
