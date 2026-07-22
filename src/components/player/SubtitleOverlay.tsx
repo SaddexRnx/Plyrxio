@@ -9,13 +9,13 @@ const POSITION_CLASSES: Record<SubtitleStyle["position"], string> = {
 };
 
 export function SubtitleOverlay({
-  en,
-  es,
+  primary,
+  secondary,
   visible,
   style,
 }: {
-  en: string;
-  es: string;
+  primary: string;
+  secondary?: string;
   visible: boolean;
   style: SubtitleStyle;
 }) {
@@ -28,7 +28,7 @@ export function SubtitleOverlay({
     <AnimatePresence mode="wait">
       {visible && (
         <motion.div
-          key={en}
+          key={primary}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
@@ -45,20 +45,22 @@ export function SubtitleOverlay({
               textShadow: "0 2px 8px rgba(0,0,0,0.85)",
             }}
           >
-            {en}
+            {primary}
           </span>
-          <span
-            className={`rounded-lg font-medium shadow-[0_4px_20px_rgba(0,0,0,0.6)] backdrop-blur-md ${pad}`}
-            style={{
-              background: bg,
-              color: theme.secondary,
-              fontSize: `${Math.max(12, style.fontSize - 1)}px`,
-              lineHeight: 1.25,
-              textShadow: "0 2px 8px rgba(0,0,0,0.85)",
-            }}
-          >
-            {es}
-          </span>
+          {secondary && (
+            <span
+              className={`rounded-lg font-medium shadow-[0_4px_20px_rgba(0,0,0,0.6)] backdrop-blur-md ${pad}`}
+              style={{
+                background: bg,
+                color: theme.secondary,
+                fontSize: `${Math.max(12, style.fontSize - 1)}px`,
+                lineHeight: 1.25,
+                textShadow: "0 2px 8px rgba(0,0,0,0.85)",
+              }}
+            >
+              {secondary}
+            </span>
+          )}
         </motion.div>
       )}
     </AnimatePresence>
