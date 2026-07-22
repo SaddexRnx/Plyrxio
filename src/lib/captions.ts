@@ -251,3 +251,45 @@ export function detectVimeoId(url: string): string | null {
     return null;
   }
 }
+
+// -------- Cue timing sanity ------------------------------------------------
+export type CueTimingIssue = {
+  overlaps: number; // count of cues that start before the previous ends
+  missing: number;  // cues with zero/negative duration or NaN
+  outOfOrder: number; // cues whose start goes backwards
+};
+
+export function analyzeCueTiming(cues: Cue[]): CueTimingIssue {
+  let overlaps = 0;
+  let missing = 0;
+  let outOfOrder = 0;
+  for (let i = 0; i < cues.length; i++) {
+    const c = cues[i];
+    if (!Number.isFinite(c.start) || !Number.isFinite(c.end) || c.end - c.start <= 0.01) missing++;
+    if (i > 0) {
+      const p = cues[i - 1];
+      if (c.start < p.start - 0.001) outOfOrder++;
+      else if (c.start < p.end - 0.001) overlaps++;
+    }
+  }
+  return { overlaps, missing, outOfOrder };
+}
+
+// Sort by start, clamp overlaps to the next cue's start, and give missing/zero
+// durations a minimum readable window. Non-destructive: returns a new array.
+export function fixCueTiming(cues: Cue[]): Cue[] {
+  const MIN_DUR = 0.6;
+  const sorted = [...cues]
+    .filter((c) => Number.isFinite(c.start))
+    .map((c) => ({ ...c, start: Math.max(0, c.start) }))
+    .sort((a, b) => a.start - b.start);
+
+  for (let i = 0; i < sorted.length; i++) {
+    const c = sorted[i];
+    const next = sorted[i + 1];
+    if (!Number.isFinite(c.end) || c.end <= c.start) c.end = c.start + MIN_DUR;
+    if (next && c.end > next.start) c.end = Math.max(c.start + 0.05, next.start);
+    if (c.end - c.start < 0.05) c.end = c.start + 0.05;
+  }
+  return sorted;
+}
