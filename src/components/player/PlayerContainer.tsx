@@ -41,6 +41,7 @@ import {
   detectYouTubeId,
   distributeTextAsCues,
   findActiveCueIdx,
+  parseSubtitleFile,
   parseYouTubeJson3,
 } from "@/lib/captions";
 import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
