@@ -46,6 +46,11 @@ import {
 } from "@/lib/captions";
 import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
 import {
+  extractEmbeddedSubtitles,
+  readHtml5TextTracks,
+  type EmbeddedTrack,
+} from "@/lib/ffmpegExtract";
+import {
   loadGlossary,
   saveGlossary,
   getEntries,
