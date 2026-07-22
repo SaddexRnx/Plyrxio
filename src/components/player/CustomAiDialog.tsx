@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
-import { Sparkles, X } from "lucide-react";
+import { Sparkles, X, Beaker, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   DEFAULT_CUSTOM_AI,
   FEATURE_LABELS,
+  OPENROUTER_FREE_MODELS,
+  OPENROUTER_DEFAULTS,
   loadCustomAi,
   saveCustomAi,
+  testCustomAi,
   type AiFeature,
   type CustomAiConfig,
 } from "@/lib/customAi";
@@ -16,7 +19,7 @@ const PROVIDER_PRESETS: Preset[] = [
   {
     label: "OpenRouter (free tier)",
     baseUrl: "https://openrouter.ai/api/v1",
-    model: "google/gemini-2.0-flash-exp:free",
+    model: OPENROUTER_DEFAULTS.summary.primary,
     hint: "sk-or-v1-…",
   },
   {
@@ -44,7 +47,7 @@ const PROVIDER_PRESETS: Preset[] = [
   },
 ];
 
-const FEATURE_ORDER: AiFeature[] = ["summary", "chat", "translate", "speakers"];
+const CONFIGURABLE_FEATURES: AiFeature[] = ["translate", "summary", "chat"];
 
 export function CustomAiDialog({
   open,
@@ -54,12 +57,15 @@ export function CustomAiDialog({
   onOpenChange: (v: boolean) => void;
 }) {
   const [cfg, setCfg] = useState<CustomAiConfig>(DEFAULT_CUSTOM_AI);
+  const [testing, setTesting] = useState<AiFeature | null>(null);
 
   useEffect(() => {
     if (open) setCfg(loadCustomAi());
   }, [open]);
 
   if (!open) return null;
+
+  const isOpenRouter = /openrouter\.ai/i.test(cfg.baseUrl);
 
   const save = () => {
     saveCustomAi(cfg);
@@ -70,8 +76,29 @@ export function CustomAiDialog({
     onOpenChange(false);
   };
 
-  const setFeatureModel = (f: AiFeature, v: string) =>
+  const setPrimary = (f: AiFeature, v: string) =>
     setCfg({ ...cfg, models: { ...cfg.models, [f]: v } });
+  const setBackup = (f: AiFeature, v: string) =>
+    setCfg({ ...cfg, backupModels: { ...cfg.backupModels, [f]: v } });
+
+  const runTest = async (f: AiFeature) => {
+    if (!cfg.apiKey.trim()) {
+      toast.error("Add an API key first.");
+      return;
+    }
+    setTesting(f);
+    const t = toast.loading(`Testing ${FEATURE_LABELS[f]}…`);
+    const res = await testCustomAi({ ...cfg, enabled: true }, f);
+    toast.dismiss(t);
+    setTesting(null);
+    if (res.ok) {
+      toast.success(`${FEATURE_LABELS[f]} works`, {
+        description: `${res.model} → ${res.reply || "(empty reply)"}`,
+      });
+    } else {
+      toast.error(`${FEATURE_LABELS[f]} failed`, { description: res.error });
+    }
+  };
 
   return (
     <div
@@ -157,23 +184,50 @@ export function CustomAiDialog({
           />
         </Field>
 
-        <div className="mt-5 mb-2 text-[10px] font-medium uppercase tracking-wider text-white/40">
-          Per-feature model overrides
+        <div className="mt-5 mb-2 flex items-center justify-between">
+          <div className="text-[10px] font-medium uppercase tracking-wider text-white/40">
+            Per-feature models {isOpenRouter && <span className="text-white/30">· OpenRouter free tier</span>}
+          </div>
         </div>
-        <p className="mb-2 text-[11px] text-white/40">
-          Leave blank to use the default. Enter any model id your provider supports.
+        <p className="mb-3 text-[11px] text-white/40">
+          Pick a primary and a backup. If the primary rate-limits or fails, the
+          player automatically retries then switches to the backup.
         </p>
-        <div className="space-y-2">
-          {FEATURE_ORDER.map((f) => (
-            <div key={f} className="flex items-center gap-2">
-              <div className="w-32 shrink-0 text-[11px] text-white/70">
-                {FEATURE_LABELS[f]}
+
+        <div className="space-y-3">
+          {CONFIGURABLE_FEATURES.map((f) => (
+            <div key={f} className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5">
+              <div className="mb-2 flex items-center justify-between">
+                <div className="text-[11px] font-medium text-white/80">{FEATURE_LABELS[f]}</div>
+                <button
+                  onClick={() => runTest(f)}
+                  disabled={testing !== null}
+                  className="flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-white/70 transition hover:bg-white/15 hover:text-white disabled:opacity-50"
+                >
+                  {testing === f ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Beaker className="h-3 w-3" />
+                  )}
+                  Test AI
+                </button>
               </div>
-              <input
+              <ModelPicker
+                label="Primary"
                 value={cfg.models?.[f] ?? ""}
-                onChange={(e) => setFeatureModel(f, e.target.value)}
-                placeholder={cfg.model || "default"}
-                className={inputClass}
+                onChange={(v) => setPrimary(f, v)}
+                feature={f}
+                isOpenRouter={isOpenRouter}
+                fallback={cfg.model}
+              />
+              <div className="h-1.5" />
+              <ModelPicker
+                label="Backup"
+                value={cfg.backupModels?.[f] ?? ""}
+                onChange={(v) => setBackup(f, v)}
+                feature={f}
+                isOpenRouter={isOpenRouter}
+                fallback={cfg.model}
               />
             </div>
           ))}
@@ -211,6 +265,55 @@ export function CustomAiDialog({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ModelPicker({
+  label,
+  value,
+  onChange,
+  feature,
+  isOpenRouter,
+  fallback,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  feature: AiFeature;
+  isOpenRouter: boolean;
+  fallback: string;
+}) {
+  if (!isOpenRouter) {
+    return (
+      <div className="flex items-center gap-2">
+        <div className="w-14 shrink-0 text-[10px] uppercase tracking-wider text-white/40">{label}</div>
+        <input
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={fallback || "model id"}
+          className={inputClass}
+        />
+      </div>
+    );
+  }
+  const options = OPENROUTER_FREE_MODELS.filter((m) => m.good.includes(feature));
+  const known = options.some((m) => m.id === value);
+  return (
+    <div className="flex items-center gap-2">
+      <div className="w-14 shrink-0 text-[10px] uppercase tracking-wider text-white/40">{label}</div>
+      <select
+        value={known ? value : ""}
+        onChange={(e) => onChange(e.target.value)}
+        className={inputClass + " appearance-none pr-6"}
+      >
+        <option value="">Use default ({fallback})</option>
+        {options.map((m) => (
+          <option key={m.id} value={m.id} className="bg-black text-white">
+            {m.label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
