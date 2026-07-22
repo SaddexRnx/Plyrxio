@@ -1241,11 +1241,11 @@ export function PlayerContainer({
                 onClick={() => selectCueSource("builtin")}
               />
               <SourceRow
-                label="Extracted (embed CC)"
+                label="Uploaded / Extracted"
                 sub={
                   extractedCues.length > 0
                     ? `${extractedCues.length} cues · ${extractLang || "und"}${extractName ? ` · ${extractName}` : ""}`
-                    : "Load from a YouTube URL below"
+                    : "Upload .srt / .vtt or load from YouTube below"
                 }
                 selected={cueSource === "extracted"}
                 disabled={extractedCues.length === 0}
