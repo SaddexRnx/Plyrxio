@@ -56,6 +56,7 @@ ${transcript}`;
     try {
       const { output } = await generateText({
         model: gateway("google/gemini-3-flash-preview"),
+        maxRetries: 0,
         output: Output.object({ schema }),
         system:
           "You analyze video transcripts. Return only the requested structured JSON. Timestamps must be valid seconds within the video.",
@@ -121,6 +122,7 @@ Assistant:`;
     try {
       const { output } = await generateText({
         model: gateway("google/gemini-3-flash-preview"),
+        maxRetries: 0,
         output: Output.object({ schema }),
         system:
           "You answer questions about a video strictly from its transcript. Be concise and cite timestamps when relevant.",
@@ -171,6 +173,7 @@ ${transcript}`;
     try {
       const { output } = await generateText({
         model: gateway("google/gemini-3-flash-preview"),
+        maxRetries: 0,
         output: Output.object({ schema }),
         system:
           "You infer speakers from a transcript. Return exactly one assignment per input line, in order.",

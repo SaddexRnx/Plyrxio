@@ -29,6 +29,7 @@ export const translateLines = createServerFn({ method: "POST" })
     try {
       const { output } = await generateText({
         model: gateway("google/gemini-3-flash-preview"),
+        maxRetries: 0,
         output: Output.object({ schema }),
         system: "You are a professional subtitle translator. Return only the requested structured result.",
         prompt,
