@@ -156,7 +156,11 @@ describe("validateSubtitleStyleParams — alias mapping", () => {
       bgOpacity: 500,
       position: "north",
     });
-    expect(style).toEqual(DEFAULT_SUBTITLE_STYLE);
+    // Invalid → default; out-of-range numerics → clamped
+    expect(style.fontSize).toBe(DEFAULT_SUBTITLE_STYLE.fontSize);
+    expect(style.theme).toBe(DEFAULT_SUBTITLE_STYLE.theme);
+    expect(style.bgOpacity).toBe(100);
+    expect(style.position).toBe(DEFAULT_SUBTITLE_STYLE.position);
     expect(issues.map((i) => i.param).sort()).toEqual(
       ["ccBg", "ccPos", "ccSize", "ccTheme"].sort(),
     );
