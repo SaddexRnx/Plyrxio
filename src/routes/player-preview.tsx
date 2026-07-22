@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, AlertTriangle, FileVideo, X } from "lucide-react";
+import { ArrowLeft, AlertTriangle, FileVideo, Link2, Play, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PlayerContainer } from "@/components/player/PlayerContainer";
@@ -39,10 +39,15 @@ export const Route = createFileRoute("/player-preview")({
   component: PlayerPreview,
 });
 
+const DEMO_SRC =
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+const DEMO_TITLE = "Big Buck Bunny — Demo";
+
 function PlayerPreview() {
   const search = Route.useSearch();
   const { style, issues } = validateSubtitleStyleParams(search);
   const [media, setMedia] = useState<LocalMedia | null>(null);
+  const [urlInput, setUrlInput] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -71,6 +76,30 @@ function PlayerPreview() {
     setMedia(m);
     toast.success("Loaded", { description: f.name });
   };
+
+  const playUrl = (raw: string) => {
+    const url = raw.trim();
+    if (!url) return;
+    try {
+      new URL(url);
+    } catch {
+      toast.error("Invalid URL");
+      return;
+    }
+    const name = (() => {
+      try {
+        return decodeURIComponent(new URL(url).pathname.split("/").pop() || url);
+      } catch {
+        return url;
+      }
+    })();
+    setMedia({ url, name, type: "" });
+    toast.success("Playing URL", { description: name });
+  };
+
+  const activeSrc = media?.url ?? DEMO_SRC;
+  const activeTitle = media?.name ?? DEMO_TITLE;
+
 
   return (
     <div className="min-h-screen bg-[oklch(0.12_0_0)] px-4 py-6 md:px-8 md:py-10">
@@ -136,11 +165,31 @@ function PlayerPreview() {
           </div>
         </div>
 
-        {media && (
-          <div className="mb-4 truncate text-xs text-white/50">
-            Playing: <span className="text-white/80">{media.name}</span>
+        <div className="mb-4 flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2 text-xs text-white/50 sm:min-w-[110px]">
+            <Link2 className="h-4 w-4" /> Play any URL
           </div>
-        )}
+          <input
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") playUrl(urlInput);
+            }}
+            placeholder="https://.../video.mp4"
+            className="flex-1 rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-white/30 focus:outline-none"
+          />
+          <button
+            onClick={() => playUrl(urlInput)}
+            className="inline-flex items-center justify-center gap-2 rounded-md bg-white px-3 py-2 text-sm font-medium text-black transition hover:bg-white/90"
+          >
+            <Play className="h-4 w-4" /> Play
+          </button>
+        </div>
+
+        <div className="mb-4 truncate text-xs text-white/50">
+          {media ? "Playing:" : "Demo:"}{" "}
+          <span className="text-white/80">{activeTitle}</span>
+        </div>
 
         {issues.length > 0 && (
           <div
@@ -165,11 +214,12 @@ function PlayerPreview() {
         )}
 
         <PlayerContainer
-          key={media?.url ?? "demo"}
+          key={activeSrc}
           initialSubtitleStyle={style}
-          src={media?.url}
-          title={media?.name}
+          src={activeSrc}
+          title={activeTitle}
         />
+
 
 
 
