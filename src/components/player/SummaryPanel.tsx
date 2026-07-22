@@ -154,7 +154,14 @@ export function SummaryPanel({
                   )}
 
                   <section>
-                    <div className="text-xs uppercase tracking-wider text-white/40">TL;DR</div>
+                    <div className="flex items-center justify-between text-xs uppercase tracking-wider text-white/40">
+                      <span>TL;DR</span>
+                      {loading && elapsedSec > 0 && (
+                        <span className="normal-case tracking-normal text-white/50 tabular-nums">
+                          {elapsedSec}s elapsed…
+                        </span>
+                      )}
+                    </div>
                     {loading ? (
                       <div className="mt-2 space-y-2">
                         <div className="h-3 w-full animate-pulse rounded bg-white/10" />
