@@ -42,7 +42,7 @@ export const Route = createFileRoute("/player-preview")({
   component: PlayerPreview,
 });
 
-const DEMO_SRC = "https://archive.org/download/nasa_eclips_100909/NASA41_Launchpad_Venus_Transit.mp4";
+const DEMO_SRC = "https://archive.org/download/nasa_eclips_100909/NASA41_Launchpad_Venus_Transit.ia.mp4";
 const DEMO_TITLE = "NASA Launchpad — Venus Transit (narrated)";
 
 function PlayerPreview() {
