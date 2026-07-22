@@ -563,11 +563,20 @@ export function PlayerContainer({
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      toast.error("Extraction failed", { description: msg });
+      toast.error("Extraction failed", {
+        description: msg,
+        action: src
+          ? {
+              label: "Use AI instead",
+              onClick: () => void runTranscribe(),
+            }
+          : undefined,
+      });
     } finally {
       setExtracting(false);
     }
-  }, [extractUrl]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extractUrl, src]);
 
   // -------- Generate AI captions from current media (STT) --------
   const runTranscribe = useCallback(async () => {
