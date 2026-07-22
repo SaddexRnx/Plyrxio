@@ -250,8 +250,18 @@ export function PlayerContainer({
   const [aiTranslations, setAiTranslations] = useState<Record<string, string[]>>({});
   const [translatingLang, setTranslatingLang] = useState<string | null>(null);
   const [translateProgress, setTranslateProgress] = useState(0);
+  const [translateRetryAfter, setTranslateRetryAfter] = useState(0); // seconds
+  const [translateRetryTick, setTranslateRetryTick] = useState(0);
   const translationStatus = useRef<Record<string, "pending" | "done">>({});
   const translateFn = useServerFn(translateLines);
+  const summarizeFn = useServerFn(summarizeVideo);
+  const inferSpeakersFn = useServerFn(inferSpeakers);
+
+  // Glossary: pinned translations per target language, injected into the prompt.
+  const [glossary, setGlossary] = useState<Glossary>(() => loadGlossary());
+  const [glossaryDraft, setGlossaryDraft] = useState<{ source: string; target: string }>({ source: "", target: "" });
+  const [previewOpen, setPreviewOpen] = useState(false);
+  useEffect(() => { saveGlossary(glossary); }, [glossary]);
   const summarizeFn = useServerFn(summarizeVideo);
   const inferSpeakersFn = useServerFn(inferSpeakers);
 
