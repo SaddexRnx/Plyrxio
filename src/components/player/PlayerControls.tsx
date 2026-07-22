@@ -138,7 +138,7 @@ export function PlayerControls({
                   }}
                   aria-label={h.label}
                 >
-                  <span className="block h-2.5 w-2.5 rounded-full bg-white shadow-[0_0_10px_2px_rgba(255,255,255,0.7)] ring-2 ring-black/60 transition-transform hover:scale-125" />
+                  <span className="block h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_6px_1px_rgba(255,255,255,0.6)] ring-1 ring-black/50 transition-transform hover:scale-150 group-hover:h-2 group-hover:w-2" />
                 </button>
               </TooltipTrigger>
               <TooltipContent
