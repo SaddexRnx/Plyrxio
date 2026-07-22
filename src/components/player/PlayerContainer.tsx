@@ -945,7 +945,7 @@ export function PlayerContainer({
       toast.success(`Generated ${completeCues.length} AI captions`);
       setTimeout(() => setStt((s) => ({ ...s, progress: 0 })), 800);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = friendlyAiMessage(err);
       setStt((s) => ({
         ...s,
         active: false,
