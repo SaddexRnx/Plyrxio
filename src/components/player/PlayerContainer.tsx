@@ -1345,10 +1345,15 @@ export function PlayerContainer({
         onSeekSeconds={seekSeconds}
         summary={summary}
         loading={summaryLoading}
+        loadingStartedAt={summaryStartedAt}
         error={summaryError}
+        speakers={speakers}
+        speakersLoading={speakersLoading}
         onRegenerate={() => {
           summarizedKeyRef.current = "";
+          speakersKeyRef.current = "";
           setSummary(null);
+          setSpeakers(null);
           if (videoKey) saveSummary(videoKey, { tldr: "", chapters: [], actionItems: [] });
           // clearing the entry is enough — effect will re-run with cache miss
           try {
@@ -1356,6 +1361,7 @@ export function PlayerContainer({
             if (raw) {
               const all = JSON.parse(raw) as Record<string, unknown>;
               delete all[`sum::${videoKey}`];
+              delete all[`spk::${videoKey}`];
               localStorage.setItem("omniplayer:videoai:v1", JSON.stringify(all));
             }
           } catch { /* noop */ }
