@@ -1696,6 +1696,33 @@ export function PlayerContainer({
                       {previewOpen ? "Hide" : "Show"} · click a row to seek
                     </span>
                   </button>
+                  {(() => {
+                    const issues = analyzeCueTiming(extractedCues);
+                    const total = issues.overlaps + issues.missing + issues.outOfOrder;
+                    if (total === 0) return null;
+                    return (
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-400/25 bg-amber-400/[0.06] px-2 py-1.5 text-[10px] text-amber-100">
+                        <span>
+                          Timing issues:{" "}
+                          {issues.overlaps > 0 && <span className="mr-1">{issues.overlaps} overlap</span>}
+                          {issues.missing > 0 && <span className="mr-1">{issues.missing} missing/zero</span>}
+                          {issues.outOfOrder > 0 && <span>{issues.outOfOrder} out-of-order</span>}
+                        </span>
+                        <button
+                          onClick={() => {
+                            const fixed = fixCueTiming(extractedCues);
+                            setExtractedCues(fixed);
+                            toast.success("Timing auto-fixed", {
+                              description: `${fixed.length} cues re-sorted and de-overlapped.`,
+                            });
+                          }}
+                          className="rounded bg-amber-200/90 px-2 py-0.5 text-[10px] font-medium text-black transition hover:bg-amber-100"
+                        >
+                          Auto-fix timing
+                        </button>
+                      </div>
+                    );
+                  })()}
                   {previewOpen && (
                     <div className="mt-2">
                       {duration > 0 && (
