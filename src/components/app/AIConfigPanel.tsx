@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { X, Languages, Sparkles, ShoppingBag, Cpu, ArrowRight } from "lucide-react";
+import { X, Languages, Sparkles, ShoppingBag, Cpu, ArrowRight, Type } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,9 +9,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { Video } from "./mockData";
+import { SubtitleStyleControls } from "@/components/player/SubtitleSettings";
+import { SubtitleOverlay } from "@/components/player/SubtitleOverlay";
+import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle } from "@/components/player/subtitleStyle";
+import { loadSubtitleStyle, saveSubtitleStyle } from "@/components/player/subtitleStorage";
 
 function Row({
   icon: Icon,
@@ -54,6 +58,11 @@ export function AIConfigPanel({
   const [shop, setShop] = useState(false);
   const [edge, setEdge] = useState(true);
   const [lang, setLang] = useState("es");
+  const [style, setStyle] = useState<SubtitleStyle>(DEFAULT_SUBTITLE_STYLE);
+
+  useEffect(() => {
+    if (video) setStyle(loadSubtitleStyle(video.id));
+  }, [video]);
 
   return (
     <AnimatePresence>
@@ -142,11 +151,38 @@ export function AIConfigPanel({
               >
                 <Switch checked={edge} onCheckedChange={setEdge} />
               </Row>
+
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                <div className="mb-3 flex items-center gap-3">
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5">
+                    <Type className="h-4 w-4 text-white/80" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-semibold text-white">Caption defaults</h4>
+                    <p className="text-xs text-white/50">
+                      Applied to every embed unless overridden by a viewer.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="relative mb-4 aspect-video overflow-hidden rounded-lg border border-white/10 bg-black">
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_40%,oklch(0.32_0_0),oklch(0.14_0_0)_60%)]" />
+                  <SubtitleOverlay
+                    en="Revenue grew 24% year over year."
+                    es="Los ingresos crecieron un 24% interanual."
+                    visible
+                    style={style}
+                  />
+                </div>
+
+                <SubtitleStyleControls style={style} onChange={setStyle} />
+              </div>
             </div>
 
             <div className="border-t border-white/10 p-5">
               <Button
                 onClick={() => {
+                  saveSubtitleStyle(video.id, style);
                   toast.success("AI configuration saved", {
                     description: "You can now generate an embed for this video.",
                   });

@@ -6,7 +6,9 @@ import { SubtitleOverlay } from "./SubtitleOverlay";
 import { SummaryPanel } from "./SummaryPanel";
 import { ChatOverlay } from "./ChatOverlay";
 import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle } from "./subtitleStyle";
+import { loadSubtitleStyle } from "./subtitleStorage";
 
+const DEMO_VIDEO_ID = "vid_q3_earnings";
 const DURATION = 254; // seconds -> 04:14
 
 const highlights: Highlight[] = [
@@ -50,6 +52,9 @@ export function PlayerContainer() {
   const [quality, setQuality] = useState("Auto");
   const [subsOn, setSubsOn] = useState(true);
   const [subtitleStyle, setSubtitleStyle] = useState<SubtitleStyle>(DEFAULT_SUBTITLE_STYLE);
+  useEffect(() => {
+    setSubtitleStyle(loadSubtitleStyle(DEMO_VIDEO_ID));
+  }, []);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [uiVisible, setUiVisible] = useState(true);

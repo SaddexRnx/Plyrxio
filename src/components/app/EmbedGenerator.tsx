@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Copy, Check, Palette } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Copy, Check, Palette, Type } from "lucide-react";
 import { toast } from "sonner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { videos } from "./mockData";
+import { SubtitleStyleControls } from "@/components/player/SubtitleSettings";
+import { SubtitleOverlay } from "@/components/player/SubtitleOverlay";
+import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle } from "@/components/player/subtitleStyle";
+import { loadSubtitleStyle, saveSubtitleStyle } from "@/components/player/subtitleStorage";
 
 const swatches = ["#FFFFFF", "#A78BFA", "#22D3EE", "#F472B6", "#34D399", "#FBBF24"];
 
@@ -22,16 +26,28 @@ export function EmbedGenerator() {
   const [showSubs, setShowSubs] = useState(true);
   const [showSummary, setShowSummary] = useState(true);
   const [copied, setCopied] = useState<string | null>(null);
+  const [style, setStyle] = useState<SubtitleStyle>(DEFAULT_SUBTITLE_STYLE);
+
+  useEffect(() => {
+    setStyle(loadSubtitleStyle(videoId));
+  }, [videoId]);
+
+  const updateStyle = (s: SubtitleStyle) => {
+    setStyle(s);
+    saveSubtitleStyle(videoId, s);
+  };
 
   const snippets = useMemo(() => {
-    const opts = `data-video-id="${videoId}" data-accent="${accent}" data-subs="${showSubs}" data-summary="${showSummary}"`;
+    const styleAttrs = `data-cc-size="${style.fontSize}" data-cc-theme="${style.theme}" data-cc-bg="${style.bgOpacity}" data-cc-pos="${style.position}"`;
+    const opts = `data-video-id="${videoId}" data-accent="${accent}" data-subs="${showSubs}" data-summary="${showSummary}" ${styleAttrs}`;
+    const query = `accent=${encodeURIComponent(accent)}&subs=${showSubs}&summary=${showSummary}&ccSize=${style.fontSize}&ccTheme=${style.theme}&ccBg=${style.bgOpacity}&ccPos=${style.position}`;
     return {
       html: `<script src="https://cdn.omniplayer.ai/v1/player.js" async></script>\n<div class="omniplayer" ${opts}></div>`,
-      react: `import { OmniPlayer } from "@omniplayer/react";\n\n<OmniPlayer\n  videoId="${videoId}"\n  accent="${accent}"\n  subtitles={${showSubs}}\n  summary={${showSummary}}\n/>`,
-      iframe: `<iframe\n  src="https://embed.omniplayer.ai/${videoId}?accent=${encodeURIComponent(accent)}&subs=${showSubs}&summary=${showSummary}"\n  width="100%" height="480"\n  frameborder="0" allow="autoplay; fullscreen" allowfullscreen\n></iframe>`,
+      react: `import { OmniPlayer } from "@omniplayer/react";\n\n<OmniPlayer\n  videoId="${videoId}"\n  accent="${accent}"\n  subtitles={${showSubs}}\n  summary={${showSummary}}\n  captionStyle={{ fontSize: ${style.fontSize}, theme: "${style.theme}", bgOpacity: ${style.bgOpacity}, position: "${style.position}" }}\n/>`,
+      iframe: `<iframe\n  src="https://embed.omniplayer.ai/${videoId}?${query}"\n  width="100%" height="480"\n  frameborder="0" allow="autoplay; fullscreen" allowfullscreen\n></iframe>`,
       wp: `[omniplayer id="${videoId}" accent="${accent}"]`,
     };
-  }, [videoId, accent, showSubs, showSummary]);
+  }, [videoId, accent, showSubs, showSummary, style]);
 
   const copy = (key: string, value: string) => {
     navigator.clipboard.writeText(value);
@@ -133,15 +149,29 @@ export function EmbedGenerator() {
           </label>
         </div>
 
+        <div className="space-y-3 border-t border-white/10 pt-4">
+          <label className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-white/50">
+            <Type className="h-3.5 w-3.5" /> Caption defaults
+          </label>
+          <SubtitleStyleControls style={style} onChange={updateStyle} />
+        </div>
+
         <div className="rounded-xl border border-white/10 bg-black/40 p-3">
           <div className="text-[11px] uppercase tracking-wider text-white/40">Preview</div>
           <div
-            className="mt-2 aspect-video rounded-lg"
+            className="relative mt-2 aspect-video overflow-hidden rounded-lg"
             style={{
               background: `linear-gradient(135deg, ${accent}22, transparent), linear-gradient(135deg, oklch(0.24 0 0), oklch(0.38 0 0))`,
               border: `1px solid ${accent}55`,
             }}
-          />
+          >
+            <SubtitleOverlay
+              en="Revenue grew 24% year over year."
+              es="Los ingresos crecieron un 24% interanual."
+              visible={showSubs}
+              style={style}
+            />
+          </div>
         </div>
       </aside>
     </div>
