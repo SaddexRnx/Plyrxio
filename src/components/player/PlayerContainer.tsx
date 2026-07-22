@@ -218,6 +218,13 @@ export function PlayerContainer({
             e.currentTarget.muted = muted;
           }}
           onEnded={() => setPlaying(false)}
+          onError={() => {
+            toast.error("Couldn't load this media", {
+              description:
+                "The URL may be blocked by CORS or the format isn't supported by your browser.",
+            });
+          }}
+          crossOrigin="anonymous"
           className="absolute inset-0 h-full w-full bg-black object-contain"
         />
       ) : (
