@@ -165,11 +165,31 @@ function PlayerPreview() {
           </div>
         </div>
 
-        {media && (
-          <div className="mb-4 truncate text-xs text-white/50">
-            Playing: <span className="text-white/80">{media.name}</span>
+        <div className="mb-4 flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2 text-xs text-white/50 sm:min-w-[110px]">
+            <Link2 className="h-4 w-4" /> Play any URL
           </div>
-        )}
+          <input
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") playUrl(urlInput);
+            }}
+            placeholder="https://.../video.mp4"
+            className="flex-1 rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-white/30 focus:outline-none"
+          />
+          <button
+            onClick={() => playUrl(urlInput)}
+            className="inline-flex items-center justify-center gap-2 rounded-md bg-white px-3 py-2 text-sm font-medium text-black transition hover:bg-white/90"
+          >
+            <Play className="h-4 w-4" /> Play
+          </button>
+        </div>
+
+        <div className="mb-4 truncate text-xs text-white/50">
+          {media ? "Playing:" : "Demo:"}{" "}
+          <span className="text-white/80">{activeTitle}</span>
+        </div>
 
         {issues.length > 0 && (
           <div
@@ -194,11 +214,12 @@ function PlayerPreview() {
         )}
 
         <PlayerContainer
-          key={media?.url ?? "demo"}
+          key={activeSrc}
           initialSubtitleStyle={style}
-          src={media?.url}
-          title={media?.name}
+          src={activeSrc}
+          title={activeTitle}
         />
+
 
 
 
