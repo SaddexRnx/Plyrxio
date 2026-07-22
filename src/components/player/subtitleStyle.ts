@@ -8,6 +8,7 @@ export type SubtitleStyle = {
   bgOpacity: number; // 0-100
   position: SubtitlePosition;
   secondaryLang: SubtitleLang;
+  bgBlur: boolean;
 };
 
 export const LANG_LABELS: Record<SubtitleLang, string> = {
@@ -27,6 +28,7 @@ export const DEFAULT_SUBTITLE_STYLE: SubtitleStyle = {
   bgOpacity: 60,
   position: "bottom",
   secondaryLang: "es",
+  bgBlur: true,
 };
 
 export const THEME_COLORS: Record<
