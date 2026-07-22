@@ -23,6 +23,7 @@ export function SubtitleOverlay({
   const bg = `rgba(0,0,0,${style.bgOpacity / 100})`;
   const pad =
     style.fontSize >= 22 ? "px-4 py-2" : style.fontSize >= 18 ? "px-3.5 py-1.5" : "px-3 py-1.5";
+  const blurClass = style.bgBlur ? "backdrop-blur-md" : "";
 
   return (
     <AnimatePresence mode="wait">
