@@ -1048,7 +1048,15 @@ export function PlayerContainer({
                   {LANG_LABELS[translatingLang?.split(":")[1] ?? ""] ??
                     translatingLang?.split(":")[1]}
                   …
-                  <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-white/60" />
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      cancelTranslation();
+                    }}
+                    className="pointer-events-auto ml-auto rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/80 transition hover:bg-white/15"
+                  >
+                    Cancel
+                  </button>
                 </div>
                 <div className="h-1 overflow-hidden rounded-full bg-white/10">
                   <motion.div
