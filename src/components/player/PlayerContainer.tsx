@@ -52,6 +52,9 @@ export function PlayerContainer() {
   const [quality, setQuality] = useState("Auto");
   const [subsOn, setSubsOn] = useState(true);
   const [subtitleStyle, setSubtitleStyle] = useState<SubtitleStyle>(DEFAULT_SUBTITLE_STYLE);
+  useEffect(() => {
+    setSubtitleStyle(loadSubtitleStyle(DEMO_VIDEO_ID));
+  }, []);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [uiVisible, setUiVisible] = useState(true);
