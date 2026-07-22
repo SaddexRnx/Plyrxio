@@ -46,6 +46,14 @@ import {
 } from "@/lib/captions";
 import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
 import {
+  loadGlossary,
+  saveGlossary,
+  getEntries,
+  setEntries,
+  type GlossaryEntry,
+  type Glossary,
+} from "@/lib/glossary";
+import {
   loadSummary,
   makeVideoKey,
   saveSummary,
