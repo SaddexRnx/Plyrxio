@@ -47,6 +47,7 @@ function PlayerPreview() {
   const { style, issues } = validateSubtitleStyleParams(search);
   const [media, setMedia] = useState<LocalMedia | null>(null);
   const [urlInput, setUrlInput] = useState("");
+  const [resolvingUrl, setResolvingUrl] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -76,7 +77,7 @@ function PlayerPreview() {
     toast.success("Loaded", { description: f.name });
   };
 
-  const playUrl = (raw: string) => {
+  const playUrl = async (raw: string) => {
     const url = raw.trim();
     if (!url) return;
     try {
@@ -85,15 +86,35 @@ function PlayerPreview() {
       toast.error("Invalid URL");
       return;
     }
-    const name = (() => {
-      try {
-        return decodeURIComponent(new URL(url).pathname.split("/").pop() || url);
-      } catch {
-        return url;
-      }
-    })();
-    setMedia({ url, name, type: "" });
-    toast.success("Playing URL", { description: name });
+    setResolvingUrl(true);
+    try {
+      const response = await fetch(`/api/public/resolve-media?url=${encodeURIComponent(url)}`);
+      const result = (await response.json()) as {
+        error?: string;
+        title?: string;
+        url?: string;
+        poster?: string;
+        sources?: Record<string, string>;
+      };
+      if (!response.ok || !result.url) throw new Error(result.error ?? "Could not resolve this media URL.");
+      const next: LocalMedia = {
+        url: result.url,
+        name: result.title ?? "Untitled media",
+        type: "video/mp4",
+        originalUrl: url,
+        poster: result.poster,
+        sources: result.sources,
+      };
+      setMedia(next);
+      try { sessionStorage.setItem("omniplayer:localMedia", JSON.stringify(next)); } catch { /* ignore */ }
+      toast.success("Media ready", { description: next.name });
+    } catch (error) {
+      toast.error("This URL cannot be played", {
+        description: error instanceof Error ? error.message : "Use a direct media URL or upload a file.",
+      });
+    } finally {
+      setResolvingUrl(false);
+    }
   };
 
   const activeSrc = media?.url ?? DEMO_SRC;
@@ -172,16 +193,17 @@ function PlayerPreview() {
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") playUrl(urlInput);
+                if (e.key === "Enter") void playUrl(urlInput);
             }}
             placeholder="https://.../video.mp4"
             className="flex-1 rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-white/30 focus:outline-none"
           />
           <button
-            onClick={() => playUrl(urlInput)}
+            onClick={() => void playUrl(urlInput)}
+            disabled={resolvingUrl}
             className="inline-flex items-center justify-center gap-2 rounded-md bg-white px-3 py-2 text-sm font-medium text-black transition hover:bg-white/90"
           >
-            <Play className="h-4 w-4" /> Play
+            <Play className="h-4 w-4" /> {resolvingUrl ? "Resolving…" : "Play"}
           </button>
         </div>
 
@@ -217,6 +239,9 @@ function PlayerPreview() {
           initialSubtitleStyle={style}
           src={activeSrc}
           title={activeTitle}
+          isDemo={!media}
+          sources={media?.sources}
+          poster={media?.poster}
         />
 
 

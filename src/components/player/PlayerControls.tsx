@@ -54,6 +54,8 @@ export function PlayerControls({
   onQualityOpenChange,
   ccStyleOpen,
   onCcStyleOpenChange,
+  subtitleMode,
+  onSubtitleModeChange,
 }: {
   playing: boolean;
   onTogglePlay: () => void;
@@ -83,6 +85,8 @@ export function PlayerControls({
   onQualityOpenChange?: (open: boolean) => void;
   ccStyleOpen?: boolean;
   onCcStyleOpenChange?: (open: boolean) => void;
+  subtitleMode: "single" | "double";
+  onSubtitleModeChange: (mode: "single" | "double") => void;
 }) {
   const [hoverPct, setHoverPct] = useState<number | null>(null);
 
@@ -205,7 +209,14 @@ export function PlayerControls({
           >
             <Captions className="h-4 w-4" />
           </ControlButton>
-          <SubtitleSettings style={subtitleStyle} onChange={onSubtitleStyleChange} open={ccStyleOpen} onOpenChange={onCcStyleOpenChange} />
+           <SubtitleSettings
+             style={subtitleStyle}
+             onChange={onSubtitleStyleChange}
+             open={ccStyleOpen}
+             onOpenChange={onCcStyleOpenChange}
+             subtitleMode={subtitleMode}
+             onSubtitleModeChange={onSubtitleModeChange}
+           />
           <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
             <FileText className="h-4 w-4" />
           </ControlButton>

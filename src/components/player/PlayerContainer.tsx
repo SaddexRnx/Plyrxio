@@ -26,6 +26,7 @@ import {
 import { loadSubtitleStyle } from "./subtitleStorage";
 import { loadPlayerPrefs, savePlayerPrefs } from "@/lib/playerPrefs";
 import { translateLines } from "@/lib/translate.functions";
+import { splitMediaIntoAudioChunks } from "@/lib/audioChunks";
 import {
   type Cue,
   type CueSource,
@@ -103,10 +104,16 @@ export function PlayerContainer({
   initialSubtitleStyle,
   src,
   title,
+  isDemo = false,
+  sources,
+  poster,
 }: {
   initialSubtitleStyle?: SubtitleStyle;
   src?: string;
   title?: string;
+  isDemo?: boolean;
+  sources?: Record<string, string>;
+  poster?: string;
 } = {}) {
   const prefs = useMemo(() => loadPlayerPrefs(), []);
   const [playing, setPlaying] = useState(!src);
@@ -116,6 +123,8 @@ export function PlayerContainer({
   const [muted, setMuted] = useState(false);
   const [quality, setQuality] = useState(prefs.quality);
   const [subsOn, setSubsOn] = useState(prefs.subsOn);
+  const [subtitleMode, setSubtitleMode] = useState<"single" | "double">(prefs.subtitleMode);
+  const [playbackSrc, setPlaybackSrc] = useState(src);
   const [subtitleStyle, setSubtitleStyle] = useState<SubtitleStyle>(() => {
     const base = initialSubtitleStyle ?? DEFAULT_SUBTITLE_STYLE;
     return { ...base, secondaryLang: prefs.secondaryLang || base.secondaryLang };
@@ -155,8 +164,9 @@ export function PlayerContainer({
       subsOn,
       secondaryLang: subtitleStyle.secondaryLang,
       cueSource,
+      subtitleMode,
     });
-  }, [quality, subsOn, subtitleStyle.secondaryLang, cueSource]);
+  }, [quality, subsOn, subtitleStyle.secondaryLang, cueSource, subtitleMode]);
 
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -174,6 +184,7 @@ export function PlayerContainer({
   const [aiTranslations, setAiTranslations] = useState<Record<string, string[]>>({});
   const [translatingLang, setTranslatingLang] = useState<string | null>(null);
   const [translateProgress, setTranslateProgress] = useState(0);
+  const translationStatus = useRef<Record<string, "pending" | "done">>({});
   const translateFn = useServerFn(translateLines);
 
   const anyOverlayOpen =
@@ -191,14 +202,14 @@ export function PlayerContainer({
   const activeCues: Cue[] = useMemo(() => {
     if (cueSource === "extracted" && extractedCues.length > 0) return extractedCues;
     if (cueSource === "ai" && aiCues.length > 0) return aiCues;
-    return builtinCues;
-  }, [cueSource, extractedCues, aiCues]);
+    return isDemo ? builtinCues : [];
+  }, [cueSource, extractedCues, aiCues, isDemo]);
 
   const effectiveSource: CueSource = useMemo(() => {
     if (cueSource === "extracted" && extractedCues.length > 0) return "extracted";
     if (cueSource === "ai" && aiCues.length > 0) return "ai";
-    return "builtin";
-  }, [cueSource, extractedCues.length, aiCues.length]);
+    return isDemo ? "builtin" : cueSource;
+  }, [cueSource, extractedCues.length, aiCues.length, isDemo]);
 
   // -------- AI translation (chunked, streaming into UI) --------
   useEffect(() => {
@@ -209,11 +220,13 @@ export function PlayerContainer({
     if (effectiveSource === "builtin" && (BUILTIN_LANGS as string[]).includes(lang)) return;
 
     const cacheKey = `${effectiveSource}:${lang}`;
-    if (aiTranslations[cacheKey]) return;
-    if (translatingLang === cacheKey) return;
+    if (translationStatus.current[cacheKey]) return;
     if (activeCues.length === 0) return;
 
     let cancelled = false;
+    let failed = false;
+    let clearTimer: ReturnType<typeof setTimeout> | undefined;
+    translationStatus.current[cacheKey] = "pending";
     setTranslatingLang(cacheKey);
     setTranslateProgress(2);
 
@@ -262,7 +275,14 @@ export function PlayerContainer({
             description: "Add credits in workspace billing.",
           });
         else toast.error("AI translation failed", { description: msg });
+        failed = true;
         cancelled = true;
+        delete translationStatus.current[cacheKey];
+        setAiTranslations((prev) => {
+          const next = { ...prev };
+          delete next[cacheKey];
+          return next;
+        });
         return;
       }
       done++;
@@ -272,28 +292,29 @@ export function PlayerContainer({
 
     Promise.all(Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, runNext))
       .then(() => {
-        if (cancelled) return;
+        if (cancelled || failed) return;
+        translationStatus.current[cacheKey] = "done";
         setTranslateProgress(100);
         toast.success(`Translated to ${label}`);
       })
       .finally(() => {
-        setTimeout(() => {
-          if (!cancelled) {
-            setTranslatingLang(null);
-            setTranslateProgress(0);
-          }
-        }, 500);
+        clearTimer = setTimeout(() => {
+          setTranslatingLang(null);
+          setTranslateProgress(0);
+        }, failed ? 0 : 500);
       });
 
     return () => {
       cancelled = true;
+      if (translationStatus.current[cacheKey] === "pending") {
+        delete translationStatus.current[cacheKey];
+      }
+      if (clearTimer) clearTimeout(clearTimer);
     };
   }, [
     subtitleStyle.secondaryLang,
     effectiveSource,
     activeCues,
-    aiTranslations,
-    translatingLang,
     translateFn,
   ]);
 
@@ -323,6 +344,8 @@ export function PlayerContainer({
     setExtractName("");
     setStt(DEFAULT_STT);
     setAiTranslations({});
+    translationStatus.current = {};
+    setPlaybackSrc(src);
     sttAbortRef.current?.abort();
     sttAbortRef.current = null;
   }, [src]);
@@ -445,13 +468,8 @@ export function PlayerContainer({
 
   // -------- Active cue --------
   const activeIdx = useMemo(() => {
-    if (effectiveSource === "builtin") {
-      let idx = 0;
-      for (let i = 0; i < demoTrack.length; i++) if (time >= demoTrack[i].at) idx = i;
-      return idx;
-    }
     return findActiveCueIdx(activeCues, time);
-  }, [effectiveSource, activeCues, time]);
+  }, [activeCues, time]);
 
   const primaryText =
     effectiveSource === "builtin"
@@ -472,7 +490,7 @@ export function PlayerContainer({
       }
     } else {
       if (lang === "en") {
-        secondaryText = activeCues[activeIdx]?.text;
+        secondaryText = undefined;
       } else {
         const cacheKey = `${effectiveSource}:${lang}`;
         secondaryText = aiTranslations[cacheKey]?.[activeIdx];
@@ -554,92 +572,40 @@ export function PlayerContainer({
       toast.error("Can't access media for transcription", { description: msg });
       return;
     }
-    if (blob.size > 20 * 1024 * 1024) {
-      setStt({
-        ...DEFAULT_STT,
-        phase: "error",
-        error: `File too large (${(blob.size / 1024 / 1024).toFixed(1)} MB). Max 20 MB.`,
-      });
-      toast.error("File too large for AI captions", {
-        description: "Trim to ≤ 20 MB or provide an audio-only clip.",
-      });
-      return;
-    }
-
-    const form = new FormData();
-    const ext = /\.(mp3|wav|m4a|webm|ogg|mp4|mov|mpeg|mpga|flac)$/i.exec(src)?.[1] ?? "mp4";
-    form.append("file", blob, `audio.${ext.toLowerCase()}`);
-
     setStt((s) => ({ ...s, phase: "streaming", progress: 6 }));
-    let acc = "";
-    let progressTimer: ReturnType<typeof setInterval> | null = null;
     try {
-      const res = await fetch("/api/public/transcribe", {
-        method: "POST",
-        body: form,
-        signal: controller.signal,
-      });
-      if (!res.ok || !res.body) {
-        const text = await res.text().catch(() => "");
-        throw new Error(text || `HTTP ${res.status}`);
+      const chunks = blob.size > 18 * 1024 * 1024
+        ? await splitMediaIntoAudioChunks(blob)
+        : [{ blob, start: 0, duration: videoRef.current?.duration || duration || 60 }];
+      let completeCues: Cue[] = [];
+      for (let index = 0; index < chunks.length; index++) {
+        const chunk = chunks[index];
+        const form = new FormData();
+        const extension = chunks.length > 1 ? "wav" : extensionForMime(chunk.blob.type);
+        form.append("file", chunk.blob, `audio-${index + 1}.${extension}`);
+        const res = await fetch("/api/public/transcribe", { method: "POST", body: form, signal: controller.signal });
+        if (!res.ok || !res.body) throw new Error((await res.text().catch(() => "")) || `HTTP ${res.status}`);
+        const text = await readTranscriptStream(res.body, (partial) => {
+          setStt((s) => ({ ...s, partial: partial.slice(-140) }));
+        });
+        const newCues = distributeTextAsCues(text, chunk.duration).map((cue) => ({
+          ...cue,
+          start: cue.start + chunk.start,
+          end: cue.end + chunk.start,
+        }));
+        completeCues = [...completeCues, ...newCues];
+        setAiCues(completeCues);
+        setCueSource("ai");
+        setStt((s) => ({ ...s, progress: Math.round(((index + 1) / chunks.length) * 100), segments: completeCues.length }));
       }
-      progressTimer = setInterval(() => {
-        setStt((s) => (s.progress < 88 ? { ...s, progress: s.progress + 2 } : s));
-      }, 400);
-
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      let buf = "";
-      let finalText = "";
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split("\n");
-        buf = lines.pop() ?? "";
-        for (const line of lines) {
-          const l = line.trim();
-          if (!l.startsWith("data:")) continue;
-          const payload = l.slice(5).trim();
-          if (!payload || payload === "[DONE]") continue;
-          try {
-            const evt = JSON.parse(payload) as {
-              type?: string;
-              delta?: string;
-              text?: string;
-            };
-            if (evt.type === "transcript.text.delta" && evt.delta) {
-              acc += evt.delta;
-              setStt((s) => ({
-                ...s,
-                partial: acc.slice(-140),
-                segments: Math.round(acc.length / 90),
-              }));
-            } else if (evt.type === "transcript.text.done") {
-              finalText = evt.text ?? acc;
-            }
-          } catch {
-            /* ignore malformed */
-          }
-        }
-      }
-
-      const text = (finalText || acc).trim();
-      if (!text) throw new Error("Empty transcript.");
-
-      const dur = videoRef.current?.duration || duration || 60;
-      const cues = distributeTextAsCues(text, dur);
-      setAiCues(cues);
-      setCueSource("ai");
       setStt({
         active: false,
         progress: 100,
         phase: "done",
         partial: "",
-        segments: cues.length,
+        segments: completeCues.length,
       });
-      toast.success(`Generated ${cues.length} AI captions`);
+      toast.success(`Generated ${completeCues.length} AI captions`);
       setTimeout(() => setStt((s) => ({ ...s, progress: 0 })), 800);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -654,9 +620,7 @@ export function PlayerContainer({
       if (!controller.signal.aborted) {
         toast.error("Transcription failed", { description: msg });
       }
-    } finally {
-      if (progressTimer) clearInterval(progressTimer);
-    }
+    } finally { /* request cleanup is handled by AbortController */ }
   }, [src, stt.active, duration]);
 
   const cancelTranscribe = useCallback(() => {
@@ -679,7 +643,8 @@ export function PlayerContainer({
       {src ? (
         <video
           ref={videoRef}
-          src={src}
+          src={playbackSrc}
+          poster={poster}
           autoPlay={false}
           playsInline
           preload="metadata"
@@ -927,9 +892,9 @@ export function PlayerContainer({
       </AnimatePresence>
 
       <SubtitleOverlay
-        primary={primaryText}
-        secondary={secondaryText}
-        visible={subsOn && !!primaryText}
+        primary={subtitleMode === "single" && secondaryText ? secondaryText : primaryText}
+        secondary={subtitleMode === "double" ? secondaryText : undefined}
+        visible={subsOn && !!primaryText && (playing || time > 0.05)}
         style={subtitleStyle}
       />
 
@@ -1055,7 +1020,17 @@ export function PlayerContainer({
           durationSec={duration}
           highlights={highlights}
           quality={quality}
-          onQuality={setQuality}
+          onQuality={(nextQuality) => {
+            const current = videoRef.current?.currentTime ?? time;
+            setQuality(nextQuality);
+            setPlaybackSrc(nextQuality === "Auto" ? src : sources?.[nextQuality] ?? src);
+            requestAnimationFrame(() => {
+              if (!videoRef.current) return;
+              videoRef.current.currentTime = current;
+              if (playing) void videoRef.current.play().catch(() => {});
+            });
+            setQualityOpen(false);
+          }}
           onToggleSubs={() => setSubsOn((s) => !s)}
           subsOn={subsOn}
           subtitleStyle={subtitleStyle}
@@ -1069,6 +1044,8 @@ export function PlayerContainer({
           onQualityOpenChange={setQualityOpen}
           ccStyleOpen={ccStyleOpen}
           onCcStyleOpenChange={setCcStyleOpen}
+          subtitleMode={subtitleMode}
+          onSubtitleModeChange={setSubtitleMode}
         />
       </motion.div>
 
@@ -1081,6 +1058,49 @@ export function PlayerContainer({
       <ChatOverlay open={chatOpen} onOpenChange={setChatOpen} onSeek={seekTime} />
     </div>
   );
+}
+
+async function readTranscriptStream(
+  body: ReadableStream<Uint8Array>,
+  onPartial: (text: string) => void,
+) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let accumulated = "";
+  let finalText = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      const payload = line.trim().startsWith("data:") ? line.trim().slice(5).trim() : "";
+      if (!payload || payload === "[DONE]") continue;
+      try {
+        const event = JSON.parse(payload) as { type?: string; delta?: string; text?: string };
+        if (event.type === "transcript.text.delta" && event.delta) {
+          accumulated += event.delta;
+          onPartial(accumulated);
+        } else if (event.type === "transcript.text.done") finalText = event.text ?? accumulated;
+      } catch { /* ignore malformed events */ }
+    }
+  }
+  const text = (finalText || accumulated).trim();
+  if (!text) throw new Error("The speech model returned an empty transcript.");
+  return text;
+}
+
+function extensionForMime(type: string) {
+  if (type.includes("webm")) return "webm";
+  if (type.includes("mpeg")) return "mp3";
+  if (type.includes("wav")) return "wav";
+  if (type.includes("ogg")) return "ogg";
+  if (type.includes("flac")) return "flac";
+  if (type.includes("quicktime")) return "mov";
+  if (type.includes("mp4") || type.includes("m4a")) return "mp4";
+  return "bin";
 }
 
 function SourceRow({

@@ -30,11 +30,15 @@ export function SubtitleSettings({
   onChange,
   open,
   onOpenChange,
+  subtitleMode,
+  onSubtitleModeChange,
 }: {
   style: SubtitleStyle;
   onChange: (s: SubtitleStyle) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  subtitleMode: "single" | "double";
+  onSubtitleModeChange: (mode: "single" | "double") => void;
 }) {
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -58,6 +62,19 @@ export function SubtitleSettings({
       >
         <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-white/50">
           Caption style
+        </div>
+        <div className="mb-4 grid grid-cols-2 gap-1 rounded-md bg-white/5 p-1">
+          {(["single", "double"] as const).map((mode) => (
+            <button
+              key={mode}
+              onClick={() => onSubtitleModeChange(mode)}
+              className={`rounded px-2 py-1.5 text-xs capitalize transition ${
+                subtitleMode === mode ? "bg-white text-black" : "text-white/60 hover:text-white"
+              }`}
+            >
+              {mode} subtitles
+            </button>
+          ))}
         </div>
         <SubtitleStyleControls style={style} onChange={onChange} />
       </PopoverContent>
