@@ -383,9 +383,20 @@ export function PlayerContainer({
     setAiTranslations({});
     translationStatus.current = {};
     setPlaybackSrc(src);
+    setSummary(null);
+    setSummaryError(null);
+    summarizedKeyRef.current = "";
+    setAutoTranscribeAttempted(false);
     sttAbortRef.current?.abort();
     sttAbortRef.current = null;
   }, [src]);
+
+  const seekSeconds = useCallback((s: number) => {
+    const t = Math.max(0, s);
+    setTime(t);
+    const v = videoRef.current;
+    if (v) v.currentTime = t;
+  }, []);
 
   const seekPct = useCallback(
     (p: number) => {
