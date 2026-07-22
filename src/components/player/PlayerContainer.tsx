@@ -56,7 +56,7 @@ export function PlayerContainer({
 } = {}) {
   const [playing, setPlaying] = useState(!src);
   const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState(DURATION);
+  const [duration, setDuration] = useState(src ? 0 : DURATION);
   const [volume, setVolume] = useState(75);
   const [muted, setMuted] = useState(false);
   const [quality, setQuality] = useState("Auto");
