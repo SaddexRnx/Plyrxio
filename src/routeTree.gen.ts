@@ -9,65 +9,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as PlayerPreviewRouteImport } from './routes/player-preview'
-import { Route as AppRouteImport } from './routes/app'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppIndexRouteImport } from './routes/app.index'
-import { Route as AppStudioRouteImport } from './routes/app.studio'
-import { Route as AppSettingsRouteImport } from './routes/app.settings'
-import { Route as AppLibraryRouteImport } from './routes/app.library'
-import { Route as AppKeysRouteImport } from './routes/app.keys'
-import { Route as AppIntegrationsRouteImport } from './routes/app.integrations'
 import { Route as ApiPublicTranscribeRouteImport } from './routes/api/public/transcribe'
 import { Route as ApiPublicResolveMediaRouteImport } from './routes/api/public/resolve-media'
 import { Route as ApiPublicMediaProxyRouteImport } from './routes/api/public/media-proxy'
 import { Route as ApiPublicEmbedCaptionsRouteImport } from './routes/api/public/embed-captions'
 import { Route as ApiPublicCustomAiRouteImport } from './routes/api/public/custom-ai'
 
-const PlayerPreviewRoute = PlayerPreviewRouteImport.update({
-  id: '/player-preview',
-  path: '/player-preview',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppRoute = AppRouteImport.update({
-  id: '/app',
-  path: '/app',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppStudioRoute = AppStudioRouteImport.update({
-  id: '/studio',
-  path: '/studio',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppLibraryRoute = AppLibraryRouteImport.update({
-  id: '/library',
-  path: '/library',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppKeysRoute = AppKeysRouteImport.update({
-  id: '/keys',
-  path: '/keys',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppIntegrationsRoute = AppIntegrationsRouteImport.update({
-  id: '/integrations',
-  path: '/integrations',
-  getParentRoute: () => AppRoute,
 } as any)
 const ApiPublicTranscribeRoute = ApiPublicTranscribeRouteImport.update({
   id: '/api/public/transcribe',
@@ -97,14 +49,6 @@ const ApiPublicCustomAiRoute = ApiPublicCustomAiRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/app': typeof AppRouteWithChildren
-  '/player-preview': typeof PlayerPreviewRoute
-  '/app/integrations': typeof AppIntegrationsRoute
-  '/app/keys': typeof AppKeysRoute
-  '/app/library': typeof AppLibraryRoute
-  '/app/settings': typeof AppSettingsRoute
-  '/app/studio': typeof AppStudioRoute
-  '/app/': typeof AppIndexRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
@@ -113,13 +57,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/player-preview': typeof PlayerPreviewRoute
-  '/app/integrations': typeof AppIntegrationsRoute
-  '/app/keys': typeof AppKeysRoute
-  '/app/library': typeof AppLibraryRoute
-  '/app/settings': typeof AppSettingsRoute
-  '/app/studio': typeof AppStudioRoute
-  '/app': typeof AppIndexRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
@@ -129,14 +66,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/app': typeof AppRouteWithChildren
-  '/player-preview': typeof PlayerPreviewRoute
-  '/app/integrations': typeof AppIntegrationsRoute
-  '/app/keys': typeof AppKeysRoute
-  '/app/library': typeof AppLibraryRoute
-  '/app/settings': typeof AppSettingsRoute
-  '/app/studio': typeof AppStudioRoute
-  '/app/': typeof AppIndexRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
@@ -147,14 +76,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/app'
-    | '/player-preview'
-    | '/app/integrations'
-    | '/app/keys'
-    | '/app/library'
-    | '/app/settings'
-    | '/app/studio'
-    | '/app/'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
     | '/api/public/media-proxy'
@@ -163,13 +84,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/player-preview'
-    | '/app/integrations'
-    | '/app/keys'
-    | '/app/library'
-    | '/app/settings'
-    | '/app/studio'
-    | '/app'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
     | '/api/public/media-proxy'
@@ -178,14 +92,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/app'
-    | '/player-preview'
-    | '/app/integrations'
-    | '/app/keys'
-    | '/app/library'
-    | '/app/settings'
-    | '/app/studio'
-    | '/app/'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
     | '/api/public/media-proxy'
@@ -195,8 +101,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AppRoute: typeof AppRouteWithChildren
-  PlayerPreviewRoute: typeof PlayerPreviewRoute
   ApiPublicCustomAiRoute: typeof ApiPublicCustomAiRoute
   ApiPublicEmbedCaptionsRoute: typeof ApiPublicEmbedCaptionsRoute
   ApiPublicMediaProxyRoute: typeof ApiPublicMediaProxyRoute
@@ -206,68 +110,12 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/player-preview': {
-      id: '/player-preview'
-      path: '/player-preview'
-      fullPath: '/player-preview'
-      preLoaderRoute: typeof PlayerPreviewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app': {
-      id: '/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof AppRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/app/': {
-      id: '/app/'
-      path: '/'
-      fullPath: '/app/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/studio': {
-      id: '/app/studio'
-      path: '/studio'
-      fullPath: '/app/studio'
-      preLoaderRoute: typeof AppStudioRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/settings': {
-      id: '/app/settings'
-      path: '/settings'
-      fullPath: '/app/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/library': {
-      id: '/app/library'
-      path: '/library'
-      fullPath: '/app/library'
-      preLoaderRoute: typeof AppLibraryRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/keys': {
-      id: '/app/keys'
-      path: '/keys'
-      fullPath: '/app/keys'
-      preLoaderRoute: typeof AppKeysRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/integrations': {
-      id: '/app/integrations'
-      path: '/integrations'
-      fullPath: '/app/integrations'
-      preLoaderRoute: typeof AppIntegrationsRouteImport
-      parentRoute: typeof AppRoute
     }
     '/api/public/transcribe': {
       id: '/api/public/transcribe'
@@ -307,30 +155,8 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AppRouteChildren {
-  AppIntegrationsRoute: typeof AppIntegrationsRoute
-  AppKeysRoute: typeof AppKeysRoute
-  AppLibraryRoute: typeof AppLibraryRoute
-  AppSettingsRoute: typeof AppSettingsRoute
-  AppStudioRoute: typeof AppStudioRoute
-  AppIndexRoute: typeof AppIndexRoute
-}
-
-const AppRouteChildren: AppRouteChildren = {
-  AppIntegrationsRoute: AppIntegrationsRoute,
-  AppKeysRoute: AppKeysRoute,
-  AppLibraryRoute: AppLibraryRoute,
-  AppSettingsRoute: AppSettingsRoute,
-  AppStudioRoute: AppStudioRoute,
-  AppIndexRoute: AppIndexRoute,
-}
-
-const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AppRoute: AppRouteWithChildren,
-  PlayerPreviewRoute: PlayerPreviewRoute,
   ApiPublicCustomAiRoute: ApiPublicCustomAiRoute,
   ApiPublicEmbedCaptionsRoute: ApiPublicEmbedCaptionsRoute,
   ApiPublicMediaProxyRoute: ApiPublicMediaProxyRoute,
