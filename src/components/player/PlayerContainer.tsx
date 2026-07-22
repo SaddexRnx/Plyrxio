@@ -519,6 +519,63 @@ export function PlayerContainer({
     return findActiveCueIdx(activeCues, time);
   }, [activeCues, time]);
 
+  // -------- AI summary from transcript --------
+  useEffect(() => {
+    if (activeCues.length === 0) {
+      summarizedKeyRef.current = "";
+      setSummary(null);
+      setSummaryError(null);
+      return;
+    }
+    const key = `${effectiveSource}:${activeCues.length}:${activeCues[0]?.text.slice(0, 40)}`;
+    if (summarizedKeyRef.current === key) return;
+    summarizedKeyRef.current = key;
+    let cancelled = false;
+    setSummaryLoading(true);
+    setSummaryError(null);
+    summarizeFn({
+      data: {
+        title,
+        duration: duration || undefined,
+        cues: activeCues.map((c) => ({ start: c.start, end: c.end, text: c.text })),
+      },
+    })
+      .then((res) => {
+        if (cancelled) return;
+        setSummary(res);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        setSummaryError(msg);
+        summarizedKeyRef.current = "";
+      })
+      .finally(() => {
+        if (!cancelled) setSummaryLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCues, effectiveSource, summarizeFn, title, duration]);
+
+  // -------- Progress bar highlights from AI chapters (fall back to demo) --------
+  const derivedHighlights: Highlight[] = useMemo(() => {
+    if (summary?.chapters?.length && duration > 0) {
+      return summary.chapters
+        .filter((c) => c.seconds >= 0 && c.seconds <= duration)
+        .map((c) => {
+          const m = Math.floor(c.seconds / 60);
+          const s = Math.floor(c.seconds % 60);
+          return {
+            pct: (c.seconds / duration) * 100,
+            label: c.label,
+            time: `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`,
+          };
+        });
+    }
+    return isDemo ? DEMO_HIGHLIGHTS : [];
+  }, [summary, duration, isDemo]);
+
   const primaryText =
     effectiveSource === "builtin"
       ? demoTrack[activeIdx]?.en ?? ""
