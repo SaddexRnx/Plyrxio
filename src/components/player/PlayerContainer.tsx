@@ -1453,6 +1453,11 @@ export function PlayerContainer({
                   <span>{stt.progress}%</span>
                   <span>{fmtEta(stt.startedAt, stt.progress, duration)}</span>
                 </div>
+                {duration > 0 && (
+                  <div className="mb-1 text-[10px] text-white/40">
+                    ≈ {Math.max(1, Math.ceil(duration / 60))} min of audio · built-in AI credits
+                  </div>
+                )}
                 {stt.partial && (
                   <div className="line-clamp-2 text-[11px] italic text-white/60">
                     …{stt.partial}
