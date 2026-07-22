@@ -1286,6 +1286,7 @@ export function PlayerContainer({
         onSeekSeconds={seekSeconds}
         transcript={activeCues}
         title={title}
+        videoKey={videoKey}
       />
     </div>
   );
