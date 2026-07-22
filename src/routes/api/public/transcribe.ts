@@ -58,7 +58,7 @@ export const Route = createFileRoute("/api/public/transcribe")({
         if (!res.ok || !res.body) {
           const text = await res.text().catch(() => "");
           const friendly = res.status === 402
-            ? "AI credits are exhausted. Add credits in workspace billing, then try again."
+            ? "Built-in AI is unavailable. Open the ✨ AI settings inside the player and add your own API key (e.g. free OpenRouter) to continue."
             : res.status === 429
               ? "AI is rate limited right now. Please wait a moment, then try again."
               : text || `Transcription failed (${res.status})`;
