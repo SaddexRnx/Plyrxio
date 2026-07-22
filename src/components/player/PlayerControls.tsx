@@ -44,6 +44,8 @@ export function PlayerControls({
   subsOn,
   onToggleSummary,
   summaryOpen,
+  onToggleChat,
+  chatOpen,
   onFullscreen,
   subtitleStyle,
   onSubtitleStyleChange,
@@ -66,6 +68,8 @@ export function PlayerControls({
   subsOn: boolean;
   onToggleSummary: () => void;
   summaryOpen: boolean;
+  onToggleChat?: () => void;
+  chatOpen?: boolean;
   onFullscreen: () => void;
   subtitleStyle: SubtitleStyle;
   onSubtitleStyleChange: (s: SubtitleStyle) => void;
