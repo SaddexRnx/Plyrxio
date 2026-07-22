@@ -937,69 +937,130 @@ export function PlayerContainer({
 
   // -------- Detect + extract embedded subtitle tracks (ffmpeg.wasm / HTML5) --------
   const [embedTracks, setEmbedTracks] = useState<EmbeddedTrack[]>([]);
+  const [bitmapTracks, setBitmapTracks] = useState<BitmapTrack[]>([]);
   const [embedBusy, setEmbedBusy] = useState(false);
   const [embedProgress, setEmbedProgress] = useState<{ phase: string; ratio?: number } | null>(null);
+  const [embedDetected, setEmbedDetected] = useState(false); // set once per src, success or fail
   const embedAbortRef = useRef<AbortController | null>(null);
+  // Session cache of extracted results keyed by src, so re-selecting a track
+  // (or re-detecting after changing sources back) skips ffmpeg entirely.
+  const embedCacheRef = useRef<
+    Map<string, { tracks: EmbeddedTrack[]; bitmap: BitmapTrack[] }>
+  >(new Map());
 
-  const applyEmbedTrack = useCallback(
-    (t: EmbeddedTrack) => {
-      setExtractedCues(t.cues);
-      setExtractLang(t.lang || "und");
-      setExtractName(t.title || `Track #${t.index} (${t.codec})`);
-      setCueSource("extracted");
-      toast.success(`Loaded embedded track (${t.cues.length} cues)`, {
-        description: `${t.lang || "und"} · ${t.codec}`,
-      });
+  const applyEmbedTrack = useCallback((t: EmbeddedTrack) => {
+    setExtractedCues(t.cues);
+    setExtractLang(t.lang || "und");
+    setExtractName(t.title || `Track #${t.index} (${t.codec})`);
+    setCueSource("extracted");
+    toast.success(`Loaded embedded track (${t.cues.length} cues)`, {
+      description: `${t.lang || "und"} · ${t.codec}`,
+    });
+  }, []);
+
+  const cancelDetectEmbedded = useCallback(() => {
+    embedAbortRef.current?.abort();
+    void resetFFmpeg();
+  }, []);
+
+  const runDetectEmbedded = useCallback(
+    async (silentIfNone = false) => {
+      if (embedBusy) return;
+      const key = src ?? "";
+
+      // Cached result — reuse without touching ffmpeg.
+      const cached = key ? embedCacheRef.current.get(key) : undefined;
+      if (cached) {
+        setEmbedTracks(cached.tracks);
+        setBitmapTracks(cached.bitmap);
+        setEmbedDetected(true);
+        if (cached.tracks.length > 0) applyEmbedTrack(cached.tracks[0]);
+        else if (!silentIfNone) {
+          toast.info("No text subtitle tracks found in this file");
+        }
+        return;
+      }
+
+      // Zero-cost path: HTML5 <track> already parsed by the browser.
+      const v = videoRef.current;
+      const html5 = v ? readHtml5TextTracks(v) : [];
+      if (html5.length > 0) {
+        setEmbedTracks(html5);
+        setBitmapTracks([]);
+        setEmbedDetected(true);
+        if (key) embedCacheRef.current.set(key, { tracks: html5, bitmap: [] });
+        applyEmbedTrack(html5[0]);
+        return;
+      }
+
+      if (!src) {
+        if (!silentIfNone) toast.error("Load a file or URL first");
+        return;
+      }
+
+      setEmbedBusy(true);
+      setEmbedProgress({ phase: "Preparing" });
+      const controller = new AbortController();
+      embedAbortRef.current = controller;
+      try {
+        const { tracks, bitmap } = await extractEmbeddedSubtitles(src, {
+          signal: controller.signal,
+          onProgress: (p) => setEmbedProgress(p),
+        });
+        setEmbedTracks(tracks);
+        setBitmapTracks(bitmap);
+        if (key) embedCacheRef.current.set(key, { tracks, bitmap });
+        if (tracks.length > 0) applyEmbedTrack(tracks[0]);
+      } catch (err) {
+        if (err instanceof ExtractError) {
+          if (err.code === "aborted") {
+            toast.info("Detection cancelled");
+          } else if (err.code === "bitmap-only") {
+            const bmp = err.bitmap ?? [];
+            setBitmapTracks(bmp);
+            setEmbedTracks([]);
+            if (key) embedCacheRef.current.set(key, { tracks: [], bitmap: bmp });
+            toast.warning("Only bitmap subtitles found", {
+              description: "PGS/VobSub can't be decoded here. Use STT or upload a .srt/.vtt.",
+            });
+          } else if (err.code === "no-tracks") {
+            if (key) embedCacheRef.current.set(key, { tracks: [], bitmap: [] });
+            if (!silentIfNone) toast.info("No embedded subtitle tracks in this file");
+          } else {
+            toast.error("Extraction failed", { description: err.message });
+          }
+        } else {
+          const msg = err instanceof Error ? err.message : String(err);
+          toast.error("Couldn't extract embedded subtitles", { description: msg });
+        }
+      } finally {
+        setEmbedBusy(false);
+        setEmbedProgress(null);
+        setEmbedDetected(true);
+        embedAbortRef.current = null;
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     },
-    [],
+    [src, embedBusy, applyEmbedTrack],
   );
 
-  const runDetectEmbedded = useCallback(async () => {
-    if (embedBusy) return;
-    // 1) Zero-cost path: read HTML5 <track> elements already parsed by the browser.
-    const v = videoRef.current;
-    const html5 = v ? readHtml5TextTracks(v) : [];
-    if (html5.length > 0) {
-      setEmbedTracks(html5);
-      applyEmbedTrack(html5[0]);
-      return;
-    }
-
-    if (!src) {
-      toast.error("Load a file or URL first");
-      return;
-    }
-    setEmbedBusy(true);
-    setEmbedProgress({ phase: "Preparing" });
-    const controller = new AbortController();
-    embedAbortRef.current = controller;
-    try {
-      const tracks = await extractEmbeddedSubtitles(src, {
-        signal: controller.signal,
-        onProgress: (p) => setEmbedProgress(p),
-      });
-      setEmbedTracks(tracks);
-      applyEmbedTrack(tracks[0]);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      toast.error("Couldn't extract embedded subtitles", {
-        description: msg,
-        action: src
-          ? { label: "Use AI (STT)", onClick: () => void runTranscribe() }
-          : undefined,
-      });
-    } finally {
-      setEmbedBusy(false);
-      setEmbedProgress(null);
-      embedAbortRef.current = null;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src, embedBusy, applyEmbedTrack]);
-
-  // Reset detected tracks when the source changes.
+  // Reset per-source UI state when the source changes.
   useEffect(() => {
     setEmbedTracks([]);
+    setBitmapTracks([]);
+    setEmbedDetected(false);
   }, [src]);
+
+  // Auto-detect immediately after a local upload (blob: URL). Skips network
+  // fetches, keeps the detection silent when there's nothing to surface.
+  useEffect(() => {
+    if (!src || !src.startsWith("blob:")) return;
+    if (embedCacheRef.current.has(src)) return;
+    const id = setTimeout(() => { void runDetectEmbedded(true); }, 350);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src]);
+
 
 
 
