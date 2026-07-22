@@ -56,15 +56,18 @@ function EmbedPage() {
           setStatus(r.status === 403 ? "expired" : "invalid");
           return;
         }
-        // Wire the player's Custom AI to route through this embed key.
+        // Only route AI calls through the owner's stored key when the owner has actually
+        // configured one. Otherwise keep the local apiKey (from the player's AI dialog)
+        // so viewers can bring their own key inside the embed.
+        const ownerHasKey = !!(b.ai?.enabled);
         saveCustomAi({
-          enabled: b.ai.enabled,
+          enabled: ownerHasKey ? true : undefined,
           baseUrl: b.ai.baseUrl,
-          apiKey: search.k ? `__embed:${search.k}` : "",
+          ...(ownerHasKey && search.k ? { apiKey: `__embed:${search.k}` } : {}),
           model: b.ai.defaultModel,
           models: b.ai.models,
           backupModels: b.ai.backupModels,
-        });
+        } as Parameters<typeof saveCustomAi>[0]);
         setStatus("ok");
       })
       .catch(() => setStatus("invalid"));
