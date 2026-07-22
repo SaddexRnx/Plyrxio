@@ -175,7 +175,7 @@ export function PlayerControls({
       </TooltipProvider>
 
       {/* Buttons row */}
-      <div className="mt-2 flex items-center gap-1.5 text-white md:gap-2">
+      <div className="mt-2 flex items-center gap-1 text-white sm:gap-1.5 md:gap-2">
         <ControlButton onClick={onTogglePlay} label={playing ? "Pause" : "Play"}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
@@ -191,7 +191,7 @@ export function PlayerControls({
           </AnimatePresence>
         </ControlButton>
 
-        <div className="group flex items-center gap-2">
+        <div className="group hidden items-center gap-2 sm:flex">
           <ControlButton onClick={onToggleMute} label={muted ? "Unmute" : "Mute"}>
             {muted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </ControlButton>
@@ -204,12 +204,18 @@ export function PlayerControls({
             className="volume-slider hidden h-1 w-0 cursor-pointer appearance-none rounded-full bg-white/20 transition-all group-hover:w-20 md:block"
           />
         </div>
+        <div className="sm:hidden">
+          <ControlButton onClick={onToggleMute} label={muted ? "Unmute" : "Mute"}>
+            {muted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </ControlButton>
+        </div>
 
-        <div className="ml-1 select-none font-mono text-xs text-white/80">
+        <div className="ml-1 hidden shrink-0 select-none font-mono text-[10px] text-white/80 sm:block sm:text-xs">
           {currentTime} <span className="text-white/40">/</span> {duration}
         </div>
 
-        <div className="ml-auto flex items-center gap-1.5 md:gap-2">
+        <div className="ml-auto flex min-w-0 items-center gap-0.5 overflow-x-auto no-scrollbar sm:gap-1.5 md:gap-2 [&>*]:shrink-0">
+
           <ControlButton
             active={subsOn}
             onClick={onToggleSubs}
