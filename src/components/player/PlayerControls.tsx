@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { createPortal } from "react-dom";
 import {
   Play,
   Pause,
@@ -14,7 +13,7 @@ import {
   Check,
   Sparkles,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -98,16 +97,7 @@ export function PlayerControls({
   customAiOn?: boolean;
 }) {
   const [hoverPct, setHoverPct] = useState<number | null>(null);
-  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
-
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
-  const runMobileAction = (action?: () => void, close = true) => {
-    action?.();
-    if (close) setMobileToolsOpen(false);
-  };
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
   return (
     <div
@@ -330,102 +320,6 @@ export function PlayerControls({
           </ControlButton>
         </div>
       </div>
-
-      {mounted && createPortal(
-        <AnimatePresence>
-          {mobileToolsOpen && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.16 }}
-              className="fixed inset-0 z-[100] bg-black/45 sm:hidden"
-              onClick={() => setMobileToolsOpen(false)}
-            >
-              <motion.div
-                initial={{ y: 18, scale: 0.98 }}
-                animate={{ y: 0, scale: 1 }}
-                exit={{ y: 18, scale: 0.98 }}
-                transition={{ duration: 0.16 }}
-                onClick={stop}
-                onDoubleClick={stop}
-                className="fixed inset-x-3 bottom-3 max-h-[min(78svh,34rem)] overflow-y-auto overscroll-contain rounded-xl border border-white/10 bg-black/95 p-3 text-white shadow-2xl backdrop-blur-2xl"
-              >
-                <div className="mb-2 flex items-center justify-between">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-white/50">Player tools</div>
-                  <button
-                    type="button"
-                    onClick={() => setMobileToolsOpen(false)}
-                    className="grid h-7 w-7 place-items-center rounded-md text-white/60 hover:bg-white/10 hover:text-white"
-                    aria-label="Close player tools"
-                  >
-                    ×
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <MobileToolButton active={subsOn} onClick={() => runMobileAction(onToggleSubs)} icon={<Captions className="h-4 w-4" />} label="Captions" />
-                  <MobileToolButton active={summaryOpen} onClick={() => runMobileAction(onToggleSummary)} icon={<FileText className="h-4 w-4" />} label="Summary" />
-                  {onToggleChat && (
-                    <MobileToolButton active={chatOpen} onClick={() => runMobileAction(onToggleChat)} icon={<MessageSquare className="h-4 w-4" />} label="AI chat" />
-                  )}
-                  {onOpenAiSettings && (
-                    <MobileToolButton
-                      active={customAiOn}
-                      onClick={() => runMobileAction(onOpenAiSettings)}
-                      icon={<Sparkles className="h-4 w-4" />}
-                      label={customAiOn ? "Custom AI on" : "AI settings"}
-                    />
-                  )}
-                  {onPip && (
-                    <MobileToolButton onClick={() => runMobileAction(onPip)} icon={<PictureInPicture2 className="h-4 w-4" />} label="Picture in Picture" />
-                  )}
-                  <MobileToolButton onClick={() => runMobileAction(onFullscreen)} icon={<Maximize2 className="h-4 w-4" />} label="Fullscreen" />
-                </div>
-
-                <div className="mt-3 rounded-lg border border-white/10 bg-white/[0.04] p-2">
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-xs font-medium text-white/90">Caption style</div>
-                      <div className="text-[10px] text-white/45">Size, position, translation display</div>
-                    </div>
-                    <SubtitleSettings
-                      style={subtitleStyle}
-                      onChange={onSubtitleStyleChange}
-                      open={ccStyleOpen}
-                      onOpenChange={onCcStyleOpenChange}
-                      subtitleMode={subtitleMode}
-                      onSubtitleModeChange={onSubtitleModeChange}
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-3 rounded-lg border border-white/10 bg-white/[0.04] p-2">
-                  <div className="mb-2 flex items-center justify-between text-xs">
-                    <span className="font-medium text-white/90">Quality</span>
-                    <span className="font-mono text-white/50">{quality}</span>
-                  </div>
-                  <div className="grid grid-cols-4 gap-1">
-                    {["Auto", "1080p", "720p", "480p"].map((q) => (
-                      <button
-                        type="button"
-                        key={q}
-                        onClick={() => runMobileAction(() => onQuality(q), false)}
-                        className={`rounded-md px-2 py-2 text-xs transition ${
-                          quality === q ? "bg-white text-black" : "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
-                        }`}
-                      >
-                        {q}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body,
-      )}
     </div>
   );
 }
@@ -469,30 +363,3 @@ function ControlButton({
   );
 }
 
-function MobileToolButton({
-  icon,
-  label,
-  onClick,
-  active,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  onClick?: () => void;
-  active?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      onPointerDown={(e) => e.stopPropagation()}
-      className={`flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition ${
-        active
-          ? "border-white/30 bg-white/15 text-white"
-          : "border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/10 hover:text-white"
-      }`}
-    >
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-white/10">{icon}</span>
-      <span className="min-w-0 truncate">{label}</span>
-    </button>
-  );
-}
