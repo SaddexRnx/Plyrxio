@@ -42,8 +42,8 @@ export const Route = createFileRoute("/player-preview")({
   component: PlayerPreview,
 });
 
-const DEMO_SRC = "https://vjs.zencdn.net/v/oceans.mp4";
-const DEMO_TITLE = "Oceans — Demo (46s)";
+const DEMO_SRC = "https://archive.org/download/DuckandC1951/DuckandC1951.ia.mp4";
+const DEMO_TITLE = "Duck and Cover (1951) — Public Domain Documentary";
 
 function PlayerPreview() {
   const search = Route.useSearch();
