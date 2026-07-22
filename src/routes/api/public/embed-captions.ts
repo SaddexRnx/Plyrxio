@@ -30,7 +30,7 @@ type CaptionTrack = {
   kind?: string;
 };
 
-export const Route = createFileRoute("/api/embed-captions")({
+export const Route = createFileRoute("/api/public/embed-captions")({
   server: {
     handlers: {
       GET: async ({ request }) => {
