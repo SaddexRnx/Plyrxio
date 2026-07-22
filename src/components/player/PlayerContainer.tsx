@@ -43,6 +43,8 @@ import {
   findActiveCueIdx,
   parseSubtitleFile,
   parseYouTubeJson3,
+  analyzeCueTiming,
+  fixCueTiming,
 } from "@/lib/captions";
 import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
 import {
@@ -53,6 +55,7 @@ import {
   type EmbeddedTrack,
   type BitmapTrack,
 } from "@/lib/ffmpegExtract";
+import { loadPersistedEmbedCache, persistEmbedCacheEntry } from "@/lib/embedTrackCache";
 import {
   loadGlossary,
   saveGlossary,
