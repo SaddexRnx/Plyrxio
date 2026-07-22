@@ -228,10 +228,24 @@ export function PlayerContainer({
 
     let cancelled = false;
     let failed = false;
+    let userCancelled = false;
     let clearTimer: ReturnType<typeof setTimeout> | undefined;
     translationStatus.current[cacheKey] = "pending";
     setTranslatingLang(cacheKey);
     setTranslateProgress(2);
+    cancelTranslationRef.current = () => {
+      if (cancelled) return;
+      cancelled = true;
+      userCancelled = true;
+      delete translationStatus.current[cacheKey];
+      setAiTranslations((prev) => {
+        const next = { ...prev };
+        delete next[cacheKey];
+        return next;
+      });
+      setTranslatingLang(null);
+      setTranslateProgress(0);
+    };
 
     const lines = activeCues.map((c) => c.text);
     const CHUNK = 20;
@@ -301,6 +315,11 @@ export function PlayerContainer({
         toast.success(`Translated to ${label}`);
       })
       .finally(() => {
+        if (userCancelled) {
+          setTranslatingLang(null);
+          setTranslateProgress(0);
+          return;
+        }
         clearTimer = setTimeout(() => {
           setTranslatingLang(null);
           setTranslateProgress(0);
@@ -313,6 +332,7 @@ export function PlayerContainer({
         delete translationStatus.current[cacheKey];
       }
       if (clearTimer) clearTimeout(clearTimer);
+      if (cancelTranslationRef.current) cancelTranslationRef.current = null;
     };
   }, [
     subtitleStyle.secondaryLang,
@@ -320,6 +340,10 @@ export function PlayerContainer({
     activeCues,
     translateFn,
   ]);
+
+  const cancelTranslation = useCallback(() => {
+    cancelTranslationRef.current?.();
+  }, []);
 
   // -------- Auto-play tick for demo (no real src) --------
   useEffect(() => {
