@@ -9,29 +9,30 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as PlayerPreviewRouteImport } from './routes/player-preview'
-import { Route as AppRouteImport } from './routes/app'
+import { Route as EmbedRouteImport } from './routes/embed'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppIndexRouteImport } from './routes/app.index'
-import { Route as AppStudioRouteImport } from './routes/app.studio'
-import { Route as AppSettingsRouteImport } from './routes/app.settings'
-import { Route as AppLibraryRouteImport } from './routes/app.library'
-import { Route as AppKeysRouteImport } from './routes/app.keys'
-import { Route as AppIntegrationsRouteImport } from './routes/app.integrations'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as ApiPublicTranscribeRouteImport } from './routes/api/public/transcribe'
 import { Route as ApiPublicResolveMediaRouteImport } from './routes/api/public/resolve-media'
 import { Route as ApiPublicMediaProxyRouteImport } from './routes/api/public/media-proxy'
+import { Route as ApiPublicEmbedResolveRouteImport } from './routes/api/public/embed-resolve'
 import { Route as ApiPublicEmbedCaptionsRouteImport } from './routes/api/public/embed-captions'
 import { Route as ApiPublicCustomAiRouteImport } from './routes/api/public/custom-ai'
 
-const PlayerPreviewRoute = PlayerPreviewRouteImport.update({
-  id: '/player-preview',
-  path: '/player-preview',
+const EmbedRoute = EmbedRouteImport.update({
+  id: '/embed',
+  path: '/embed',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppRoute = AppRouteImport.update({
-  id: '/app',
-  path: '/app',
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -39,35 +40,10 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppStudioRoute = AppStudioRouteImport.update({
-  id: '/studio',
-  path: '/studio',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppLibraryRoute = AppLibraryRouteImport.update({
-  id: '/library',
-  path: '/library',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppKeysRoute = AppKeysRouteImport.update({
-  id: '/keys',
-  path: '/keys',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppIntegrationsRoute = AppIntegrationsRouteImport.update({
-  id: '/integrations',
-  path: '/integrations',
-  getParentRoute: () => AppRoute,
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiPublicTranscribeRoute = ApiPublicTranscribeRouteImport.update({
   id: '/api/public/transcribe',
@@ -84,6 +60,11 @@ const ApiPublicMediaProxyRoute = ApiPublicMediaProxyRouteImport.update({
   path: '/api/public/media-proxy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicEmbedResolveRoute = ApiPublicEmbedResolveRouteImport.update({
+  id: '/api/public/embed-resolve',
+  path: '/api/public/embed-resolve',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicEmbedCaptionsRoute = ApiPublicEmbedCaptionsRouteImport.update({
   id: '/api/public/embed-captions',
   path: '/api/public/embed-captions',
@@ -97,31 +78,24 @@ const ApiPublicCustomAiRoute = ApiPublicCustomAiRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/app': typeof AppRouteWithChildren
-  '/player-preview': typeof PlayerPreviewRoute
-  '/app/integrations': typeof AppIntegrationsRoute
-  '/app/keys': typeof AppKeysRoute
-  '/app/library': typeof AppLibraryRoute
-  '/app/settings': typeof AppSettingsRoute
-  '/app/studio': typeof AppStudioRoute
-  '/app/': typeof AppIndexRoute
+  '/auth': typeof AuthRoute
+  '/embed': typeof EmbedRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
+  '/api/public/embed-resolve': typeof ApiPublicEmbedResolveRoute
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/player-preview': typeof PlayerPreviewRoute
-  '/app/integrations': typeof AppIntegrationsRoute
-  '/app/keys': typeof AppKeysRoute
-  '/app/library': typeof AppLibraryRoute
-  '/app/settings': typeof AppSettingsRoute
-  '/app/studio': typeof AppStudioRoute
-  '/app': typeof AppIndexRoute
+  '/auth': typeof AuthRoute
+  '/embed': typeof EmbedRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
+  '/api/public/embed-resolve': typeof ApiPublicEmbedResolveRoute
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
@@ -129,16 +103,13 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/app': typeof AppRouteWithChildren
-  '/player-preview': typeof PlayerPreviewRoute
-  '/app/integrations': typeof AppIntegrationsRoute
-  '/app/keys': typeof AppKeysRoute
-  '/app/library': typeof AppLibraryRoute
-  '/app/settings': typeof AppSettingsRoute
-  '/app/studio': typeof AppStudioRoute
-  '/app/': typeof AppIndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/embed': typeof EmbedRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
+  '/api/public/embed-resolve': typeof ApiPublicEmbedResolveRoute
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
@@ -147,47 +118,37 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/app'
-    | '/player-preview'
-    | '/app/integrations'
-    | '/app/keys'
-    | '/app/library'
-    | '/app/settings'
-    | '/app/studio'
-    | '/app/'
+    | '/auth'
+    | '/embed'
+    | '/dashboard'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
+    | '/api/public/embed-resolve'
     | '/api/public/media-proxy'
     | '/api/public/resolve-media'
     | '/api/public/transcribe'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/player-preview'
-    | '/app/integrations'
-    | '/app/keys'
-    | '/app/library'
-    | '/app/settings'
-    | '/app/studio'
-    | '/app'
+    | '/auth'
+    | '/embed'
+    | '/dashboard'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
+    | '/api/public/embed-resolve'
     | '/api/public/media-proxy'
     | '/api/public/resolve-media'
     | '/api/public/transcribe'
   id:
     | '__root__'
     | '/'
-    | '/app'
-    | '/player-preview'
-    | '/app/integrations'
-    | '/app/keys'
-    | '/app/library'
-    | '/app/settings'
-    | '/app/studio'
-    | '/app/'
+    | '/_authenticated'
+    | '/auth'
+    | '/embed'
+    | '/_authenticated/dashboard'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
+    | '/api/public/embed-resolve'
     | '/api/public/media-proxy'
     | '/api/public/resolve-media'
     | '/api/public/transcribe'
@@ -195,10 +156,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AppRoute: typeof AppRouteWithChildren
-  PlayerPreviewRoute: typeof PlayerPreviewRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  EmbedRoute: typeof EmbedRoute
   ApiPublicCustomAiRoute: typeof ApiPublicCustomAiRoute
   ApiPublicEmbedCaptionsRoute: typeof ApiPublicEmbedCaptionsRoute
+  ApiPublicEmbedResolveRoute: typeof ApiPublicEmbedResolveRoute
   ApiPublicMediaProxyRoute: typeof ApiPublicMediaProxyRoute
   ApiPublicResolveMediaRoute: typeof ApiPublicResolveMediaRoute
   ApiPublicTranscribeRoute: typeof ApiPublicTranscribeRoute
@@ -206,18 +169,25 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/player-preview': {
-      id: '/player-preview'
-      path: '/player-preview'
-      fullPath: '/player-preview'
-      preLoaderRoute: typeof PlayerPreviewRouteImport
+    '/embed': {
+      id: '/embed'
+      path: '/embed'
+      fullPath: '/embed'
+      preLoaderRoute: typeof EmbedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app': {
-      id: '/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof AppRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -227,47 +197,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/': {
-      id: '/app/'
-      path: '/'
-      fullPath: '/app/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/studio': {
-      id: '/app/studio'
-      path: '/studio'
-      fullPath: '/app/studio'
-      preLoaderRoute: typeof AppStudioRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/settings': {
-      id: '/app/settings'
-      path: '/settings'
-      fullPath: '/app/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/library': {
-      id: '/app/library'
-      path: '/library'
-      fullPath: '/app/library'
-      preLoaderRoute: typeof AppLibraryRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/keys': {
-      id: '/app/keys'
-      path: '/keys'
-      fullPath: '/app/keys'
-      preLoaderRoute: typeof AppKeysRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/integrations': {
-      id: '/app/integrations'
-      path: '/integrations'
-      fullPath: '/app/integrations'
-      preLoaderRoute: typeof AppIntegrationsRouteImport
-      parentRoute: typeof AppRoute
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/transcribe': {
       id: '/api/public/transcribe'
@@ -290,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMediaProxyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/embed-resolve': {
+      id: '/api/public/embed-resolve'
+      path: '/api/public/embed-resolve'
+      fullPath: '/api/public/embed-resolve'
+      preLoaderRoute: typeof ApiPublicEmbedResolveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/embed-captions': {
       id: '/api/public/embed-captions'
       path: '/api/public/embed-captions'
@@ -307,32 +249,25 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AppRouteChildren {
-  AppIntegrationsRoute: typeof AppIntegrationsRoute
-  AppKeysRoute: typeof AppKeysRoute
-  AppLibraryRoute: typeof AppLibraryRoute
-  AppSettingsRoute: typeof AppSettingsRoute
-  AppStudioRoute: typeof AppStudioRoute
-  AppIndexRoute: typeof AppIndexRoute
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
 }
 
-const AppRouteChildren: AppRouteChildren = {
-  AppIntegrationsRoute: AppIntegrationsRoute,
-  AppKeysRoute: AppKeysRoute,
-  AppLibraryRoute: AppLibraryRoute,
-  AppSettingsRoute: AppSettingsRoute,
-  AppStudioRoute: AppStudioRoute,
-  AppIndexRoute: AppIndexRoute,
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
 }
 
-const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AppRoute: AppRouteWithChildren,
-  PlayerPreviewRoute: PlayerPreviewRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  EmbedRoute: EmbedRoute,
   ApiPublicCustomAiRoute: ApiPublicCustomAiRoute,
   ApiPublicEmbedCaptionsRoute: ApiPublicEmbedCaptionsRoute,
+  ApiPublicEmbedResolveRoute: ApiPublicEmbedResolveRoute,
   ApiPublicMediaProxyRoute: ApiPublicMediaProxyRoute,
   ApiPublicResolveMediaRoute: ApiPublicResolveMediaRoute,
   ApiPublicTranscribeRoute: ApiPublicTranscribeRoute,
