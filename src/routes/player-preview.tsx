@@ -54,7 +54,12 @@ function PlayerPreview() {
   const [media, setMedia] = useState<LocalMedia | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [resolvingUrl, setResolvingUrl] = useState(false);
+  const [aiDialogOpen, setAiDialogOpen] = useState(false);
+  const [customAiOn, setCustomAiOn] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Rotate demo per page load unless the caller pinned one via ?src=.
+  const demo = useMemo(() => pickRandomDemo(), []);
+  useEffect(() => { setCustomAiOn(isCustomAiActive()); }, [aiDialogOpen]);
 
   useEffect(() => {
     setMedia(getLocalMedia());
