@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Reveal } from "./motion-primitives";
 import { Check, Copy } from "lucide-react";
-import { pickRandomDemo } from "@/lib/demoVideos";
+import { DEFAULT_DEMO, pickRandomDemo } from "@/lib/demoVideos";
 
 function highlight(code: string) {
   const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -20,10 +20,15 @@ function highlight(code: string) {
 
 export function Developers() {
   const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+  const [defaultDemo, setDefaultDemo] = useState(DEFAULT_DEMO.url);
+  useEffect(() => {
+    setOrigin(window.location.origin);
+    const next = pickRandomDemo().url;
+    setDefaultDemo(next);
+    setVideoUrl(next);
+  }, []);
 
-  const defaultDemo = useMemo(() => pickRandomDemo().url, []);
-  const [videoUrl, setVideoUrl] = useState(defaultDemo);
+  const [videoUrl, setVideoUrl] = useState(DEFAULT_DEMO.url);
   const [copied, setCopied] = useState<string | null>(null);
 
   const embedSrc = useMemo(

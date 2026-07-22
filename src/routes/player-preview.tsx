@@ -6,7 +6,7 @@ import { PlayerContainer } from "@/components/player/PlayerContainer";
 import { Logo } from "@/components/landing/Logo";
 import { CustomAiDialog } from "@/components/player/CustomAiDialog";
 import { isCustomAiActive } from "@/lib/customAi";
-import { pickRandomDemo } from "@/lib/demoVideos";
+import { DEFAULT_DEMO, pickRandomDemo } from "@/lib/demoVideos";
 import {
   validateSubtitleStyleParams,
   type SubtitleStyleParams,
@@ -57,9 +57,13 @@ function PlayerPreview() {
   const [aiDialogOpen, setAiDialogOpen] = useState(false);
   const [customAiOn, setCustomAiOn] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  // Rotate demo per page load unless the caller pinned one via ?src=.
-  const demo = useMemo(() => pickRandomDemo(), []);
+  // Rotate demo after hydration unless the caller pinned one via ?src=.
+  const [demo, setDemo] = useState(DEFAULT_DEMO);
   useEffect(() => { setCustomAiOn(isCustomAiActive()); }, [aiDialogOpen]);
+
+  useEffect(() => {
+    if (!search.src) setDemo(pickRandomDemo());
+  }, [search.src]);
 
   useEffect(() => {
     setMedia(getLocalMedia());

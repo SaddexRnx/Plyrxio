@@ -31,6 +31,8 @@ export const DEMOS: DemoVideo[] = [
   },
 ];
 
+export const DEFAULT_DEMO: DemoVideo = DEMOS[0];
+
 export function pickRandomDemo(): DemoVideo {
   return DEMOS[Math.floor(Math.random() * DEMOS.length)];
 }
