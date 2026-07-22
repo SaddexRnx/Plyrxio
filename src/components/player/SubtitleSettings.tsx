@@ -57,7 +57,7 @@ export function SubtitleSettings({
         align="end"
         sideOffset={8}
         collisionPadding={12}
-        className="w-72 max-h-[min(70vh,32rem)] overflow-y-auto overscroll-contain border-white/10 bg-black/90 p-4 text-white backdrop-blur-xl"
+        className="z-[120] w-[min(18rem,calc(100vw-1.5rem))] max-h-[min(76svh,32rem)] overflow-y-auto overscroll-contain border-white/10 bg-black/90 p-4 text-white backdrop-blur-xl"
         onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
       >
