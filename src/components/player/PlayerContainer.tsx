@@ -20,11 +20,12 @@ const highlights: Highlight[] = [
   { pct: 92, label: "Analyst Q&A", time: "03:53" },
 ];
 
-const subtitleTrack: { at: number; en: string; es: string }[] = [
-  { at: 0, en: "Welcome to the Q3 investor update.", es: "Bienvenidos a la actualización del tercer trimestre." },
-  { at: 5, en: "Revenue grew 24% year over year.", es: "Los ingresos crecieron un 24% interanual." },
-  { at: 10, en: "Enterprise adoption exceeded our forecast.", es: "La adopción empresarial superó nuestro pronóstico." },
-  { at: 15, en: "We continue to invest in edge inference.", es: "Seguimos invirtiendo en inferencia en el borde." },
+type Translations = { en: string; es: string; fr: string; de: string; ja: string; ar: string; zh: string; pt: string };
+const subtitleTrack: ({ at: number } & Translations)[] = [
+  { at: 0, en: "Welcome to the Q3 investor update.", es: "Bienvenidos a la actualización del tercer trimestre.", fr: "Bienvenue à la mise à jour du T3.", de: "Willkommen zum Q3-Investoren-Update.", ja: "第3四半期の投資家アップデートへようこそ。", ar: "مرحبًا بكم في تحديث الربع الثالث للمستثمرين.", zh: "欢迎参加第三季度投资者更新会议。", pt: "Bem-vindos à atualização do 3º trimestre." },
+  { at: 5, en: "Revenue grew 24% year over year.", es: "Los ingresos crecieron un 24% interanual.", fr: "Les revenus ont augmenté de 24 % en glissement annuel.", de: "Der Umsatz stieg im Jahresvergleich um 24 %.", ja: "収益は前年比24%増加しました。", ar: "نمت الإيرادات بنسبة 24٪ على أساس سنوي.", zh: "收入同比增长24%。", pt: "A receita cresceu 24% em relação ao ano anterior." },
+  { at: 10, en: "Enterprise adoption exceeded our forecast.", es: "La adopción empresarial superó nuestro pronóstico.", fr: "L'adoption en entreprise a dépassé nos prévisions.", de: "Die Unternehmensakzeptanz übertraf unsere Prognose.", ja: "エンタープライズ導入は予測を上回りました。", ar: "تجاوز اعتماد المؤسسات توقعاتنا.", zh: "企业采用超出了我们的预期。", pt: "A adoção empresarial superou nossa previsão." },
+  { at: 15, en: "We continue to invest in edge inference.", es: "Seguimos invirtiendo en inferencia en el borde.", fr: "Nous continuons d'investir dans l'inférence en périphérie.", de: "Wir investieren weiter in Edge-Inferenz.", ja: "エッジ推論への投資を続けています。", ar: "نواصل الاستثمار في الاستدلال الطرفي.", zh: "我们继续投资边缘推理。", pt: "Continuamos investindo em inferência de borda." },
 ];
 
 const SHORTCUTS = [
