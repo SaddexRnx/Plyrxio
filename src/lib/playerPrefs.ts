@@ -1,15 +1,19 @@
-const KEY = "omniplayer:player-prefs:v1";
+import type { CueSource } from "./captions";
+
+const KEY = "omniplayer:player-prefs:v2";
 
 export type PlayerPrefs = {
   quality: string;
   subsOn: boolean;
   secondaryLang: string;
+  cueSource: CueSource;
 };
 
 export const DEFAULT_PLAYER_PREFS: PlayerPrefs = {
   quality: "Auto",
   subsOn: true,
   secondaryLang: "es",
+  cueSource: "builtin",
 };
 
 export function loadPlayerPrefs(): PlayerPrefs {

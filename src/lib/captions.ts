@@ -1,0 +1,143 @@
+// Unified cue model shared across builtin, extracted, and AI-generated tracks.
+
+export type Cue = { start: number; end: number; text: string };
+
+export type CueSource = "builtin" | "extracted" | "ai";
+
+export function findActiveCueIdx(cues: Cue[], time: number): number {
+  if (cues.length === 0) return -1;
+  // Prefer strict range hit, else last cue whose start <= time.
+  let hit = -1;
+  for (let i = 0; i < cues.length; i++) {
+    const c = cues[i];
+    if (time >= c.start && time < c.end) return i;
+    if (time >= c.start) hit = i;
+  }
+  return hit;
+}
+
+// Split a plain-text transcript into balanced subtitle-length chunks and
+// distribute them evenly across the media duration. Used when the STT model
+// returns text-only (no per-segment timestamps).
+export function distributeTextAsCues(text: string, duration: number): Cue[] {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean || !Number.isFinite(duration) || duration <= 0) return [];
+
+  const parts = clean.split(/(?<=[.!?…])\s+/g).filter(Boolean);
+  const chunks: string[] = [];
+  let buf = "";
+  const MAX = 90;
+  for (const p of parts) {
+    if (!buf) {
+      buf = p;
+    } else if ((buf + " " + p).length > MAX) {
+      chunks.push(buf);
+      buf = p;
+    } else {
+      buf = `${buf} ${p}`;
+    }
+    while (buf.length > MAX * 1.5) {
+      chunks.push(buf.slice(0, MAX));
+      buf = buf.slice(MAX).trimStart();
+    }
+  }
+  if (buf) chunks.push(buf);
+  if (chunks.length === 0) return [];
+
+  const per = duration / chunks.length;
+  return chunks.map((t, i) => ({
+    start: Math.max(0, i * per),
+    end: Math.min(duration, (i + 1) * per),
+    text: t.trim(),
+  }));
+}
+
+// Parses YouTube JSON3 timed-text payloads.
+type Json3Event = {
+  tStartMs?: number;
+  dDurationMs?: number;
+  segs?: { utf8?: string }[];
+};
+
+export function parseYouTubeJson3(text: string): Cue[] {
+  try {
+    const j = JSON.parse(text) as { events?: Json3Event[] };
+    const cues: Cue[] = [];
+    for (const e of j.events ?? []) {
+      if (!e.segs) continue;
+      const t = e.segs
+        .map((s) => s.utf8 ?? "")
+        .join("")
+        .replace(/\n/g, " ")
+        .trim();
+      if (!t) continue;
+      const start = (e.tStartMs ?? 0) / 1000;
+      const end = start + (e.dDurationMs ?? 2000) / 1000;
+      cues.push({ start, end, text: t });
+    }
+    return cues;
+  } catch {
+    return [];
+  }
+}
+
+const TIMESTAMP_RE =
+  /(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})\s+-->\s+(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/;
+
+export function parseWebVtt(text: string): Cue[] {
+  const lines = text.split(/\r?\n/);
+  const cues: Cue[] = [];
+  const toSec = (h?: string, m?: string, s?: string, ms?: string) => {
+    return (
+      (Number(h ?? 0) || 0) * 3600 +
+      (Number(m ?? 0) || 0) * 60 +
+      (Number(s ?? 0) || 0) +
+      (Number(ms ?? 0) || 0) / 1000
+    );
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(TIMESTAMP_RE);
+    if (!m) continue;
+    const start = toSec(m[1], m[2], m[3], m[4]);
+    const end = toSec(m[5], m[6], m[7], m[8]);
+    const buf: string[] = [];
+    i++;
+    while (i < lines.length && lines[i].trim() !== "") {
+      buf.push(lines[i]);
+      i++;
+    }
+    const text = buf.join(" ").replace(/<[^>]+>/g, "").trim();
+    if (text) cues.push({ start, end, text });
+  }
+  return cues;
+}
+
+export function detectYouTubeId(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes("youtu.be")) {
+      return u.pathname.slice(1).split("/")[0] || null;
+    }
+    if (u.hostname.includes("youtube.com")) {
+      const v = u.searchParams.get("v");
+      if (v) return v;
+      const parts = u.pathname.split("/").filter(Boolean);
+      const idx = parts.findIndex((p) => p === "embed" || p === "shorts");
+      if (idx >= 0 && parts[idx + 1]) return parts[idx + 1];
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+export function detectVimeoId(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (!u.hostname.includes("vimeo.com")) return null;
+    const id = u.pathname.split("/").filter(Boolean).pop();
+    return id && /^\d+$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}

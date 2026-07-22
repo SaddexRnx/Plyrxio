@@ -1,0 +1,72 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+// Speech-to-text proxy. Accepts multipart/form-data with a `file` field
+// (audio or short video) and streams the Lovable AI Gateway SSE response
+// straight to the client so subtitles can appear progressively.
+
+const MAX_BYTES = 20 * 1024 * 1024; // 20 MiB — matches gateway limit safely.
+
+export const Route = createFileRoute("/api/public/transcribe")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const key = process.env.LOVABLE_API_KEY;
+        if (!key) {
+          return new Response("Missing LOVABLE_API_KEY", { status: 500 });
+        }
+
+        let form: FormData;
+        try {
+          form = await request.formData();
+        } catch {
+          return Response.json(
+            { error: "Send multipart/form-data with a 'file' field." },
+            { status: 400 },
+          );
+        }
+
+        const file = form.get("file");
+        if (!(file instanceof File)) {
+          return Response.json({ error: "Missing 'file' upload." }, { status: 400 });
+        }
+        if (file.size === 0) {
+          return Response.json({ error: "Empty audio file." }, { status: 400 });
+        }
+        if (file.size > MAX_BYTES) {
+          return Response.json(
+            { error: `Audio must be ≤ ${Math.round(MAX_BYTES / 1024 / 1024)} MB.` },
+            { status: 413 },
+          );
+        }
+
+        const upstream = new FormData();
+        upstream.append("model", "openai/gpt-4o-mini-transcribe");
+        upstream.append("file", file, file.name || "audio.wav");
+        upstream.append("stream", "true");
+
+        const res = await fetch(
+          "https://ai.gateway.lovable.dev/v1/audio/transcriptions",
+          {
+            method: "POST",
+            headers: { "Lovable-API-Key": key },
+            body: upstream,
+          },
+        );
+        if (!res.ok || !res.body) {
+          const text = await res.text().catch(() => "");
+          return new Response(text || `Transcription failed (${res.status})`, {
+            status: res.status,
+          });
+        }
+        return new Response(res.body, {
+          status: 200,
+          headers: {
+            "content-type": "text/event-stream",
+            "cache-control": "no-cache, no-transform",
+            "x-accel-buffering": "no",
+          },
+        });
+      },
+    },
+  },
+});
