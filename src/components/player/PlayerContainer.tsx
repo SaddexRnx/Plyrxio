@@ -144,6 +144,7 @@ export function PlayerContainer({
 } = {}) {
   const prefs = useMemo(() => loadPlayerPrefs(), []);
   const [playing, setPlaying] = useState(!src);
+  const [hasStarted, setHasStarted] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(src ? 0 : DURATION);
   const [volume, setVolume] = useState(75);
