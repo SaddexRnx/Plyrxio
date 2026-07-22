@@ -51,6 +51,19 @@ import {
 const DEMO_VIDEO_ID = "vid_q3_earnings";
 const DURATION = 254;
 
+// Human-friendly ETA readout for a progress bar. `startedAt` is ms epoch.
+function fmtEta(startedAt: number, progress: number) {
+  if (!startedAt || progress <= 0) return "estimating…";
+  const elapsedMs = Date.now() - startedAt;
+  const totalMs = elapsedMs / Math.max(progress, 1) * 100;
+  const remainingMs = Math.max(0, totalMs - elapsedMs);
+  const s = Math.round(remainingMs / 1000);
+  if (s < 60) return `${s}s remaining`;
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}m ${String(r).padStart(2, "0")}s remaining`;
+}
+
 const DEMO_HIGHLIGHTS: Highlight[] = [
   { pct: 9, label: "Introduction & agenda", time: "00:24" },
   { pct: 28, label: "Q3 revenue breakdown", time: "01:11" },
