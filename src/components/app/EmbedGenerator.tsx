@@ -166,8 +166,8 @@ export function EmbedGenerator() {
             }}
           >
             <SubtitleOverlay
-              en="Revenue grew 24% year over year."
-              es="Los ingresos crecieron un 24% interanual."
+              primary="Revenue grew 24% year over year."
+              secondary={style.secondaryLang === "off" ? undefined : "Los ingresos crecieron un 24% interanual."}
               visible={showSubs}
               style={style}
             />
