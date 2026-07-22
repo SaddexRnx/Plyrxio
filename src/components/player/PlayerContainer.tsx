@@ -1495,6 +1495,12 @@ export function PlayerContainer({
                     className="h-full rounded-full bg-white shadow-[0_0_16px_rgba(255,255,255,0.6)]"
                   />
                 </div>
+                <div className="mt-1 flex justify-between text-[10px] font-medium tabular-nums text-white/50">
+                  <span>{translateProgress}%</span>
+                  <span>
+                    {activeCues.length} lines · {isCustomAiActive() ? "using your AI key" : "built-in AI credits"}
+                  </span>
+                </div>
               </>
             )}
           </motion.div>
