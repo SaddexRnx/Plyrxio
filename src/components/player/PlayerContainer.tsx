@@ -1020,6 +1020,7 @@ export function PlayerContainer({
                   >
                     Cancel
                   </button>
+                </div>
                 <div className="mb-2 h-1 overflow-hidden rounded-full bg-white/10">
                   <motion.div
                     animate={{ width: `${stt.progress}%` }}
