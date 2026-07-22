@@ -1,15 +1,32 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { MessageSquare, X, Send, Mic } from "lucide-react";
-import { useState } from "react";
+import { MessageSquare, X, Send, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { chatWithVideo } from "@/lib/videoAi.functions";
+import type { Cue } from "@/lib/captions";
+
+type Msg = { role: "user" | "assistant"; text: string; seekSeconds?: number | null };
+
+function fmtSec(sec: number) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
 
 export function ChatOverlay({
-  onSeek,
+  onSeekSeconds,
   open,
   onOpenChange,
+  transcript,
+  title,
 }: {
-  onSeek: (t: string) => void;
+  onSeekSeconds: (s: number) => void;
   open?: boolean;
   onOpenChange?: (v: boolean) => void;
+  transcript: Cue[];
+  title?: string;
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = open !== undefined;
@@ -18,32 +35,56 @@ export function ChatOverlay({
     if (!isControlled) setInternalOpen(v);
     onOpenChange?.(v);
   };
-  const [listening, setListening] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [messages, setMessages] = useState<
-    { role: "user" | "ai"; text: string; seek?: string }[]
-  >([
-    {
-      role: "ai",
-      text: "The speaker discusses the Q3 budget at 14:22. Jump to timestamp?",
-      seek: "14:22",
-    },
-  ]);
 
-  const send = () => {
-    if (!msg.trim()) return;
-    setMessages((m) => [...m, { role: "user", text: msg }]);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const chatFn = useServerFn(chatWithVideo);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, busy]);
+
+  const hasTranscript = transcript.length > 0;
+
+  const send = async () => {
+    const text = msg.trim();
+    if (!text || busy) return;
+    if (!hasTranscript) {
+      toast.error("No transcript loaded", {
+        description: "Generate or extract captions first — the chat needs a transcript for context.",
+      });
+      return;
+    }
     setMsg("");
-    setTimeout(() => {
+    const history = messages.map((m) => ({ role: m.role, text: m.text }));
+    const nextMessages: Msg[] = [...messages, { role: "user", text }];
+    setMessages(nextMessages);
+    setBusy(true);
+    try {
+      const res = await chatFn({
+        data: {
+          title,
+          cues: transcript.map((c) => ({ start: c.start, end: c.end, text: c.text })),
+          history,
+          question: text,
+        },
+      });
       setMessages((m) => [
         ...m,
-        {
-          role: "ai",
-          text: "I found a matching moment at 27:04 — the roadmap section covers that.",
-          seek: "27:04",
-        },
+        { role: "assistant", text: res.reply || "(no response)", seekSeconds: res.seekSeconds },
       ]);
-    }, 700);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes("429")) toast.error("Rate limited", { description: "Please retry in a moment." });
+      else if (msg.includes("402"))
+        toast.error("AI credits exhausted", { description: "Add credits in workspace billing." });
+      else toast.error("AI chat failed", { description: msg });
+      setMessages((m) => [...m, { role: "assistant", text: `Sorry — ${msg}` }]);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -56,7 +97,10 @@ export function ChatOverlay({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.6 }}
             whileHover={{ scale: 1.06 }}
-            onClick={(e) => { e.stopPropagation(); setOpen(true); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen(true);
+            }}
             data-player-overlay
             className="absolute bottom-24 right-4 z-30 grid h-12 w-12 place-items-center rounded-full bg-white text-black shadow-[0_10px_40px_rgba(255,255,255,0.25)] md:bottom-28 md:right-6"
             aria-label="Talk to video"
@@ -76,12 +120,17 @@ export function ChatOverlay({
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             data-player-overlay
-            className="absolute bottom-24 right-4 z-30 flex h-[400px] w-[340px] max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-black/80 backdrop-blur-2xl md:bottom-28 md:right-6"
+            className="absolute bottom-24 right-4 z-30 flex h-[440px] w-[360px] max-w-[calc(100%-2rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-black/80 backdrop-blur-2xl md:bottom-28 md:right-6"
           >
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-white shadow-[0_0_8px_white]" />
                 <span className="text-sm font-semibold text-white">Talk to Video</span>
+                {!hasTranscript && (
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-white/60">
+                    no transcript
+                  </span>
+                )}
               </div>
               <button
                 onClick={() => setOpen(false)}
@@ -91,64 +140,75 @@ export function ChatOverlay({
               </button>
             </div>
 
-            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+            <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4">
+              {messages.length === 0 && (
+                <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs text-white/60">
+                  {hasTranscript ? (
+                    <>
+                      Ask anything about this video — it uses the loaded transcript ({transcript.length} lines) as
+                      context. Try: <em>"What are the key takeaways?"</em>
+                    </>
+                  ) : (
+                    <>Load captions first (auto-generate, extract, or built-in) to enable AI chat.</>
+                  )}
+                </div>
+              )}
               {messages.map((m, i) => (
                 <div
                   key={i}
                   className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
+                    className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
                       m.role === "user"
                         ? "bg-white text-black"
                         : "border border-white/10 bg-white/5 text-white/90"
                     }`}
                   >
-                    <p>{m.text}</p>
-                    {m.seek && (
+                    <div className="prose prose-invert prose-sm max-w-none prose-p:my-1 prose-p:leading-snug">
+                      <ReactMarkdown>{m.text}</ReactMarkdown>
+                    </div>
+                    {m.seekSeconds != null && (
                       <button
-                        onClick={() => onSeek(m.seek!)}
+                        onClick={() => onSeekSeconds(m.seekSeconds!)}
                         className="mt-2 inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 text-xs font-semibold text-white transition hover:bg-white/20"
                       >
-                        Jump to {m.seek} →
+                        Jump to {fmtSec(m.seekSeconds)} →
                       </button>
                     )}
                   </div>
                 </div>
               ))}
+              {busy && (
+                <div className="flex justify-start">
+                  <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/70">
+                    <Loader2 className="h-3 w-3 animate-spin" /> Thinking…
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="border-t border-white/10 p-3">
               <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2">
-                <button
-                  onMouseDown={() => setListening(true)}
-                  onMouseUp={() => setListening(false)}
-                  onMouseLeave={() => setListening(false)}
-                  className={`relative grid h-8 w-8 place-items-center rounded-full transition ${
-                    listening ? "bg-white text-black" : "bg-white/10 text-white/80"
-                  }`}
-                  aria-label="Hold to speak"
-                >
-                  {listening && (
-                    <>
-                      <span className="absolute inset-0 animate-ping rounded-full bg-white/40" />
-                      <span className="absolute -inset-2 animate-pulse rounded-full bg-white/10 blur-md" />
-                    </>
-                  )}
-                  <Mic className="relative h-4 w-4" />
-                </button>
                 <input
                   value={msg}
                   onChange={(e) => setMsg(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && send()}
-                  placeholder="Ask this video anything…"
-                  className="flex-1 bg-transparent text-sm text-white placeholder:text-white/40 outline-none"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void send();
+                    }
+                  }}
+                  placeholder={hasTranscript ? "Ask this video anything…" : "Load captions to enable chat"}
+                  disabled={!hasTranscript || busy}
+                  className="flex-1 bg-transparent text-sm text-white placeholder:text-white/40 outline-none disabled:opacity-60"
                 />
                 <button
-                  onClick={send}
-                  className="grid h-8 w-8 place-items-center rounded-full bg-white text-black transition hover:bg-white/90"
+                  onClick={() => void send()}
+                  disabled={!hasTranscript || busy || !msg.trim()}
+                  className="grid h-8 w-8 place-items-center rounded-full bg-white text-black transition hover:bg-white/90 disabled:opacity-40"
                 >
-                  <Send className="h-3.5 w-3.5" />
+                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                 </button>
               </div>
             </div>
