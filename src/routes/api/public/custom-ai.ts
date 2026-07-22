@@ -38,35 +38,59 @@ function completionUrl(baseUrl: string) {
 }
 
 async function callProvider(input: z.infer<typeof InputSchema>, includeJsonMode: boolean) {
-  return fetch(completionUrl(input.baseUrl), {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${input.apiKey}`,
-      "HTTP-Referer": "https://play-fluent-ai.lovable.app",
-      "X-Title": "Plyrxio",
-    },
-    body: JSON.stringify({
-      model: input.model,
-      messages: input.messages,
-      temperature: 0.35,
-      ...(includeJsonMode ? { response_format: { type: "json_object" } } : {}),
-    }),
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60_000);
+  try {
+    return await fetch(completionUrl(input.baseUrl), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${input.apiKey}`,
+        "HTTP-Referer": "https://play-fluent-ai.lovable.app",
+        "X-Title": "Plyrxio",
+      },
+      body: JSON.stringify({
+        model: input.model,
+        messages: input.messages,
+        temperature: 0.35,
+        ...(includeJsonMode ? { response_format: { type: "json_object" } } : {}),
+      }),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export const Route = createFileRoute("/api/public/custom-ai")({
   server: {
     handlers: {
+      OPTIONS: async () =>
+        new Response(null, {
+          status: 204,
+          headers: {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          },
+        }),
       POST: async ({ request }) => {
+        const cors = {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        };
+        const json = (body: unknown, status = 200) =>
+          Response.json(body, { status, headers: cors });
+
         let input: z.infer<typeof InputSchema>;
         try {
           input = InputSchema.parse(await request.json());
           completionUrl(input.baseUrl);
         } catch (error) {
-          return Response.json(
+          return json(
             { error: error instanceof Error ? error.message : "Invalid Custom AI request." },
-            { status: 400 },
+            400,
           );
         }
 
@@ -74,31 +98,48 @@ export const Route = createFileRoute("/api/public/custom-ai")({
           let res = await callProvider(input, input.json !== false);
           let text = await res.text().catch(() => "");
 
-          if (!res.ok && input.json !== false && /response_format|json_object/i.test(text)) {
+          const jsonModeUnsupported =
+            !res.ok &&
+            input.json !== false &&
+            (res.status === 400 ||
+              res.status === 404 ||
+              res.status === 422 ||
+              /response_format|json_object|json.?mode|not.?support/i.test(text));
+
+          if (jsonModeUnsupported) {
             res = await callProvider(input, false);
             text = await res.text().catch(() => "");
           }
 
           if (!res.ok) {
-            return Response.json(
+            const status = res.status >= 400 && res.status < 600 ? res.status : 502;
+            return json(
               { error: `Custom AI ${res.status}: ${text.slice(0, 500) || res.statusText}` },
-              { status: res.status },
+              status,
             );
           }
 
-          const json = JSON.parse(text) as { choices?: Array<{ message?: { content?: string } }> };
-          const content = json.choices?.[0]?.message?.content ?? "";
-          if (!content) {
-            return Response.json({ error: "Custom AI returned an empty response." }, { status: 502 });
+          let parsed: { choices?: Array<{ message?: { content?: string } }> };
+          try {
+            parsed = JSON.parse(text);
+          } catch {
+            return json(
+              { error: `Custom AI returned non-JSON response: ${text.slice(0, 300)}` },
+              502,
+            );
           }
-          return Response.json({ content });
+          const content = parsed.choices?.[0]?.message?.content ?? "";
+          if (!content) {
+            return json({ error: "Custom AI returned an empty response." }, 502);
+          }
+          return json({ content });
         } catch (error) {
-          return Response.json(
-            { error: error instanceof Error ? error.message : "Custom AI request failed." },
-            { status: 502 },
-          );
+          console.error("custom-ai fetch failed", error);
+          const msg = error instanceof Error ? `${error.name}: ${error.message}` : "Custom AI request failed.";
+          return json({ error: msg }, 502);
         }
       },
+
     },
   },
 });
