@@ -109,6 +109,18 @@ export function parseWebVtt(text: string): Cue[] {
   return cues;
 }
 
+// Parse SRT or WebVTT (parseWebVtt handles both because the timestamp regex
+// accepts either "." or "," fractional separators). Exposed with a friendly
+// name for the subtitle-file upload path.
+export function parseSubtitleFile(text: string, filename?: string): Cue[] {
+  const cues = parseWebVtt(text);
+  if (cues.length > 0) return cues;
+  // Fallback: unknown format — return nothing so the UI can show an error.
+  void filename;
+  return [];
+}
+
+
 export function detectYouTubeId(url: string): string | null {
   try {
     const u = new URL(url);

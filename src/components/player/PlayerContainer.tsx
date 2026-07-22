@@ -41,6 +41,7 @@ import {
   detectYouTubeId,
   distributeTextAsCues,
   findActiveCueIdx,
+  parseSubtitleFile,
   parseYouTubeJson3,
 } from "@/lib/captions";
 import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
@@ -841,6 +842,32 @@ export function PlayerContainer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [extractUrl, src]);
 
+  // -------- Upload .srt / .vtt subtitles (skip STT, translate straight away) --------
+  const subFileRef = useRef<HTMLInputElement | null>(null);
+  const onUploadSubs = useCallback(async (file: File | undefined) => {
+    if (!file) return;
+    const name = file.name || "subtitles";
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Subtitle file too large", { description: "Max 2 MB." });
+      return;
+    }
+    try {
+      const text = await file.text();
+      const cues = parseSubtitleFile(text, name);
+      if (cues.length === 0) throw new Error("Couldn't parse cues — must be a valid .srt or .vtt file.");
+      setExtractedCues(cues);
+      setExtractLang("uploaded");
+      setExtractName(name);
+      setCueSource("extracted");
+      toast.success(`Loaded ${cues.length} cues from ${name}`, {
+        description: "Pick a Secondary language to translate — no STT needed.",
+      });
+    } catch (err) {
+      toast.error("Upload failed", { description: err instanceof Error ? err.message : String(err) });
+    }
+  }, []);
+
+
   // -------- Generate AI captions from current media (STT) --------
   const runTranscribe = useCallback(async () => {
     if (!src) {
@@ -918,7 +945,7 @@ export function PlayerContainer({
       toast.success(`Generated ${completeCues.length} AI captions`);
       setTimeout(() => setStt((s) => ({ ...s, progress: 0 })), 800);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = friendlyAiMessage(err);
       setStt((s) => ({
         ...s,
         active: false,
@@ -1214,11 +1241,11 @@ export function PlayerContainer({
                 onClick={() => selectCueSource("builtin")}
               />
               <SourceRow
-                label="Extracted (embed CC)"
+                label="Uploaded / Extracted"
                 sub={
                   extractedCues.length > 0
                     ? `${extractedCues.length} cues · ${extractLang || "und"}${extractName ? ` · ${extractName}` : ""}`
-                    : "Load from a YouTube URL below"
+                    : "Upload .srt / .vtt or load from YouTube below"
                 }
                 selected={cueSource === "extracted"}
                 disabled={extractedCues.length === 0}
@@ -1255,8 +1282,37 @@ export function PlayerContainer({
               </button>
             </div>
 
-            {/* Extract action */}
+            {/* Upload subtitle file — skips STT entirely */}
             <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-white/90">
+                <Download className="h-3.5 w-3.5 rotate-180" />
+                Upload subtitles (.srt / .vtt)
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[11px] text-white/50">
+                  Skip transcription — translate an existing file straight into your target language.
+                </div>
+                <input
+                  ref={subFileRef}
+                  type="file"
+                  accept=".srt,.vtt,text/vtt,application/x-subrip,text/plain"
+                  className="hidden"
+                  onChange={(e) => {
+                    void onUploadSubs(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  onClick={() => subFileRef.current?.click()}
+                  className="rounded-md bg-white px-3 py-1.5 text-xs font-medium text-black transition hover:bg-white/90"
+                >
+                  Choose file
+                </button>
+              </div>
+            </div>
+
+            {/* Extract action */}
+            <div className="mt-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
               <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-white/90">
                 <Youtube className="h-3.5 w-3.5" />
                 Extract from YouTube
@@ -1293,6 +1349,11 @@ export function PlayerContainer({
               <div className="flex items-center justify-between gap-2">
                 <div className="text-[11px] text-white/50">
                   Runs on the current audio. Best on local files (≤ 20 MB).
+                  {duration > 0 && (
+                    <div className="mt-0.5 text-white/40">
+                      ≈ {Math.max(1, Math.ceil(duration / 60))} min of audio · uses built-in AI credits.
+                    </div>
+                  )}
                 </div>
                 {stt.active ? (
                   <button
@@ -1312,7 +1373,9 @@ export function PlayerContainer({
                 )}
               </div>
               {stt.phase === "error" && stt.error && (
-                <div className="mt-2 text-[11px] text-red-300/90">{stt.error}</div>
+                <div className="mt-2 rounded-md border border-red-400/30 bg-red-400/10 px-2 py-1.5 text-[11px] leading-snug text-red-200/90">
+                  {stt.error}
+                </div>
               )}
             </div>
           </motion.div>
@@ -1390,6 +1453,11 @@ export function PlayerContainer({
                   <span>{stt.progress}%</span>
                   <span>{fmtEta(stt.startedAt, stt.progress, duration)}</span>
                 </div>
+                {duration > 0 && (
+                  <div className="mb-1 text-[10px] text-white/40">
+                    ≈ {Math.max(1, Math.ceil(duration / 60))} min of audio · built-in AI credits
+                  </div>
+                )}
                 {stt.partial && (
                   <div className="line-clamp-2 text-[11px] italic text-white/60">
                     …{stt.partial}
@@ -1426,6 +1494,12 @@ export function PlayerContainer({
                     transition={{ duration: 0.25 }}
                     className="h-full rounded-full bg-white shadow-[0_0_16px_rgba(255,255,255,0.6)]"
                   />
+                </div>
+                <div className="mt-1 flex justify-between text-[10px] font-medium tabular-nums text-white/50">
+                  <span>{translateProgress}%</span>
+                  <span>
+                    {activeCues.length} lines · {isCustomAiActive() ? "using your AI key" : "built-in AI credits"}
+                  </span>
                 </div>
               </>
             )}
