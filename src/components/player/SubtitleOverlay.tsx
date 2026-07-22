@@ -23,6 +23,7 @@ export function SubtitleOverlay({
   const bg = `rgba(0,0,0,${style.bgOpacity / 100})`;
   const pad =
     style.fontSize >= 22 ? "px-4 py-2" : style.fontSize >= 18 ? "px-3.5 py-1.5" : "px-3 py-1.5";
+  const blurClass = style.bgBlur ? "backdrop-blur-md" : "";
 
   return (
     <AnimatePresence mode="wait">
@@ -36,7 +37,7 @@ export function SubtitleOverlay({
           className={`pointer-events-none absolute inset-x-0 z-10 flex flex-col items-center gap-1.5 px-6 text-center ${POSITION_CLASSES[style.position]}`}
         >
           <span
-            className={`rounded-lg font-medium shadow-[0_4px_20px_rgba(0,0,0,0.6)] backdrop-blur-md ${pad}`}
+            className={`rounded-lg font-medium shadow-[0_4px_20px_rgba(0,0,0,0.6)] ${blurClass} ${pad}`}
             style={{
               background: bg,
               color: theme.primary,
@@ -49,7 +50,7 @@ export function SubtitleOverlay({
           </span>
           {secondary && (
             <span
-              className={`rounded-lg font-medium shadow-[0_4px_20px_rgba(0,0,0,0.6)] backdrop-blur-md ${pad}`}
+              className={`rounded-lg font-medium shadow-[0_4px_20px_rgba(0,0,0,0.6)] ${blurClass} ${pad}`}
               style={{
                 background: bg,
                 color: theme.secondary,
