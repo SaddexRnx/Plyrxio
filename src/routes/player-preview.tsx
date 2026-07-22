@@ -133,7 +133,8 @@ function PlayerPreview() {
 
 
   return (
-    <div className="min-h-screen bg-[oklch(0.12_0_0)] px-4 py-6 md:px-8 md:py-10">
+    <div className={isEmbed ? "min-h-screen bg-black" : "min-h-screen bg-[oklch(0.12_0_0)] px-4 py-6 md:px-8 md:py-10"}>
+      {!isEmbed && (
       <header className="mx-auto flex max-w-6xl items-center justify-between">
         <Logo />
         <Link
@@ -143,9 +144,10 @@ function PlayerPreview() {
           <ArrowLeft className="h-4 w-4" /> Back to dashboard
         </Link>
       </header>
+      )}
 
-      <main className="mx-auto mt-8 max-w-6xl">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <main className={isEmbed ? "" : "mx-auto mt-8 max-w-6xl"}>
+        {!isEmbed && (
           <div>
             <h1 className="text-3xl font-semibold tracking-tight text-white md:text-4xl">
               Player Preview
