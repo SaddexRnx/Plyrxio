@@ -172,3 +172,8 @@ a[href*="lovable.dev"][target="_blank"],
   width: 100% !important;
   height: 100% !important;
 }
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
