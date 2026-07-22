@@ -224,7 +224,6 @@ export function PlayerContainer({
                 "The URL may be blocked by CORS or the format isn't supported by your browser.",
             });
           }}
-          crossOrigin="anonymous"
           className="absolute inset-0 h-full w-full bg-black object-contain"
         />
       ) : (
