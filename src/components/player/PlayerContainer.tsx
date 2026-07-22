@@ -46,6 +46,14 @@ import {
 } from "@/lib/captions";
 import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
 import {
+  loadGlossary,
+  saveGlossary,
+  getEntries,
+  setEntries,
+  type GlossaryEntry,
+  type Glossary,
+} from "@/lib/glossary";
+import {
   loadSummary,
   makeVideoKey,
   saveSummary,
@@ -242,10 +250,18 @@ export function PlayerContainer({
   const [aiTranslations, setAiTranslations] = useState<Record<string, string[]>>({});
   const [translatingLang, setTranslatingLang] = useState<string | null>(null);
   const [translateProgress, setTranslateProgress] = useState(0);
+  const [translateRetryAfter, setTranslateRetryAfter] = useState(0); // seconds
+  const [translateRetryTick, setTranslateRetryTick] = useState(0);
   const translationStatus = useRef<Record<string, "pending" | "done">>({});
   const translateFn = useServerFn(translateLines);
   const summarizeFn = useServerFn(summarizeVideo);
   const inferSpeakersFn = useServerFn(inferSpeakers);
+
+  // Glossary: pinned translations per target language, injected into the prompt.
+  const [glossary, setGlossary] = useState<Glossary>(() => loadGlossary());
+  const [glossaryDraft, setGlossaryDraft] = useState<{ source: string; target: string }>({ source: "", target: "" });
+  const [previewOpen, setPreviewOpen] = useState(false);
+  useEffect(() => { saveGlossary(glossary); }, [glossary]);
 
   // AI summary state (TL;DR + chapters + action items) derived from the transcript.
   const [summary, setSummary] = useState<SummaryData | null>(null);
@@ -345,9 +361,22 @@ export function PlayerContainer({
           targetLang: lang,
           targetLabel: label,
           sourceLang: "en",
+          glossary: getEntries(glossary, lang),
         });
         if (cancelled) return;
         if ("error" in r && r.error) {
+          const rateLimited = /429|rate.?limit|too many/i.test(r.error);
+          if (rateLimited) {
+            // Extract "Retry in Xs" hint if present, else default to 20s.
+            const m = r.error.match(/(\d{1,3})\s*(?:s|sec|seconds?)/i);
+            const wait = Math.min(120, Math.max(5, m ? Number(m[1]) : 20));
+            failed = true;
+            cancelled = true;
+            delete translationStatus.current[cacheKey];
+            setTranslateRetryAfter(wait);
+            toast.warning("Rate limited — will auto-retry", { description: `Retrying in ${wait}s` });
+            return;
+          }
           toast.error("AI translation paused", { description: r.error });
           failed = true;
           cancelled = true;
@@ -366,7 +395,19 @@ export function PlayerContainer({
         });
       } catch (err) {
         if (cancelled) return;
-        toast.error("AI translation failed", { description: friendlyAiMessage(err) });
+        const msg = friendlyAiMessage(err);
+        const status = (err as { status?: number }).status;
+        if (status === 429 || /429|rate.?limit|too many/i.test(msg)) {
+          const m = msg.match(/(\d{1,3})\s*(?:s|sec|seconds?)/i);
+          const wait = Math.min(120, Math.max(5, m ? Number(m[1]) : 20));
+          failed = true;
+          cancelled = true;
+          delete translationStatus.current[cacheKey];
+          setTranslateRetryAfter(wait);
+          toast.warning("Rate limited — will auto-retry", { description: `Retrying in ${wait}s` });
+          return;
+        }
+        toast.error("AI translation failed", { description: msg });
         failed = true;
         cancelled = true;
         delete translationStatus.current[cacheKey];
@@ -414,9 +455,28 @@ export function PlayerContainer({
     effectiveSource,
     activeCues,
     translateFn,
+    glossary,
+    translateRetryTick,
   ]);
 
+  // Retry-After countdown: ticks the visible timer and re-triggers translation.
+  useEffect(() => {
+    if (translateRetryAfter <= 0) return;
+    const id = setInterval(() => {
+      setTranslateRetryAfter((s) => {
+        if (s <= 1) {
+          clearInterval(id);
+          setTranslateRetryTick((t) => t + 1); // re-fire translation effect
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [translateRetryAfter]);
+
   const cancelTranslation = useCallback(() => {
+    setTranslateRetryAfter(0);
     cancelTranslationRef.current?.();
   }, []);
 
@@ -1004,6 +1064,79 @@ export function PlayerContainer({
     [activeCues, effectiveSource, subtitleStyle.secondaryLang, aiTranslations, title],
   );
 
+  // Current translated cues (target language only, no source track).
+  const translatedCues: Cue[] | null = useMemo(() => {
+    const lang = subtitleStyle.secondaryLang;
+    if (!lang || lang === "off" || lang === "en") return null;
+    let lines: string[] | undefined;
+    if (effectiveSource === "builtin" && (BUILTIN_LANGS as string[]).includes(lang)) {
+      lines = demoTrack.map((d) => d[lang as BuiltInLang]);
+    } else {
+      lines = aiTranslations[`${effectiveSource}:${lang}`];
+    }
+    if (!lines || lines.length === 0) return null;
+    return activeCues.map((c, i) => ({ start: c.start, end: c.end, text: lines?.[i] || c.text }));
+  }, [subtitleStyle.secondaryLang, effectiveSource, aiTranslations, activeCues]);
+
+  const downloadTranslated = useCallback(
+    (format: "vtt" | "srt") => {
+      if (!translatedCues || translatedCues.length === 0) {
+        toast.error("No translation ready yet");
+        return;
+      }
+      const lang = subtitleStyle.secondaryLang;
+      const base = `${(title || "subtitles").replace(/[^\w.-]+/g, "_").slice(0, 60)}.${lang}`;
+      if (format === "vtt") {
+        downloadTextFile(`${base}.vtt`, "text/vtt", cuesToVtt(translatedCues));
+      } else {
+        downloadTextFile(`${base}.srt`, "application/x-subrip", cuesToSrt(translatedCues));
+      }
+      toast.success(`Downloaded translated ${format.toUpperCase()}`);
+    },
+    [translatedCues, subtitleStyle.secondaryLang, title],
+  );
+
+  // Glossary helpers — bound to the currently-selected secondary language.
+  const glossaryLang = subtitleStyle.secondaryLang;
+  const currentGlossary = useMemo(
+    () => (glossaryLang ? getEntries(glossary, glossaryLang) : []),
+    [glossary, glossaryLang],
+  );
+  const addGlossaryEntry = useCallback(
+    (entry: GlossaryEntry) => {
+      if (!glossaryLang || !entry.source.trim() || !entry.target.trim()) return;
+      setGlossary((g) => setEntries(g, glossaryLang, [...getEntries(g, glossaryLang), entry]));
+      // Invalidate cached translation so it re-runs honoring the new pin.
+      const key = `${effectiveSource}:${glossaryLang}`;
+      delete translationStatus.current[key];
+      setAiTranslations((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      setTranslateRetryTick((t) => t + 1);
+    },
+    [glossaryLang, effectiveSource],
+  );
+  const removeGlossaryEntry = useCallback(
+    (idx: number) => {
+      if (!glossaryLang) return;
+      setGlossary((g) => {
+        const cur = getEntries(g, glossaryLang);
+        return setEntries(g, glossaryLang, cur.filter((_, i) => i !== idx));
+      });
+      const key = `${effectiveSource}:${glossaryLang}`;
+      delete translationStatus.current[key];
+      setAiTranslations((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      setTranslateRetryTick((t) => t + 1);
+    },
+    [glossaryLang, effectiveSource],
+  );
+
   return (
     <div
       ref={ref}
@@ -1282,11 +1415,29 @@ export function PlayerContainer({
               </button>
             </div>
 
+            {/* Translated-only download (target language track) */}
+            {translatedCues && translatedCues.length > 0 && (
+              <div className="mt-2 flex items-center gap-2">
+                <button
+                  onClick={() => downloadTranslated("vtt")}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1.5 text-[11px] font-medium text-emerald-100 transition hover:bg-emerald-400/20"
+                >
+                  <Download className="h-3 w-3" /> Translated .vtt ({subtitleStyle.secondaryLang})
+                </button>
+                <button
+                  onClick={() => downloadTranslated("srt")}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1.5 text-[11px] font-medium text-emerald-100 transition hover:bg-emerald-400/20"
+                >
+                  <Download className="h-3 w-3" /> Translated .srt ({subtitleStyle.secondaryLang})
+                </button>
+              </div>
+            )}
+
             {/* Upload subtitle file — skips STT entirely */}
             <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
               <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-white/90">
                 <Download className="h-3.5 w-3.5 rotate-180" />
-                Upload subtitles (.srt / .vtt)
+                Upload subtitles (.srt, .vtt, .ass, .ttml)
               </div>
               <div className="flex items-center justify-between gap-2">
                 <div className="text-[11px] text-white/50">
@@ -1295,7 +1446,7 @@ export function PlayerContainer({
                 <input
                   ref={subFileRef}
                   type="file"
-                  accept=".srt,.vtt,text/vtt,application/x-subrip,text/plain"
+                  accept=".srt,.vtt,.ass,.ssa,.ttml,.dfxp,.xml,text/vtt,application/x-subrip,application/ttml+xml,text/plain"
                   className="hidden"
                   onChange={(e) => {
                     void onUploadSubs(e.target.files?.[0]);
@@ -1309,7 +1460,127 @@ export function PlayerContainer({
                   Choose file
                 </button>
               </div>
+
+              {/* Caption preview + scrub controls (verify timings before translating) */}
+              {extractedCues.length > 0 && (
+                <div className="mt-3 border-t border-white/10 pt-2">
+                  <button
+                    onClick={() => setPreviewOpen((v) => !v)}
+                    className="flex w-full items-center justify-between text-[11px] font-medium text-white/70 transition hover:text-white"
+                  >
+                    <span>Preview cues · {extractedCues.length}</span>
+                    <span className="text-[10px] text-white/40">
+                      {previewOpen ? "Hide" : "Show"} · click a row to seek
+                    </span>
+                  </button>
+                  {previewOpen && (
+                    <div className="mt-2">
+                      {duration > 0 && (
+                        <input
+                          type="range"
+                          min={0}
+                          max={Math.max(1, Math.floor(duration))}
+                          value={Math.min(Math.floor(time), Math.floor(duration))}
+                          onChange={(e) => seekSeconds(Number(e.target.value))}
+                          className="mb-2 w-full accent-white"
+                          aria-label="Scrub preview timeline"
+                        />
+                      )}
+                      <div className="max-h-40 overflow-y-auto overscroll-contain rounded-md border border-white/10 bg-black/40">
+                        {extractedCues.slice(0, 400).map((cue, i) => {
+                          const isActive = time >= cue.start && time < cue.end;
+                          return (
+                            <button
+                              key={i}
+                              onClick={() => seekSeconds(cue.start)}
+                              className={`flex w-full items-start gap-2 px-2 py-1 text-left text-[10px] transition ${
+                                isActive
+                                  ? "bg-white/10 text-white"
+                                  : "text-white/70 hover:bg-white/[0.06] hover:text-white"
+                              }`}
+                            >
+                              <span className="w-10 shrink-0 tabular-nums text-white/40">{fmt(cue.start)}</span>
+                              <span className="line-clamp-2 flex-1">{cue.text}</span>
+                            </button>
+                          );
+                        })}
+                        {extractedCues.length > 400 && (
+                          <div className="px-2 py-1 text-[10px] italic text-white/40">
+                            + {extractedCues.length - 400} more (truncated)
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
+
+            {/* Glossary — pinned translations for the current target language */}
+            {glossaryLang && glossaryLang !== "off" && glossaryLang !== "en" && (
+              <div className="mt-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="mb-2 flex items-center justify-between gap-1.5 text-xs font-medium text-white/90">
+                  <span>Glossary · {LANG_LABELS[glossaryLang] ?? glossaryLang}</span>
+                  <span className="text-[10px] font-normal text-white/40">
+                    {currentGlossary.length}/100 pinned
+                  </span>
+                </div>
+                <p className="mb-2 text-[10px] leading-snug text-white/40">
+                  Pin how key phrases (product names, characters, jargon) must be translated. Changes re-run translation.
+                </p>
+                <div className="flex gap-1.5">
+                  <input
+                    value={glossaryDraft.source}
+                    onChange={(e) => setGlossaryDraft((d) => ({ ...d, source: e.target.value }))}
+                    placeholder="Source (e.g. Plyrxio)"
+                    className="flex-1 rounded-md border border-white/10 bg-black/40 px-2 py-1 text-[11px] text-white placeholder:text-white/30 focus:border-white/30 focus:outline-none"
+                  />
+                  <input
+                    value={glossaryDraft.target}
+                    onChange={(e) => setGlossaryDraft((d) => ({ ...d, target: e.target.value }))}
+                    placeholder="Preferred"
+                    className="flex-1 rounded-md border border-white/10 bg-black/40 px-2 py-1 text-[11px] text-white placeholder:text-white/30 focus:border-white/30 focus:outline-none"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && glossaryDraft.source.trim() && glossaryDraft.target.trim()) {
+                        addGlossaryEntry(glossaryDraft);
+                        setGlossaryDraft({ source: "", target: "" });
+                      }
+                    }}
+                  />
+                  <button
+                    onClick={() => {
+                      if (!glossaryDraft.source.trim() || !glossaryDraft.target.trim()) return;
+                      addGlossaryEntry(glossaryDraft);
+                      setGlossaryDraft({ source: "", target: "" });
+                    }}
+                    className="rounded-md bg-white px-2 py-1 text-[11px] font-medium text-black transition hover:bg-white/90"
+                  >
+                    Add
+                  </button>
+                </div>
+                {currentGlossary.length > 0 && (
+                  <div className="mt-2 max-h-32 space-y-1 overflow-y-auto overscroll-contain">
+                    {currentGlossary.map((entry, i) => (
+                      <div
+                        key={`${entry.source}-${i}`}
+                        className="flex items-center gap-1.5 rounded border border-white/5 bg-black/30 px-2 py-1 text-[10px]"
+                      >
+                        <span className="truncate text-white/70">{entry.source}</span>
+                        <span className="text-white/30">→</span>
+                        <span className="flex-1 truncate text-white">{entry.target}</span>
+                        <button
+                          onClick={() => removeGlossaryEntry(i)}
+                          className="rounded p-0.5 text-white/40 hover:bg-white/10 hover:text-red-200"
+                          aria-label="Remove glossary entry"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Extract action */}
             <div className="mt-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
@@ -1410,7 +1681,7 @@ export function PlayerContainer({
 
       {/* AI progress banner — STT takes priority over translation */}
       <AnimatePresence>
-        {(stt.active || translatingLang) && (
+        {(stt.active || translatingLang || translateRetryAfter > 0) && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -1464,8 +1735,9 @@ export function PlayerContainer({
                   </div>
                 )}
               </>
-            ) : (
+            ) : translatingLang ? (
               <>
+
                 <div className="mb-2 flex items-center gap-2 text-xs font-medium text-white">
                   <motion.span
                     animate={{ rotate: 360 }}
@@ -1502,7 +1774,20 @@ export function PlayerContainer({
                   </span>
                 </div>
               </>
-            )}
+            ) : translateRetryAfter > 0 ? (
+              <div className="flex items-center gap-2 text-xs font-medium text-white">
+                <span className="grid h-5 w-5 place-items-center rounded-full bg-amber-400/20 text-amber-200">
+                  <Sparkles className="h-3 w-3" />
+                </span>
+                <span>Rate limited — retrying in {translateRetryAfter}s</span>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setTranslateRetryAfter(0); }}
+                  className="pointer-events-auto ml-auto rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/80 transition hover:bg-white/15"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : null}
           </motion.div>
         )}
       </AnimatePresence>

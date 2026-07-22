@@ -10,11 +10,14 @@ function aiErrorMessage(error: unknown) {
   return message || "AI translation failed.";
 }
 
+const GlossaryEntry = z.object({ source: z.string().min(1).max(120), target: z.string().min(1).max(200) });
+
 const Input = z.object({
   lines: z.array(z.string().min(1)).min(1).max(200),
   targetLang: z.string().min(2).max(10),
   targetLabel: z.string().min(2).max(60),
   sourceLang: z.string().min(2).max(10).optional(),
+  glossary: z.array(GlossaryEntry).max(100).optional(),
 });
 
 export const translateLines = createServerFn({ method: "POST" })
@@ -25,7 +28,10 @@ export const translateLines = createServerFn({ method: "POST" })
 
     const gateway = createLovableAiGatewayProvider(key);
     const schema = z.object({ lines: z.array(z.string()) });
-    const prompt = `Translate every subtitle line to ${data.targetLabel} (${data.targetLang}). Preserve meaning, tone, brevity, order, and exactly ${data.lines.length} lines. Source language: ${data.sourceLang ?? "auto"}. Lines: ${JSON.stringify(data.lines)}`;
+    const glossaryBlock = data.glossary && data.glossary.length > 0
+      ? `\nGlossary (use these exact translations wherever the source appears, preserving case and inflection where possible):\n${data.glossary.map((e) => `- "${e.source}" → "${e.target}"`).join("\n")}\n`
+      : "";
+    const prompt = `Translate every subtitle line to ${data.targetLabel} (${data.targetLang}). Preserve meaning, tone, brevity, order, and exactly ${data.lines.length} lines. Source language: ${data.sourceLang ?? "auto"}.${glossaryBlock}\nLines: ${JSON.stringify(data.lines)}`;
     try {
       const { output } = await generateText({
         model: gateway("google/gemini-3-flash-preview"),
