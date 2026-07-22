@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { MessageSquare, X, Send, Loader2 } from "lucide-react";
+import { MessageSquare, X, Send, Loader2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { chatWithVideo } from "@/lib/videoAi.functions";
 import type { Cue } from "@/lib/captions";
+import { loadChat, saveChat } from "@/lib/videoAiCache";
 
 type Msg = { role: "user" | "assistant"; text: string; seekSeconds?: number | null };
 
@@ -21,12 +22,14 @@ export function ChatOverlay({
   onOpenChange,
   transcript,
   title,
+  videoKey,
 }: {
   onSeekSeconds: (s: number) => void;
   open?: boolean;
   onOpenChange?: (v: boolean) => void;
   transcript: Cue[];
   title?: string;
+  videoKey: string;
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = open !== undefined;
@@ -42,11 +45,28 @@ export function ChatOverlay({
   const chatFn = useServerFn(chatWithVideo);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Load persisted conversation whenever we switch to a new video/transcript.
+  useEffect(() => {
+    setMessages(loadChat(videoKey));
+  }, [videoKey]);
+
+  // Persist on every change (skip until we know which key we're storing under).
+  useEffect(() => {
+    if (!videoKey) return;
+    saveChat(videoKey, messages);
+  }, [videoKey, messages]);
+
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, busy]);
 
   const hasTranscript = transcript.length > 0;
+
+  const clearConversation = () => {
+    setMessages([]);
+    saveChat(videoKey, []);
+  };
+
 
   const send = async () => {
     const text = msg.trim();
