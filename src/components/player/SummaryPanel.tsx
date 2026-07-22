@@ -238,6 +238,16 @@ export function SummaryPanel({
                       <div className="mb-3 flex items-center justify-between">
                         <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-white/40">
                           <AlignLeft className="h-3 w-3" /> {transcript.length} lines
+                          {speakers && speakers.speakerCount > 1 && (
+                            <span className="ml-1 inline-flex items-center gap-1 rounded bg-white/10 px-1.5 py-0.5 normal-case tracking-normal text-white/80">
+                              <Users className="h-3 w-3" /> {speakers.speakerCount} speakers
+                            </span>
+                          )}
+                          {speakersLoading && (
+                            <span className="ml-1 inline-flex items-center gap-1 text-white/50 normal-case tracking-normal">
+                              <Loader2 className="h-3 w-3 animate-spin" /> detecting speakers…
+                            </span>
+                          )}
                         </div>
                         <button
                           onClick={copyTranscript}
@@ -247,19 +257,30 @@ export function SummaryPanel({
                         </button>
                       </div>
                       <ol className="space-y-1">
-                        {transcript.map((c, i) => (
-                          <li key={i}>
-                            <button
-                              onClick={() => onSeekSeconds(c.start)}
-                              className="group flex w-full items-start gap-3 rounded-md px-2 py-1.5 text-left transition hover:bg-white/5"
-                            >
-                              <span className="mt-0.5 shrink-0 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/70">
-                                {fmtSec(c.start)}
-                              </span>
-                              <span className="text-sm leading-snug text-white/85 group-hover:text-white">{c.text}</span>
-                            </button>
-                          </li>
-                        ))}
+                        {transcript.map((c, i) => {
+                          const spkIdx = speakers?.assignments[i];
+                          const prevSpkIdx = i > 0 ? speakers?.assignments[i - 1] : undefined;
+                          const spkChanged = speakers && spkIdx !== prevSpkIdx;
+                          const spkLabel = speakers && spkIdx != null ? speakers.labels[spkIdx] ?? `Speaker ${spkIdx + 1}` : null;
+                          return (
+                            <li key={i}>
+                              {spkChanged && spkLabel && (
+                                <div className="mt-2 mb-0.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-white/50">
+                                  {spkLabel}
+                                </div>
+                              )}
+                              <button
+                                onClick={() => onSeekSeconds(c.start)}
+                                className="group flex w-full items-start gap-3 rounded-md px-2 py-1.5 text-left transition hover:bg-white/5"
+                              >
+                                <span className="mt-0.5 shrink-0 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/70">
+                                  {fmtSec(c.start)}
+                                </span>
+                                <span className="text-sm leading-snug text-white/85 group-hover:text-white">{c.text}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
                       </ol>
                     </>
                   )}
