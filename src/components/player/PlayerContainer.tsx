@@ -737,6 +737,21 @@ export function PlayerContainer({
     } finally { /* request cleanup is handled by AbortController */ }
   }, [src, stt.active, duration]);
 
+  // Auto-transcribe when a new src loads and no captions are available yet.
+  // Best-effort — silently gives up on CORS/format failures.
+  useEffect(() => {
+    if (!src || isDemo) return;
+    if (autoTranscribeAttempted) return;
+    if (aiCues.length > 0 || extractedCues.length > 0) return;
+    if (stt.active) return;
+    if (!duration || duration <= 0) return;
+    const t = setTimeout(() => {
+      setAutoTranscribeAttempted(true);
+      void runTranscribe();
+    }, 800);
+    return () => clearTimeout(t);
+  }, [src, isDemo, autoTranscribeAttempted, aiCues.length, extractedCues.length, stt.active, duration, runTranscribe]);
+
   const cancelTranscribe = useCallback(() => {
     sttAbortRef.current?.abort();
     setStt(DEFAULT_STT);
