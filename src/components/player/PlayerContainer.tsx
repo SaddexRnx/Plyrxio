@@ -392,6 +392,10 @@ export function PlayerContainer({
           onToggleChat={() => setChatOpen((c) => !c)}
           chatOpen={chatOpen}
           onFullscreen={fs}
+          qualityOpen={qualityOpen}
+          onQualityOpenChange={setQualityOpen}
+          ccStyleOpen={ccStyleOpen}
+          onCcStyleOpenChange={setCcStyleOpen}
         />
       </motion.div>
 
