@@ -44,17 +44,24 @@ function fmt(t: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function PlayerContainer() {
+export function PlayerContainer({
+  initialSubtitleStyle,
+}: {
+  initialSubtitleStyle?: SubtitleStyle;
+} = {}) {
   const [playing, setPlaying] = useState(true);
   const [time, setTime] = useState(0);
   const [volume, setVolume] = useState(75);
   const [muted, setMuted] = useState(false);
   const [quality, setQuality] = useState("Auto");
   const [subsOn, setSubsOn] = useState(true);
-  const [subtitleStyle, setSubtitleStyle] = useState<SubtitleStyle>(DEFAULT_SUBTITLE_STYLE);
+  const [subtitleStyle, setSubtitleStyle] = useState<SubtitleStyle>(
+    initialSubtitleStyle ?? DEFAULT_SUBTITLE_STYLE,
+  );
   useEffect(() => {
-    setSubtitleStyle(loadSubtitleStyle(DEMO_VIDEO_ID));
-  }, []);
+    if (initialSubtitleStyle) setSubtitleStyle(initialSubtitleStyle);
+    else setSubtitleStyle(loadSubtitleStyle(DEMO_VIDEO_ID));
+  }, [initialSubtitleStyle]);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [uiVisible, setUiVisible] = useState(true);
