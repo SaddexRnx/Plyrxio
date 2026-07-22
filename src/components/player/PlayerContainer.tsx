@@ -299,10 +299,8 @@ export function PlayerContainer({
       })
       .finally(() => {
         clearTimer = setTimeout(() => {
-          if (translatingLang === cacheKey || failed) {
-            setTranslatingLang(null);
-            setTranslateProgress(0);
-          }
+          setTranslatingLang(null);
+          setTranslateProgress(0);
         }, failed ? 0 : 500);
       });
 
