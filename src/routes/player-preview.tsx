@@ -1,9 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, AlertTriangle, FileVideo, Link2, Play, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, AlertTriangle, FileVideo, Link2, Play, Sparkles, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PlayerContainer } from "@/components/player/PlayerContainer";
 import { Logo } from "@/components/landing/Logo";
+import { CustomAiDialog } from "@/components/player/CustomAiDialog";
+import { isCustomAiActive } from "@/lib/customAi";
+import { pickRandomDemo } from "@/lib/demoVideos";
 import {
   validateSubtitleStyleParams,
   type SubtitleStyleParams,
@@ -42,8 +45,7 @@ export const Route = createFileRoute("/player-preview")({
   component: PlayerPreview,
 });
 
-const DEMO_SRC = "https://archive.org/download/nasa_eclips_100909/NASA41_Launchpad_Venus_Transit.ia.mp4";
-const DEMO_TITLE = "NASA Launchpad — Venus Transit (narrated)";
+// Rotated per page load — see pickRandomDemo().
 
 function PlayerPreview() {
   const search = Route.useSearch();
@@ -52,7 +54,12 @@ function PlayerPreview() {
   const [media, setMedia] = useState<LocalMedia | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [resolvingUrl, setResolvingUrl] = useState(false);
+  const [aiDialogOpen, setAiDialogOpen] = useState(false);
+  const [customAiOn, setCustomAiOn] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Rotate demo per page load unless the caller pinned one via ?src=.
+  const demo = useMemo(() => pickRandomDemo(), []);
+  useEffect(() => { setCustomAiOn(isCustomAiActive()); }, [aiDialogOpen]);
 
   useEffect(() => {
     setMedia(getLocalMedia());
@@ -128,8 +135,8 @@ function PlayerPreview() {
     }
   };
 
-  const activeSrc = media?.url ?? DEMO_SRC;
-  const activeTitle = media?.name ?? DEMO_TITLE;
+  const activeSrc = media?.url ?? demo.url;
+  const activeTitle = media?.name ?? demo.title;
 
 
   return (
@@ -177,6 +184,18 @@ function PlayerPreview() {
                     e.target.value = "";
                   }}
                 />
+                <button
+                  onClick={() => setAiDialogOpen(true)}
+                  className={`inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm transition ${
+                    customAiOn
+                      ? "bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                      : "bg-white/5 text-white/80 hover:bg-white/10 hover:text-white"
+                  }`}
+                  title="Bring your own AI (OpenAI-compatible endpoint)"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {customAiOn ? "Custom AI on" : "Custom AI"}
+                </button>
                 <button
                   onClick={() => fileRef.current?.click()}
                   className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white text-black px-3 py-2 text-sm font-medium transition hover:bg-white/90"
@@ -278,6 +297,7 @@ function PlayerPreview() {
           </div>
         )}
       </main>
+      <CustomAiDialog open={aiDialogOpen} onOpenChange={setAiDialogOpen} />
     </div>
   );
 }

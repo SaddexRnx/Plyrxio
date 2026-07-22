@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Reveal } from "./motion-primitives";
 import { Check, Copy } from "lucide-react";
-
-const DEMO_VIDEO = "https://archive.org/download/nasa_eclips_100909/NASA41_Launchpad_Venus_Transit.ia.mp4";
+import { pickRandomDemo } from "@/lib/demoVideos";
 
 function highlight(code: string) {
   const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -23,7 +22,8 @@ export function Developers() {
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
 
-  const [videoUrl, setVideoUrl] = useState(DEMO_VIDEO);
+  const defaultDemo = useMemo(() => pickRandomDemo().url, []);
+  const [videoUrl, setVideoUrl] = useState(defaultDemo);
   const [copied, setCopied] = useState<string | null>(null);
 
   const embedSrc = useMemo(
@@ -109,7 +109,7 @@ export function Plyrxio({ src }: { src: string }) {
                 className="flex-1 rounded-md bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-white/30 focus:outline-none"
               />
               <button
-                onClick={() => setVideoUrl(DEMO_VIDEO)}
+                onClick={() => setVideoUrl(defaultDemo)}
                 className="rounded-md border border-white/10 bg-white/5 px-3 py-2 text-xs text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
               >
                 Reset to demo

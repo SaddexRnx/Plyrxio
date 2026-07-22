@@ -1,14 +1,14 @@
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Sparkles } from "lucide-react";
-
-const DEMO_VIDEO = "https://archive.org/download/nasa_eclips_100909/NASA41_Launchpad_Venus_Transit.ia.mp4";
+import { pickRandomDemo } from "@/lib/demoVideos";
 
 export function HeroMockup() {
+  const demo = useMemo(() => pickRandomDemo(), []);
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
   const src = origin
-    ? `${origin}/player-preview?embed=1&src=${encodeURIComponent(DEMO_VIDEO)}&title=${encodeURIComponent("Plyrxio · Live Demo")}`
+    ? `${origin}/player-preview?embed=1&src=${encodeURIComponent(demo.url)}&title=${encodeURIComponent("Plyrxio · " + demo.title)}`
     : "";
 
   return (

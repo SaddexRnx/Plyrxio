@@ -29,6 +29,7 @@ import { loadSubtitleStyle } from "./subtitleStorage";
 import { loadPlayerPrefs, savePlayerPrefs } from "@/lib/playerPrefs";
 import { translateLines } from "@/lib/translate.functions";
 import { summarizeVideo, inferSpeakers } from "@/lib/videoAi.functions";
+import { runSummarize, runInferSpeakers } from "@/lib/aiClient";
 import type { SummaryData } from "./SummaryPanel";
 import { splitMediaIntoAudioChunks } from "@/lib/audioChunks";
 import {
@@ -654,12 +655,10 @@ export function PlayerContainer({
     setSummaryLoading(true);
     setSummaryStartedAt(Date.now());
     setSummaryError(null);
-    summarizeFn({
-      data: {
-        title,
-        duration: duration || undefined,
-        cues: activeCues.map((c) => ({ start: c.start, end: c.end, text: c.text })),
-      },
+    runSummarize(summarizeFn, {
+      title,
+      duration: duration || undefined,
+      cues: activeCues.map((c) => ({ start: c.start, end: c.end, text: c.text })),
     })
       .then((res) => {
         if (cancelled) return;
@@ -714,7 +713,7 @@ export function PlayerContainer({
         end: c.end,
         text: c.text,
       }));
-      inferSpeakersFn({ data: { title, cues: trimmed } })
+      runInferSpeakers(inferSpeakersFn, { title, cues: trimmed })
         .then((res) => {
           if (cancelled) return;
           // Pad assignments to the full cue count (unmapped tail → last speaker).
