@@ -129,7 +129,7 @@ export function PlayerContainer({
     setCcStyleOpen(false);
   }, []);
 
-  // Fetch AI translation for non-builtin languages
+  // Fetch AI translation for non-builtin languages, chunked with live updates
   useEffect(() => {
     const lang = subtitleStyle.secondaryLang;
     if (!lang || lang === "off" || lang === "en") return;
@@ -139,55 +139,72 @@ export function PlayerContainer({
 
     let cancelled = false;
     setTranslatingLang(lang);
-    setTranslateProgress(6);
-    const progressTimer = setInterval(() => {
-      setTranslateProgress((p) => (p < 88 ? p + Math.max(1, Math.round((90 - p) / 8)) : p));
-    }, 220);
+    setTranslateProgress(2);
+
     const lines = subtitleTrack.map((c) => c.en);
-    translateFn({
-      data: {
-        lines,
-        targetLang: lang,
-        targetLabel: LANG_LABELS[lang] ?? lang,
-        sourceLang: "en",
-      },
-    })
-      .then((r) => {
+    const CHUNK = 20;
+    const chunks: { start: number; lines: string[] }[] = [];
+    for (let i = 0; i < lines.length; i += CHUNK) {
+      chunks.push({ start: i, lines: lines.slice(i, i + CHUNK) });
+    }
+
+    // Seed with source so subtitles never go blank while translating
+    setAiTranslations((prev) => ({ ...prev, [lang]: [...lines] }));
+
+    let done = 0;
+    const CONCURRENCY = 3;
+    let cursor = 0;
+    const label = LANG_LABELS[lang] ?? lang;
+
+    const runNext = async (): Promise<void> => {
+      if (cancelled) return;
+      const idx = cursor++;
+      if (idx >= chunks.length) return;
+      const c = chunks[idx];
+      try {
+        const r = await translateFn({
+          data: { lines: c.lines, targetLang: lang, targetLabel: label, sourceLang: "en" },
+        });
         if (cancelled) return;
-        setAiTranslations((prev) => ({ ...prev, [lang]: r.lines }));
-        setTranslateProgress(100);
-        toast.success(`Translated to ${LANG_LABELS[lang] ?? lang}`);
-      })
-      .catch((err) => {
+        setAiTranslations((prev) => {
+          const cur = prev[lang] ? [...prev[lang]] : [...lines];
+          for (let j = 0; j < r.lines.length; j++) cur[c.start + j] = r.lines[j];
+          return { ...prev, [lang]: cur };
+        });
+      } catch (err) {
         if (cancelled) return;
         const msg = err instanceof Error ? err.message : String(err);
-        if (msg.includes("429")) {
-          toast.error("Rate limited", { description: "Please retry in a moment." });
-        } else if (msg.includes("402")) {
-          toast.error("AI credits exhausted", {
-            description: "Add credits in workspace billing to keep translating.",
-          });
-        } else {
-          toast.error("AI translation failed", { description: msg });
-        }
+        if (msg.includes("429")) toast.error("Rate limited", { description: "Please retry in a moment." });
+        else if (msg.includes("402")) toast.error("AI credits exhausted", { description: "Add credits in workspace billing." });
+        else toast.error("AI translation failed", { description: msg });
+        cancelled = true;
+        return;
+      }
+      done++;
+      setTranslateProgress(Math.round((done / chunks.length) * 100));
+      return runNext();
+    };
+
+    Promise.all(Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, runNext))
+      .then(() => {
+        if (cancelled) return;
+        setTranslateProgress(100);
+        toast.success(`Translated to ${label}`);
       })
       .finally(() => {
-        clearInterval(progressTimer);
-        if (!cancelled) {
-          setTimeout(() => {
-            if (!cancelled) {
-              setTranslatingLang(null);
-              setTranslateProgress(0);
-            }
-          }, 400);
-        }
+        setTimeout(() => {
+          if (!cancelled) {
+            setTranslatingLang(null);
+            setTranslateProgress(0);
+          }
+        }, 500);
       });
 
     return () => {
       cancelled = true;
-      clearInterval(progressTimer);
     };
   }, [subtitleStyle.secondaryLang, aiTranslations, translatingLang, translateFn]);
+
 
   useEffect(() => {
     if (src) return; // real video drives its own time via events
