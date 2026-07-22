@@ -8,7 +8,7 @@ export function Logo({ className = "" }: { className?: string }) {
         <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[oklch(0.85_0.15_190)] shadow-[0_0_10px_oklch(0.85_0.15_190)]" />
       </div>
       <span className="text-[15px] font-bold tracking-tight">
-        Omni<span className="text-gradient">Player</span>
+        plyrx<span className="text-gradient">io</span>
       </span>
     </div>
   );
