@@ -81,6 +81,7 @@ export function PlayerControls({
   onToggleChat?: () => void;
   chatOpen?: boolean;
   onFullscreen: () => void;
+  onPip?: () => void;
   subtitleStyle: SubtitleStyle;
   onSubtitleStyleChange: (s: SubtitleStyle) => void;
   qualityOpen?: boolean;
