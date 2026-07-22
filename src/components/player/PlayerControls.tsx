@@ -213,7 +213,7 @@ export function PlayerControls({
             <MessageSquare className="h-4 w-4" />
           </ControlButton>
 
-          <DropdownMenu>
+          <DropdownMenu open={qualityOpen} onOpenChange={onQualityOpenChange}>
             <DropdownMenuTrigger asChild>
               <button
                 aria-label="Quality"
