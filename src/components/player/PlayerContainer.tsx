@@ -940,7 +940,7 @@ export function PlayerContainer({
                 "The URL may be blocked by CORS or the format isn't supported by your browser.",
             });
           }}
-          className="absolute inset-0 h-full w-full bg-black object-contain"
+          className="absolute inset-0 h-full w-full bg-black object-cover"
         />
       ) : (
         <div className="absolute inset-0" onClick={smartVideoClick}>
