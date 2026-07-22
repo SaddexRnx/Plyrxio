@@ -9,6 +9,7 @@ import {
   FileText,
   MessageSquare,
   Maximize2,
+  PictureInPicture2,
   Check,
 } from "lucide-react";
 import { useState } from "react";
