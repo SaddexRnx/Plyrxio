@@ -65,6 +65,17 @@ function fmtEta(startedAt: number, progress: number) {
   return `${m}m ${String(r).padStart(2, "0")}s remaining`;
 }
 
+function friendlyAiMessage(error: unknown) {
+  const msg = error instanceof Error ? error.message : String(error);
+  if (/payment required|402|credits?/i.test(msg)) {
+    return "AI credits are exhausted. Add credits in workspace billing, then try again.";
+  }
+  if (/too many requests|429|rate.?limit/i.test(msg)) {
+    return "AI is rate limited right now. Please wait a moment, then try again.";
+  }
+  return msg || "AI request failed. Please try again.";
+}
+
 const DEMO_HIGHLIGHTS: Highlight[] = [
   { pct: 9, label: "Introduction & agenda", time: "00:24" },
   { pct: 28, label: "Q3 revenue breakdown", time: "01:11" },
@@ -320,6 +331,18 @@ export function PlayerContainer({
           },
         });
         if (cancelled) return;
+        if ("error" in r && r.error) {
+          toast.error("AI translation paused", { description: r.error });
+          failed = true;
+          cancelled = true;
+          delete translationStatus.current[cacheKey];
+          setAiTranslations((prev) => {
+            const next = { ...prev };
+            delete next[cacheKey];
+            return next;
+          });
+          return;
+        }
         setAiTranslations((prev) => {
           const cur = prev[cacheKey] ? [...prev[cacheKey]] : [...lines];
           for (let j = 0; j < r.lines.length; j++) cur[c.start + j] = r.lines[j];
@@ -327,14 +350,7 @@ export function PlayerContainer({
         });
       } catch (err) {
         if (cancelled) return;
-        const msg = err instanceof Error ? err.message : String(err);
-        if (msg.includes("429"))
-          toast.error("Rate limited", { description: "Please retry in a moment." });
-        else if (msg.includes("402"))
-          toast.error("AI credits exhausted", {
-            description: "Add credits in workspace billing.",
-          });
-        else toast.error("AI translation failed", { description: msg });
+        toast.error("AI translation failed", { description: friendlyAiMessage(err) });
         failed = true;
         cancelled = true;
         delete translationStatus.current[cacheKey];
@@ -638,13 +654,17 @@ export function PlayerContainer({
     })
       .then((res) => {
         if (cancelled) return;
+        if ("error" in res && res.error) {
+          setSummary(null);
+          setSummaryError(res.error);
+          return;
+        }
         setSummary(res);
         saveSummary(videoKey, res);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        const msg = err instanceof Error ? err.message : String(err);
-        setSummaryError(msg);
+        setSummaryError(friendlyAiMessage(err));
         summarizedKeyRef.current = "";
       })
       .finally(() => {
@@ -662,6 +682,9 @@ export function PlayerContainer({
       setSpeakers(null);
       return;
     }
+    // Avoid firing multiple AI jobs at once. Speaker inference is best-effort;
+    // summary/chat are more important, and concurrent jobs can hit rate limits.
+    if (summaryLoading || summaryError) return;
     if (speakersKeyRef.current === videoKey) return;
     speakersKeyRef.current = videoKey;
 
