@@ -1,11 +1,24 @@
 export type SubtitlePosition = "top" | "middle" | "bottom";
 export type SubtitleTheme = "classic" | "mono" | "highContrast" | "neon";
+export type SubtitleLang = "off" | "es" | "fr" | "de" | "ja" | "ar" | "zh" | "pt";
 
 export type SubtitleStyle = {
   fontSize: number; // px
   theme: SubtitleTheme;
   bgOpacity: number; // 0-100
   position: SubtitlePosition;
+  secondaryLang: SubtitleLang;
+};
+
+export const LANG_LABELS: Record<SubtitleLang, string> = {
+  off: "Off",
+  es: "Spanish",
+  fr: "French",
+  de: "German",
+  ja: "Japanese",
+  ar: "Arabic",
+  zh: "Chinese",
+  pt: "Portuguese",
 };
 
 export const DEFAULT_SUBTITLE_STYLE: SubtitleStyle = {
@@ -13,6 +26,7 @@ export const DEFAULT_SUBTITLE_STYLE: SubtitleStyle = {
   theme: "classic",
   bgOpacity: 60,
   position: "bottom",
+  secondaryLang: "es",
 };
 
 export const THEME_COLORS: Record<
