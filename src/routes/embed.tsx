@@ -24,12 +24,13 @@ export const Route = createFileRoute("/embed")({
   }),
   head: () => ({
     meta: [
-      { title: "Plyrxio Player" },
+      { title: "Plyrxio" },
       { name: "description", content: "Embedded Plyrxio AI media player." },
-      { property: "og:title", content: "Plyrxio Player" },
+      { property: "og:title", content: "Plyrxio" },
       { property: "og:description", content: "Embedded Plyrxio AI media player." },
       { name: "robots", content: "noindex" },
     ],
+    links: [{ rel: "icon", href: "/favicon.ico", type: "image/x-icon" }],
   }),
   component: EmbedPage,
 });
