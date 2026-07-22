@@ -1,0 +1,2 @@
+CREATE POLICY "Users can insert their own profile" ON public.profiles FOR INSERT TO authenticated WITH CHECK (auth.uid() = id);
+CREATE POLICY "Users can delete their own AI settings" ON public.user_ai_settings FOR DELETE TO authenticated USING (auth.uid() = user_id);
