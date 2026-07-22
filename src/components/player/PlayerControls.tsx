@@ -9,6 +9,7 @@ import {
   FileText,
   MessageSquare,
   Maximize2,
+  Check,
 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -43,6 +44,8 @@ export function PlayerControls({
   subsOn,
   onToggleSummary,
   summaryOpen,
+  onToggleChat,
+  chatOpen,
   onFullscreen,
   subtitleStyle,
   onSubtitleStyleChange,
@@ -65,6 +68,8 @@ export function PlayerControls({
   subsOn: boolean;
   onToggleSummary: () => void;
   summaryOpen: boolean;
+  onToggleChat?: () => void;
+  chatOpen?: boolean;
   onFullscreen: () => void;
   subtitleStyle: SubtitleStyle;
   onSubtitleStyleChange: (s: SubtitleStyle) => void;
@@ -194,28 +199,34 @@ export function PlayerControls({
           <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
             <FileText className="h-4 w-4" />
           </ControlButton>
-          <ControlButton label="AI Chat">
+          <ControlButton active={chatOpen} onClick={onToggleChat} label="AI Chat">
             <MessageSquare className="h-4 w-4" />
           </ControlButton>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="grid h-9 w-9 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white">
+              <button
+                aria-label="Quality"
+                className="grid h-9 w-9 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white data-[state=open]:bg-white/15 data-[state=open]:text-white"
+              >
                 <Settings2 className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="border-white/10 bg-black/90 text-white backdrop-blur-xl"
+              className="min-w-[160px] border-white/10 bg-black/90 text-white backdrop-blur-xl"
             >
-              <DropdownMenuLabel className="text-xs text-white/40">Quality</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs text-white/40">
+                Quality · <span className="text-white/70">{quality}</span>
+              </DropdownMenuLabel>
               {["Auto", "1080p", "720p", "480p"].map((q) => (
                 <DropdownMenuItem
                   key={q}
-                  onClick={() => onQuality(q)}
-                  className={`${quality === q ? "text-white" : "text-white/70"}`}
+                  onSelect={() => onQuality(q)}
+                  className={`flex items-center justify-between gap-4 ${quality === q ? "text-white" : "text-white/70"}`}
                 >
-                  {q}
+                  <span>{q}</span>
+                  {quality === q && <Check className="h-3.5 w-3.5" />}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>

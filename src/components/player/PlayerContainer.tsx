@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Play, Pause, Keyboard } from "lucide-react";
+import { toast } from "sonner";
 import { PlayerControls, type Highlight } from "./PlayerControls";
 import { SubtitleOverlay } from "./SubtitleOverlay";
 import { SummaryPanel } from "./SummaryPanel";
@@ -55,7 +56,7 @@ export function PlayerContainer({
 } = {}) {
   const [playing, setPlaying] = useState(!src);
   const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState(DURATION);
+  const [duration, setDuration] = useState(src ? 0 : DURATION);
   const [volume, setVolume] = useState(75);
   const [muted, setMuted] = useState(false);
   const [quality, setQuality] = useState("Auto");
@@ -68,6 +69,7 @@ export function PlayerContainer({
     else setSubtitleStyle(loadSubtitleStyle(DEMO_VIDEO_ID));
   }, [initialSubtitleStyle]);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [uiVisible, setUiVisible] = useState(true);
   const [burstKey, setBurstKey] = useState(0);
@@ -205,6 +207,7 @@ export function PlayerContainer({
           src={src}
           autoPlay={false}
           playsInline
+          preload="metadata"
           onClick={togglePlay}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
@@ -215,7 +218,21 @@ export function PlayerContainer({
             e.currentTarget.volume = volume / 100;
             e.currentTarget.muted = muted;
           }}
+          onDurationChange={(e) => {
+            const d = e.currentTarget.duration;
+            if (Number.isFinite(d) && d > 0) setDuration(d);
+          }}
+          onCanPlay={(e) => {
+            const d = e.currentTarget.duration;
+            if (Number.isFinite(d) && d > 0) setDuration(d);
+          }}
           onEnded={() => setPlaying(false)}
+          onError={() => {
+            toast.error("Couldn't load this media", {
+              description:
+                "The URL may be blocked by CORS or the format isn't supported by your browser.",
+            });
+          }}
           className="absolute inset-0 h-full w-full bg-black object-contain"
         />
       ) : (
@@ -345,6 +362,8 @@ export function PlayerContainer({
           onSubtitleStyleChange={setSubtitleStyle}
           onToggleSummary={() => setSummaryOpen((s) => !s)}
           summaryOpen={summaryOpen}
+          onToggleChat={() => setChatOpen((c) => !c)}
+          chatOpen={chatOpen}
           onFullscreen={fs}
         />
       </motion.div>
@@ -355,7 +374,7 @@ export function PlayerContainer({
         onSeek={seekTime}
       />
 
-      <ChatOverlay onSeek={seekTime} />
+      <ChatOverlay open={chatOpen} onOpenChange={setChatOpen} onSeek={seekTime} />
     </div>
   );
 }
