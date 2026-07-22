@@ -1,7 +1,9 @@
 export type AudioChunk = { blob: Blob; start: number; duration: number };
 
 const TARGET_RATE = 16_000;
-const CHUNK_SECONDS = 8 * 60;
+// Smaller chunks = faster first-cue feedback and safer under the 20 MB
+// server cap. 2 min mono/16 kHz/16-bit ≈ 3.8 MB per chunk.
+const DEFAULT_CHUNK_SECONDS = 2 * 60;
 
 function writeAscii(view: DataView, offset: number, value: string) {
   for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
@@ -30,7 +32,10 @@ function encodeMonoWav(samples: Float32Array, sampleRate: number) {
   return new Blob([buffer], { type: "audio/wav" });
 }
 
-export async function splitMediaIntoAudioChunks(blob: Blob): Promise<AudioChunk[]> {
+export async function splitMediaIntoAudioChunks(
+  blob: Blob,
+  chunkSeconds: number = DEFAULT_CHUNK_SECONDS,
+): Promise<AudioChunk[]> {
   const context = new AudioContext();
   try {
     const source = await context.decodeAudioData(await blob.arrayBuffer());
@@ -42,7 +47,9 @@ export async function splitMediaIntoAudioChunks(blob: Blob): Promise<AudioChunk[
     node.start();
     const rendered = await offline.startRendering();
     const data = rendered.getChannelData(0);
-    const chunkFrames = CHUNK_SECONDS * TARGET_RATE;
+    // For very long media, grow chunks so we don't spawn hundreds of requests.
+    const dynamic = source.duration > 60 * 60 ? 5 * 60 : chunkSeconds;
+    const chunkFrames = dynamic * TARGET_RATE;
     const chunks: AudioChunk[] = [];
     for (let offset = 0; offset < data.length; offset += chunkFrames) {
       const samples = data.slice(offset, Math.min(offset + chunkFrames, data.length));

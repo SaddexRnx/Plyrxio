@@ -57,23 +57,58 @@ export const Route = createFileRoute("/api/public/embed-captions")({
               "accept-language": "en-US,en;q=0.9",
             },
           });
+          if (pageRes.status === 429) {
+            return Response.json(
+              { error: "YouTube is rate-limiting caption extraction. Try again in a minute or use AI generation." },
+              { status: 429 },
+            );
+          }
+          if (pageRes.status === 403 || pageRes.status === 451) {
+            return Response.json(
+              { error: "YouTube blocked this request (region/consent). Try AI generation instead." },
+              { status: 403 },
+            );
+          }
           if (!pageRes.ok) {
             return Response.json(
-              { error: `Failed to load YouTube page (${pageRes.status})` },
+              { error: `Couldn't reach YouTube (HTTP ${pageRes.status}). Try AI generation instead.` },
               { status: 502 },
             );
           }
           const html = await pageRes.text();
+          if (/consent\.youtube\.com|before you continue to youtube/i.test(html)) {
+            return Response.json(
+              { error: "YouTube served a consent page and blocked caption data. Try AI generation instead." },
+              { status: 451 },
+            );
+          }
+          if (/"playabilityStatus":\s*{[^}]*"status":\s*"(LOGIN_REQUIRED|AGE_VERIFICATION_REQUIRED|UNPLAYABLE)"/.test(html)) {
+            return Response.json(
+              { error: "This video is age-gated or private — captions can't be extracted. Try AI generation." },
+              { status: 403 },
+            );
+          }
           const m = html.match(/"captionTracks":(\[[^\]]+\])/);
           if (!m) {
             return Response.json(
-              { error: "No captions found for this video." },
+              { error: "No captions found for this video. Try AI generation." },
               { status: 404 },
             );
           }
-          const tracks = JSON.parse(m[1]) as CaptionTrack[];
+          let tracks: CaptionTrack[] = [];
+          try {
+            tracks = JSON.parse(m[1]) as CaptionTrack[];
+          } catch {
+            return Response.json(
+              { error: "Caption metadata was malformed. Try AI generation." },
+              { status: 502 },
+            );
+          }
           if (!Array.isArray(tracks) || tracks.length === 0) {
-            return Response.json({ error: "No caption tracks." }, { status: 404 });
+            return Response.json(
+              { error: "No caption tracks. Try AI generation." },
+              { status: 404 },
+            );
           }
           const pick =
             tracks.find((t) => t.languageCode?.toLowerCase() === preferLang) ??
@@ -85,11 +120,17 @@ export const Route = createFileRoute("/api/public/embed-captions")({
           const capRes = await fetch(capUrl);
           if (!capRes.ok) {
             return Response.json(
-              { error: `Failed to fetch caption track (${capRes.status})` },
+              { error: `Failed to fetch caption track (HTTP ${capRes.status}). Try AI generation.` },
               { status: 502 },
             );
           }
           const body = await capRes.text();
+          if (!body.trim()) {
+            return Response.json(
+              { error: "Caption track was empty. Try AI generation." },
+              { status: 502 },
+            );
+          }
           return new Response(body, {
             status: 200,
             headers: {
@@ -101,7 +142,10 @@ export const Route = createFileRoute("/api/public/embed-captions")({
           });
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
-          return Response.json({ error: msg }, { status: 500 });
+          return Response.json(
+            { error: `Extraction failed: ${msg}. Try AI generation.` },
+            { status: 500 },
+          );
         }
       },
     },
