@@ -944,12 +944,23 @@ export function PlayerContainer({
   const [embedBusy, setEmbedBusy] = useState(false);
   const [embedProgress, setEmbedProgress] = useState<{ phase: string; ratio?: number } | null>(null);
   const [embedDetected, setEmbedDetected] = useState(false); // set once per src, success or fail
+  const [selectedEmbedKeys, setSelectedEmbedKeys] = useState<Set<string>>(new Set());
   const embedAbortRef = useRef<AbortController | null>(null);
-  // Session cache of extracted results keyed by src, so re-selecting a track
-  // (or re-detecting after changing sources back) skips ffmpeg entirely.
+  // Session + persisted cache of extracted results keyed by src. Rehydrated
+  // from localStorage on mount so URL-based sources skip ffmpeg across
+  // sessions; blob: URLs are intentionally not persisted.
   const embedCacheRef = useRef<
     Map<string, { tracks: EmbeddedTrack[]; bitmap: BitmapTrack[] }>
   >(new Map());
+
+  useEffect(() => {
+    embedCacheRef.current = loadPersistedEmbedCache();
+  }, []);
+
+  const trackKey = useCallback(
+    (t: EmbeddedTrack) => `${t.index}-${t.lang}-${t.codec}`,
+    [],
+  );
 
   const applyEmbedTrack = useCallback((t: EmbeddedTrack) => {
     setExtractedCues(t.cues);
@@ -963,7 +974,11 @@ export function PlayerContainer({
 
   const cancelDetectEmbedded = useCallback(() => {
     embedAbortRef.current?.abort();
+    embedAbortRef.current = null;
     void resetFFmpeg();
+    // Snap UI back to a clean pre-run state so the user can retry immediately.
+    setEmbedBusy(false);
+    setEmbedProgress(null);
   }, []);
 
   const runDetectEmbedded = useCallback(
@@ -991,7 +1006,10 @@ export function PlayerContainer({
         setEmbedTracks(html5);
         setBitmapTracks([]);
         setEmbedDetected(true);
-        if (key) embedCacheRef.current.set(key, { tracks: html5, bitmap: [] });
+        if (key) {
+          embedCacheRef.current.set(key, { tracks: html5, bitmap: [] });
+          persistEmbedCacheEntry(key, { tracks: html5, bitmap: [] });
+        }
         applyEmbedTrack(html5[0]);
         return;
       }
@@ -1005,6 +1023,7 @@ export function PlayerContainer({
       setEmbedProgress({ phase: "Preparing" });
       const controller = new AbortController();
       embedAbortRef.current = controller;
+      let aborted = false;
       try {
         const { tracks, bitmap } = await extractEmbeddedSubtitles(src, {
           signal: controller.signal,
@@ -1012,22 +1031,32 @@ export function PlayerContainer({
         });
         setEmbedTracks(tracks);
         setBitmapTracks(bitmap);
-        if (key) embedCacheRef.current.set(key, { tracks, bitmap });
+        if (key) {
+          embedCacheRef.current.set(key, { tracks, bitmap });
+          persistEmbedCacheEntry(key, { tracks, bitmap });
+        }
         if (tracks.length > 0) applyEmbedTrack(tracks[0]);
       } catch (err) {
         if (err instanceof ExtractError) {
           if (err.code === "aborted") {
+            aborted = true;
             toast.info("Detection cancelled");
           } else if (err.code === "bitmap-only") {
             const bmp = err.bitmap ?? [];
             setBitmapTracks(bmp);
             setEmbedTracks([]);
-            if (key) embedCacheRef.current.set(key, { tracks: [], bitmap: bmp });
+            if (key) {
+              embedCacheRef.current.set(key, { tracks: [], bitmap: bmp });
+              persistEmbedCacheEntry(key, { tracks: [], bitmap: bmp });
+            }
             toast.warning("Only bitmap subtitles found", {
               description: "PGS/VobSub can't be decoded here. Use STT or upload a .srt/.vtt.",
             });
           } else if (err.code === "no-tracks") {
-            if (key) embedCacheRef.current.set(key, { tracks: [], bitmap: [] });
+            if (key) {
+              embedCacheRef.current.set(key, { tracks: [], bitmap: [] });
+              persistEmbedCacheEntry(key, { tracks: [], bitmap: [] });
+            }
             if (!silentIfNone) toast.info("No embedded subtitle tracks in this file");
           } else {
             toast.error("Extraction failed", { description: err.message });
@@ -1039,7 +1068,9 @@ export function PlayerContainer({
       } finally {
         setEmbedBusy(false);
         setEmbedProgress(null);
-        setEmbedDetected(true);
+        // Only mark "detected" when the run actually completed. Aborting must
+        // leave the panel exactly where it was so the user can retry.
+        if (!aborted) setEmbedDetected(true);
         embedAbortRef.current = null;
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1052,6 +1083,7 @@ export function PlayerContainer({
     setEmbedTracks([]);
     setBitmapTracks([]);
     setEmbedDetected(false);
+    setSelectedEmbedKeys(new Set());
   }, [src]);
 
   // Auto-detect immediately after a local upload (blob: URL). Skips network
@@ -1063,6 +1095,57 @@ export function PlayerContainer({
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
+
+  // -------- Multi-track batch translation --------
+  const [batchBusy, setBatchBusy] = useState<{ done: number; total: number; label: string } | null>(null);
+  const runTranslateSelectedTracks = useCallback(async () => {
+    const targetLang = subtitleStyle.secondaryLang;
+    if (!targetLang || targetLang === "off") {
+      toast.error("Pick a Secondary language first", {
+        description: "Open Captions → Secondary language, then try again.",
+      });
+      return;
+    }
+    const targetLabel = LANG_LABELS[targetLang] ?? targetLang;
+    const chosen = embedTracks.filter((t) => selectedEmbedKeys.has(trackKey(t)));
+    if (chosen.length === 0) {
+      toast.info("Select at least one track");
+      return;
+    }
+    setBatchBusy({ done: 0, total: chosen.length, label: targetLabel });
+    let ok = 0;
+    for (let i = 0; i < chosen.length; i++) {
+      const t = chosen[i];
+      setBatchBusy({ done: i, total: chosen.length, label: targetLabel });
+      try {
+        const CHUNK = 20;
+        const lines = t.cues.map((c) => c.text);
+        const outLines: string[] = [...lines];
+        for (let s = 0; s < lines.length; s += CHUNK) {
+          const slice = lines.slice(s, s + CHUNK);
+          const r = await runTranslate(translateFn, {
+            lines: slice,
+            targetLang,
+            targetLabel,
+            sourceLang: t.lang || "auto",
+            glossary: getEntries(glossary, targetLang),
+          });
+          if ("error" in r && r.error) throw new Error(r.error);
+          for (let j = 0; j < r.lines.length; j++) outLines[s + j] = r.lines[j];
+        }
+        const translatedCuesLocal: Cue[] = t.cues.map((c, k) => ({ ...c, text: outLines[k] }));
+        const base = `${(title || "captions").replace(/[^\w.-]+/g, "_")}.${t.lang || "und"}-${targetLang}`;
+        downloadTextFile(`${base}.vtt`, "text/vtt", cuesToVtt(translatedCuesLocal));
+        ok++;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        toast.error(`Failed on "${t.title || `Track #${t.index}`}"`, { description: msg });
+      }
+    }
+    setBatchBusy(null);
+    if (ok > 0) toast.success(`Translated ${ok}/${chosen.length} track(s) → ${targetLabel}`);
+  }, [embedTracks, selectedEmbedKeys, subtitleStyle.secondaryLang, trackKey, translateFn, glossary, title]);
+
 
 
 
