@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  LANG_LABELS,
+  LANG_OPTIONS,
   type SubtitleLang,
   type SubtitleStyle,
   type SubtitlePosition,
@@ -24,8 +24,6 @@ const POSITIONS: { value: SubtitlePosition; label: string }[] = [
   { value: "middle", label: "Middle" },
   { value: "bottom", label: "Bottom" },
 ];
-
-const LANGS: SubtitleLang[] = ["off", "es", "fr", "de", "ja", "ar", "zh", "pt"];
 
 export function SubtitleSettings({
   style,
