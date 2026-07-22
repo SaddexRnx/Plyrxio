@@ -262,6 +262,7 @@ export function PlayerContainer({
 
   const anyOverlayOpen =
     summaryOpen || chatOpen || helpOpen || qualityOpen || ccStyleOpen || sourcesOpen;
+  const panelOverlayOpen = summaryOpen || chatOpen || helpOpen || sourcesOpen || aiSettingsOpen;
   const closeAllOverlays = useCallback(() => {
     setSummaryOpen(false);
     setChatOpen(false);
@@ -1466,7 +1467,7 @@ export function PlayerContainer({
       <motion.div
         animate={{ opacity: uiVisible ? 1 : 0, y: uiVisible ? 0 : 12 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className={uiVisible ? "" : "pointer-events-none"}
+          className={uiVisible && !panelOverlayOpen ? "" : "pointer-events-none"}
         data-player-controls
       >
         <PlayerControls
