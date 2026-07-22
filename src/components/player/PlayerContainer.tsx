@@ -39,6 +39,7 @@ import {
   parseYouTubeJson3,
 } from "@/lib/captions";
 import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
+import { loadSummary, makeVideoKey, saveSummary } from "@/lib/videoAiCache";
 
 const DEMO_VIDEO_ID = "vid_q3_earnings";
 const DURATION = 254;
