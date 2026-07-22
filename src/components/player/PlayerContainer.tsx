@@ -1452,6 +1452,7 @@ export function PlayerContainer({
           onToggleChat={() => setChatOpen((c) => !c)}
           chatOpen={chatOpen}
           onFullscreen={fs}
+          onPip={pip}
           qualityOpen={qualityOpen}
           onQualityOpenChange={setQualityOpen}
           ccStyleOpen={ccStyleOpen}
