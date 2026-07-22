@@ -4,6 +4,17 @@ import { generateText, Output, NoObjectGeneratedError } from "ai";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 import { formatTranscript } from "./videoAiFormat.server";
 
+function aiErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/payment required|402|credits?/i.test(message)) {
+    return "AI credits are exhausted. Add credits in workspace billing, then try again.";
+  }
+  if (/too many requests|429|rate.?limit/i.test(message)) {
+    return "AI is rate limited right now. Please wait a moment, then try again.";
+  }
+  return message || "AI request failed. Please try again.";
+}
+
 const CueSchema = z.object({
   start: z.number(),
   end: z.number(),
@@ -44,7 +55,7 @@ Transcript:
 ${transcript}`;
     try {
       const { output } = await generateText({
-        model: gateway("google/gemini-3.6-flash"),
+        model: gateway("google/gemini-3-flash-preview"),
         output: Output.object({ schema }),
         system:
           "You analyze video transcripts. Return only the requested structured JSON. Timestamps must be valid seconds within the video.",
@@ -60,7 +71,9 @@ ${transcript}`;
         actionItems: output.actionItems ?? [],
       };
     } catch (error) {
-      if (!NoObjectGeneratedError.isInstance(error)) throw error;
+      if (!NoObjectGeneratedError.isInstance(error)) {
+        return { tldr: "", chapters: [], actionItems: [], error: aiErrorMessage(error) };
+      }
       return { tldr: "", chapters: [], actionItems: [] };
     }
   });
@@ -107,7 +120,7 @@ User: ${data.question}
 Assistant:`;
     try {
       const { output } = await generateText({
-        model: gateway("google/gemini-3.6-flash"),
+        model: gateway("google/gemini-3-flash-preview"),
         output: Output.object({ schema }),
         system:
           "You answer questions about a video strictly from its transcript. Be concise and cite timestamps when relevant.",
@@ -119,7 +132,9 @@ Assistant:`;
           : null;
       return { reply: output.reply ?? "", seekSeconds: seek };
     } catch (error) {
-      if (!NoObjectGeneratedError.isInstance(error)) throw error;
+      if (!NoObjectGeneratedError.isInstance(error)) {
+        return { reply: aiErrorMessage(error), seekSeconds: null, error: true };
+      }
       return { reply: "Sorry — I couldn't generate a response for that.", seekSeconds: null };
     }
   });
@@ -155,7 +170,7 @@ Transcript:
 ${transcript}`;
     try {
       const { output } = await generateText({
-        model: gateway("google/gemini-3.6-flash"),
+        model: gateway("google/gemini-3-flash-preview"),
         output: Output.object({ schema }),
         system:
           "You infer speakers from a transcript. Return exactly one assignment per input line, in order.",
@@ -168,7 +183,6 @@ ${transcript}`;
       while (labels.length < count) labels.push(`Speaker ${labels.length + 1}`);
       return { speakerCount: count, labels, assignments };
     } catch (error) {
-      if (!NoObjectGeneratedError.isInstance(error)) throw error;
       return {
         speakerCount: 1,
         labels: ["Speaker"],

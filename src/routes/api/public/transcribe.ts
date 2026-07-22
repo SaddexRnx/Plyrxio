@@ -48,13 +48,21 @@ export const Route = createFileRoute("/api/public/transcribe")({
           "https://ai.gateway.lovable.dev/v1/audio/transcriptions",
           {
             method: "POST",
-            headers: { "Lovable-API-Key": key },
+            headers: {
+              "Lovable-API-Key": key,
+              "X-Lovable-AIG-SDK": "vercel-ai-sdk",
+            },
             body: upstream,
           },
         );
         if (!res.ok || !res.body) {
           const text = await res.text().catch(() => "");
-          return new Response(text || `Transcription failed (${res.status})`, {
+          const friendly = res.status === 402
+            ? "AI credits are exhausted. Add credits in workspace billing, then try again."
+            : res.status === 429
+              ? "AI is rate limited right now. Please wait a moment, then try again."
+              : text || `Transcription failed (${res.status})`;
+          return new Response(friendly, {
             status: res.status,
           });
         }

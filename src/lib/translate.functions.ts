@@ -3,6 +3,13 @@ import { z } from "zod";
 import { generateText, Output, NoObjectGeneratedError } from "ai";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 
+function aiErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/payment required|402|credits?/i.test(message)) return "AI credits are exhausted.";
+  if (/too many requests|429|rate.?limit/i.test(message)) return "AI is rate limited. Please retry in a moment.";
+  return message || "AI translation failed.";
+}
+
 const Input = z.object({
   lines: z.array(z.string().min(1)).min(1).max(200),
   targetLang: z.string().min(2).max(10),
@@ -21,14 +28,16 @@ export const translateLines = createServerFn({ method: "POST" })
     const prompt = `Translate every subtitle line to ${data.targetLabel} (${data.targetLang}). Preserve meaning, tone, brevity, order, and exactly ${data.lines.length} lines. Source language: ${data.sourceLang ?? "auto"}. Lines: ${JSON.stringify(data.lines)}`;
     try {
       const { output } = await generateText({
-        model: gateway("google/gemini-3.6-flash"),
+        model: gateway("google/gemini-3-flash-preview"),
         output: Output.object({ schema }),
         system: "You are a professional subtitle translator. Return only the requested structured result.",
         prompt,
       });
       return { lines: normalize(output.lines, data.lines) };
     } catch (error) {
-      if (!NoObjectGeneratedError.isInstance(error)) throw error;
+      if (!NoObjectGeneratedError.isInstance(error)) {
+        return { lines: data.lines, error: aiErrorMessage(error) };
+      }
       return { lines: normalize(parseFallback(error.text ?? ""), data.lines) };
     }
   });
