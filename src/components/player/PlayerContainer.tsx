@@ -1144,7 +1144,7 @@ export function PlayerContainer({
           currentTime={fmt(time)}
           duration={fmt(duration)}
           durationSec={duration}
-          highlights={highlights}
+          highlights={derivedHighlights}
           quality={quality}
           onQuality={(nextQuality) => {
             const current = videoRef.current?.currentTime ?? time;
@@ -1178,10 +1178,25 @@ export function PlayerContainer({
       <SummaryPanel
         open={summaryOpen}
         onClose={() => setSummaryOpen(false)}
-        onSeek={seekTime}
+        onSeekSeconds={seekSeconds}
+        summary={summary}
+        loading={summaryLoading}
+        error={summaryError}
+        onRegenerate={() => {
+          summarizedKeyRef.current = "";
+          setSummary(null);
+        }}
+        transcript={activeCues}
+        hasTranscript={activeCues.length > 0}
       />
 
-      <ChatOverlay open={chatOpen} onOpenChange={setChatOpen} onSeek={seekTime} />
+      <ChatOverlay
+        open={chatOpen}
+        onOpenChange={setChatOpen}
+        onSeekSeconds={seekSeconds}
+        transcript={activeCues}
+        title={title}
+      />
     </div>
   );
 }
