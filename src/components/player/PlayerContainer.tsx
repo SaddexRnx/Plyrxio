@@ -72,12 +72,23 @@ export function PlayerContainer({
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [qualityOpen, setQualityOpen] = useState(false);
+  const [ccStyleOpen, setCcStyleOpen] = useState(false);
   const [uiVisible, setUiVisible] = useState(true);
   const [burstKey, setBurstKey] = useState(0);
   const [burstIcon, setBurstIcon] = useState<"play" | "pause">("play");
   const ref = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const anyOverlayOpen = summaryOpen || chatOpen || helpOpen || qualityOpen || ccStyleOpen;
+  const closeAllOverlays = useCallback(() => {
+    setSummaryOpen(false);
+    setChatOpen(false);
+    setHelpOpen(false);
+    setQualityOpen(false);
+    setCcStyleOpen(false);
+  }, []);
 
   useEffect(() => {
     if (src) return; // real video drives its own time via events
