@@ -13,7 +13,6 @@ import {
   PictureInPicture2,
   Check,
   Sparkles,
-  MoreHorizontal,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -186,7 +185,7 @@ export function PlayerControls({
       </TooltipProvider>
 
       {/* Buttons row */}
-      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 text-white sm:flex sm:gap-1.5 md:gap-2">
+      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 text-white sm:flex sm:gap-1.5 md:gap-2">
         <div className="flex min-w-0 items-center gap-1 sm:contents sm:gap-1.5 md:gap-2">
           <ControlButton onClick={onTogglePlay} label={playing ? "Pause" : "Play"}>
           <AnimatePresence mode="wait" initial={false}>
@@ -226,25 +225,7 @@ export function PlayerControls({
           <Maximize2 className="h-4 w-4" />
         </ControlButton>
 
-        <button
-          type="button"
-          aria-label="More player tools"
-          title="More player tools"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            setMobileToolsOpen((open) => !open);
-          }}
-          className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition sm:hidden ${
-            mobileToolsOpen ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
-          }`}
-        >
-          <MoreHorizontal className="h-4 w-4" />
-        </button>
-
-        <div className="col-span-3 grid grid-cols-6 gap-1 sm:hidden">
+        <div className="col-span-2 grid grid-cols-6 gap-1 sm:hidden">
           <ControlButton active={subsOn} onClick={onToggleSubs} label="Captions">
             <Captions className="h-4 w-4" />
           </ControlButton>
@@ -276,7 +257,7 @@ export function PlayerControls({
           ) : <span />}
         </div>
 
-        <div className="col-span-3 mt-1 hidden min-w-0 items-center gap-0.5 overflow-x-auto overscroll-contain no-scrollbar pr-1 sm:col-span-1 sm:mt-0 sm:ml-auto sm:flex sm:gap-1.5 md:gap-2 [&>*]:shrink-0">
+        <div className="col-span-2 mt-1 hidden min-w-0 items-center gap-0.5 overflow-x-auto overscroll-contain no-scrollbar pr-1 sm:col-span-1 sm:mt-0 sm:ml-auto sm:flex sm:gap-1.5 md:gap-2 [&>*]:shrink-0">
 
           <ControlButton
             active={subsOn}
