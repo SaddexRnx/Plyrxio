@@ -207,6 +207,7 @@ export function PlayerContainer({
           src={src}
           autoPlay={false}
           playsInline
+          preload="metadata"
           onClick={togglePlay}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
@@ -216,6 +217,14 @@ export function PlayerContainer({
             if (Number.isFinite(d) && d > 0) setDuration(d);
             e.currentTarget.volume = volume / 100;
             e.currentTarget.muted = muted;
+          }}
+          onDurationChange={(e) => {
+            const d = e.currentTarget.duration;
+            if (Number.isFinite(d) && d > 0) setDuration(d);
+          }}
+          onCanPlay={(e) => {
+            const d = e.currentTarget.duration;
+            if (Number.isFinite(d) && d > 0) setDuration(d);
           }}
           onEnded={() => setPlaying(false)}
           onError={() => {
