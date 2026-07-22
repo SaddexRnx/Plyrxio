@@ -404,6 +404,8 @@ export function PlayerContainer({
     setSummary(null);
     setSummaryError(null);
     summarizedKeyRef.current = "";
+    setSpeakers(null);
+    speakersKeyRef.current = "";
     setAutoTranscribeAttempted(false);
     sttAbortRef.current?.abort();
     sttAbortRef.current = null;
