@@ -49,7 +49,7 @@ export function ChatOverlay({
   return (
     <>
       <AnimatePresence>
-        {!open && (
+        {!isOpen && (
           <motion.button
             key="bubble"
             initial={{ opacity: 0, scale: 0.6 }}
@@ -66,7 +66,7 @@ export function ChatOverlay({
       </AnimatePresence>
 
       <AnimatePresence>
-        {open && (
+        {isOpen && (
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
