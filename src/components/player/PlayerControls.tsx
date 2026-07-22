@@ -11,6 +11,7 @@ import {
   Maximize2,
   PictureInPicture2,
   Check,
+  Sparkles,
 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -58,6 +59,8 @@ export function PlayerControls({
   onCcStyleOpenChange,
   subtitleMode,
   onSubtitleModeChange,
+  onOpenAiSettings,
+  customAiOn,
 }: {
   playing: boolean;
   onTogglePlay: () => void;
@@ -90,6 +93,8 @@ export function PlayerControls({
   onCcStyleOpenChange?: (open: boolean) => void;
   subtitleMode: "single" | "double";
   onSubtitleModeChange: (mode: "single" | "double") => void;
+  onOpenAiSettings?: () => void;
+  customAiOn?: boolean;
 }) {
   const [hoverPct, setHoverPct] = useState<number | null>(null);
 
@@ -226,6 +231,15 @@ export function PlayerControls({
           <ControlButton active={chatOpen} onClick={onToggleChat} label="AI Chat">
             <MessageSquare className="h-4 w-4" />
           </ControlButton>
+          {onOpenAiSettings && (
+            <ControlButton
+              active={customAiOn}
+              onClick={onOpenAiSettings}
+              label={customAiOn ? "AI provider (custom on)" : "AI provider"}
+            >
+              <Sparkles className="h-4 w-4" />
+            </ControlButton>
+          )}
 
           <DropdownMenu open={qualityOpen} onOpenChange={onQualityOpenChange}>
             <DropdownMenuTrigger asChild>
