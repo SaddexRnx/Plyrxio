@@ -43,7 +43,7 @@ import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
 const DEMO_VIDEO_ID = "vid_q3_earnings";
 const DURATION = 254;
 
-const highlights: Highlight[] = [
+const DEMO_HIGHLIGHTS: Highlight[] = [
   { pct: 9, label: "Introduction & agenda", time: "00:24" },
   { pct: 28, label: "Q3 revenue breakdown", time: "01:11" },
   { pct: 52, label: "Budget & operating margin", time: "02:12" },
