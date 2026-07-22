@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { X, Languages, Sparkles, ShoppingBag, Cpu, ArrowRight } from "lucide-react";
+import { X, Languages, Sparkles, ShoppingBag, Cpu, ArrowRight, Type } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,9 +9,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { Video } from "./mockData";
+import { SubtitleStyleControls } from "@/components/player/SubtitleSettings";
+import { SubtitleOverlay } from "@/components/player/SubtitleOverlay";
+import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle } from "@/components/player/subtitleStyle";
+import { loadSubtitleStyle, saveSubtitleStyle } from "@/components/player/subtitleStorage";
 
 function Row({
   icon: Icon,
