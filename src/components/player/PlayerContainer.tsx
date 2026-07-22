@@ -1282,8 +1282,37 @@ export function PlayerContainer({
               </button>
             </div>
 
-            {/* Extract action */}
+            {/* Upload subtitle file — skips STT entirely */}
             <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-white/90">
+                <Download className="h-3.5 w-3.5 rotate-180" />
+                Upload subtitles (.srt / .vtt)
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[11px] text-white/50">
+                  Skip transcription — translate an existing file straight into your target language.
+                </div>
+                <input
+                  ref={subFileRef}
+                  type="file"
+                  accept=".srt,.vtt,text/vtt,application/x-subrip,text/plain"
+                  className="hidden"
+                  onChange={(e) => {
+                    void onUploadSubs(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  onClick={() => subFileRef.current?.click()}
+                  className="rounded-md bg-white px-3 py-1.5 text-xs font-medium text-black transition hover:bg-white/90"
+                >
+                  Choose file
+                </button>
+              </div>
+            </div>
+
+            {/* Extract action */}
+            <div className="mt-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
               <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-white/90">
                 <Youtube className="h-3.5 w-3.5" />
                 Extract from YouTube
@@ -1320,6 +1349,11 @@ export function PlayerContainer({
               <div className="flex items-center justify-between gap-2">
                 <div className="text-[11px] text-white/50">
                   Runs on the current audio. Best on local files (≤ 20 MB).
+                  {duration > 0 && (
+                    <div className="mt-0.5 text-white/40">
+                      ≈ {Math.max(1, Math.ceil(duration / 60))} min of audio · uses built-in AI credits.
+                    </div>
+                  )}
                 </div>
                 {stt.active ? (
                   <button
@@ -1339,7 +1373,9 @@ export function PlayerContainer({
                 )}
               </div>
               {stt.phase === "error" && stt.error && (
-                <div className="mt-2 text-[11px] text-red-300/90">{stt.error}</div>
+                <div className="mt-2 rounded-md border border-red-400/30 bg-red-400/10 px-2 py-1.5 text-[11px] leading-snug text-red-200/90">
+                  {stt.error}
+                </div>
               )}
             </div>
           </motion.div>
