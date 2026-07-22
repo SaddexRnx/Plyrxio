@@ -175,8 +175,9 @@ export function PlayerControls({
       </TooltipProvider>
 
       {/* Buttons row */}
-      <div className="mt-2 flex items-center gap-1 text-white sm:gap-1.5 md:gap-2">
-        <ControlButton onClick={onTogglePlay} label={playing ? "Pause" : "Play"}>
+      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 text-white sm:flex sm:gap-1.5 md:gap-2">
+        <div className="flex min-w-0 items-center gap-1 sm:contents sm:gap-1.5 md:gap-2">
+          <ControlButton onClick={onTogglePlay} label={playing ? "Pause" : "Play"}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={playing ? "pause" : "play"}
@@ -189,32 +190,32 @@ export function PlayerControls({
               {playing ? <Pause className="h-4 w-4" fill="currentColor" /> : <Play className="ml-0.5 h-4 w-4" fill="currentColor" />}
             </motion.span>
           </AnimatePresence>
+          </ControlButton>
+
+          <div className="group flex shrink-0 items-center gap-1 sm:gap-2">
+            <ControlButton onClick={onToggleMute} label={muted ? "Unmute" : "Mute"}>
+              {muted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            </ControlButton>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={muted ? 0 : volume}
+              onChange={(e) => onVolume(Number(e.target.value))}
+              className="volume-slider hidden h-1 w-0 cursor-pointer appearance-none rounded-full bg-white/20 transition-all group-hover:w-20 md:block"
+            />
+          </div>
+
+          <div className="min-w-0 truncate font-mono text-[10px] text-white/80 sm:ml-1 sm:block sm:shrink-0 sm:text-xs">
+            {currentTime} <span className="text-white/40">/</span> {duration}
+          </div>
+        </div>
+
+        <ControlButton className="sm:hidden" onClick={onFullscreen} label="Fullscreen">
+          <Maximize2 className="h-4 w-4" />
         </ControlButton>
 
-        <div className="group hidden items-center gap-2 sm:flex">
-          <ControlButton onClick={onToggleMute} label={muted ? "Unmute" : "Mute"}>
-            {muted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-          </ControlButton>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={muted ? 0 : volume}
-            onChange={(e) => onVolume(Number(e.target.value))}
-            className="volume-slider hidden h-1 w-0 cursor-pointer appearance-none rounded-full bg-white/20 transition-all group-hover:w-20 md:block"
-          />
-        </div>
-        <div className="sm:hidden">
-          <ControlButton onClick={onToggleMute} label={muted ? "Unmute" : "Mute"}>
-            {muted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-          </ControlButton>
-        </div>
-
-        <div className="ml-1 hidden shrink-0 select-none font-mono text-[10px] text-white/80 sm:block sm:text-xs">
-          {currentTime} <span className="text-white/40">/</span> {duration}
-        </div>
-
-        <div className="ml-auto flex min-w-0 items-center gap-0.5 overflow-x-auto no-scrollbar sm:gap-1.5 md:gap-2 [&>*]:shrink-0">
+        <div className="col-span-2 mt-1 flex min-w-0 items-center gap-0.5 overflow-x-auto overscroll-contain no-scrollbar pr-1 sm:col-span-1 sm:mt-0 sm:ml-auto sm:gap-1.5 md:gap-2 [&>*]:shrink-0">
 
           <ControlButton
             active={subsOn}
@@ -234,7 +235,7 @@ export function PlayerControls({
           <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
             <FileText className="h-4 w-4" />
           </ControlButton>
-          <ControlButton active={chatOpen} onClick={onToggleChat} label="AI Chat">
+          <ControlButton className="hidden sm:grid" active={chatOpen} onClick={onToggleChat} label="AI Chat">
             <MessageSquare className="h-4 w-4" />
           </ControlButton>
           {onOpenAiSettings && (
@@ -282,7 +283,7 @@ export function PlayerControls({
               <PictureInPicture2 className="h-4 w-4" />
             </ControlButton>
           )}
-          <ControlButton onClick={onFullscreen} label="Fullscreen">
+          <ControlButton className="hidden sm:grid" onClick={onFullscreen} label="Fullscreen">
             <Maximize2 className="h-4 w-4" />
           </ControlButton>
         </div>
@@ -304,11 +305,13 @@ function ControlButton({
   onClick,
   active,
   label,
+  className = "",
 }: {
   children: React.ReactNode;
   onClick?: () => void;
   active?: boolean;
   label: string;
+  className?: string;
 }) {
   return (
     <motion.button
@@ -317,7 +320,7 @@ function ControlButton({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition sm:h-9 sm:w-9 ${
+      className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition sm:h-9 sm:w-9 ${className} ${
         active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
       }`}
     >
