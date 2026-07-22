@@ -123,3 +123,57 @@ Assistant:`;
       return { reply: "Sorry — I couldn't generate a response for that.", seekSeconds: null };
     }
   });
+
+// ---- Inferred speaker labels ---------------------------------------------
+// gpt-4o-mini-transcribe does not diarize, so we ask an LLM to segment the
+// transcript into likely speakers based on style/turn-taking cues.
+const SpeakerInput = z.object({
+  cues: z.array(CueSchema).min(2).max(2000),
+  title: z.string().optional(),
+});
+
+export const inferSpeakers = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => SpeakerInput.parse(data))
+  .handler(async ({ data }) => {
+    const key = process.env.LOVABLE_API_KEY;
+    if (!key) throw new Error("Missing LOVABLE_API_KEY");
+    const gateway = createLovableAiGatewayProvider(key);
+    const transcript = data.cues
+      .map((c, i) => `${i}: ${c.text.replace(/\s+/g, " ").trim()}`)
+      .join("\n");
+    const schema = z.object({
+      speakerCount: z.number().int().min(1).max(8),
+      labels: z.array(z.string()).max(8),
+      // One 0-based speaker index per cue, in the same order as input.
+      assignments: z.array(z.number().int().min(0).max(7)),
+    });
+    const prompt = `You are labeling likely speakers in a video transcript. The lines are indexed 0..${data.cues.length - 1}${data.title ? ` from "${data.title}"` : ""}.
+
+Guess how many distinct speakers there are (1-8) using turn-taking, addressing, tone, and question/answer patterns. Then assign each cue to exactly one speaker index (0-based). Prefer short, human-friendly labels like "Host", "Guest", "Narrator", "Speaker 2". If only one person is speaking, return speakerCount=1 and all zeros.
+
+Transcript:
+${transcript}`;
+    try {
+      const { output } = await generateText({
+        model: gateway("google/gemini-3.6-flash"),
+        output: Output.object({ schema }),
+        system:
+          "You infer speakers from a transcript. Return exactly one assignment per input line, in order.",
+        prompt,
+      });
+      const assignments = output.assignments.slice(0, data.cues.length);
+      while (assignments.length < data.cues.length) assignments.push(0);
+      const count = Math.max(1, Math.min(output.speakerCount, 8));
+      const labels = (output.labels ?? []).slice(0, count);
+      while (labels.length < count) labels.push(`Speaker ${labels.length + 1}`);
+      return { speakerCount: count, labels, assignments };
+    } catch (error) {
+      if (!NoObjectGeneratedError.isInstance(error)) throw error;
+      return {
+        speakerCount: 1,
+        labels: ["Speaker"],
+        assignments: data.cues.map(() => 0),
+      };
+    }
+  });
+
