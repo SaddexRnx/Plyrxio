@@ -379,6 +379,7 @@ export function PlayerContainer({
           onToggleMute={() => setMuted((m) => !m)}
           currentTime={fmt(time)}
           duration={fmt(duration)}
+          durationSec={duration}
           highlights={highlights}
           quality={quality}
           onQuality={setQuality}
