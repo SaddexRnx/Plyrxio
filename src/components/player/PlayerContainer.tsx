@@ -27,6 +27,8 @@ import {
 import { loadSubtitleStyle } from "./subtitleStorage";
 import { loadPlayerPrefs, savePlayerPrefs } from "@/lib/playerPrefs";
 import { translateLines } from "@/lib/translate.functions";
+import { summarizeVideo } from "@/lib/videoAi.functions";
+import type { SummaryData } from "./SummaryPanel";
 import { splitMediaIntoAudioChunks } from "@/lib/audioChunks";
 import {
   type Cue,
@@ -41,7 +43,7 @@ import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
 const DEMO_VIDEO_ID = "vid_q3_earnings";
 const DURATION = 254;
 
-const highlights: Highlight[] = [
+const DEMO_HIGHLIGHTS: Highlight[] = [
   { pct: 9, label: "Introduction & agenda", time: "00:24" },
   { pct: 28, label: "Q3 revenue breakdown", time: "01:11" },
   { pct: 52, label: "Budget & operating margin", time: "02:12" },
@@ -189,6 +191,14 @@ export function PlayerContainer({
   const [translateProgress, setTranslateProgress] = useState(0);
   const translationStatus = useRef<Record<string, "pending" | "done">>({});
   const translateFn = useServerFn(translateLines);
+  const summarizeFn = useServerFn(summarizeVideo);
+
+  // AI summary state (TL;DR + chapters + action items) derived from the transcript.
+  const [summary, setSummary] = useState<SummaryData | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const summarizedKeyRef = useRef<string>("");
+  const [autoTranscribeAttempted, setAutoTranscribeAttempted] = useState(false);
 
   const anyOverlayOpen =
     summaryOpen || chatOpen || helpOpen || qualityOpen || ccStyleOpen || sourcesOpen;
@@ -373,9 +383,20 @@ export function PlayerContainer({
     setAiTranslations({});
     translationStatus.current = {};
     setPlaybackSrc(src);
+    setSummary(null);
+    setSummaryError(null);
+    summarizedKeyRef.current = "";
+    setAutoTranscribeAttempted(false);
     sttAbortRef.current?.abort();
     sttAbortRef.current = null;
   }, [src]);
+
+  const seekSeconds = useCallback((s: number) => {
+    const t = Math.max(0, s);
+    setTime(t);
+    const v = videoRef.current;
+    if (v) v.currentTime = t;
+  }, []);
 
   const seekPct = useCallback(
     (p: number) => {
@@ -497,6 +518,63 @@ export function PlayerContainer({
   const activeIdx = useMemo(() => {
     return findActiveCueIdx(activeCues, time);
   }, [activeCues, time]);
+
+  // -------- AI summary from transcript --------
+  useEffect(() => {
+    if (activeCues.length === 0) {
+      summarizedKeyRef.current = "";
+      setSummary(null);
+      setSummaryError(null);
+      return;
+    }
+    const key = `${effectiveSource}:${activeCues.length}:${activeCues[0]?.text.slice(0, 40)}`;
+    if (summarizedKeyRef.current === key) return;
+    summarizedKeyRef.current = key;
+    let cancelled = false;
+    setSummaryLoading(true);
+    setSummaryError(null);
+    summarizeFn({
+      data: {
+        title,
+        duration: duration || undefined,
+        cues: activeCues.map((c) => ({ start: c.start, end: c.end, text: c.text })),
+      },
+    })
+      .then((res) => {
+        if (cancelled) return;
+        setSummary(res);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        setSummaryError(msg);
+        summarizedKeyRef.current = "";
+      })
+      .finally(() => {
+        if (!cancelled) setSummaryLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCues, effectiveSource, summarizeFn, title, duration]);
+
+  // -------- Progress bar highlights from AI chapters (fall back to demo) --------
+  const derivedHighlights: Highlight[] = useMemo(() => {
+    if (summary?.chapters?.length && duration > 0) {
+      return summary.chapters
+        .filter((c) => c.seconds >= 0 && c.seconds <= duration)
+        .map((c) => {
+          const m = Math.floor(c.seconds / 60);
+          const s = Math.floor(c.seconds % 60);
+          return {
+            pct: (c.seconds / duration) * 100,
+            label: c.label,
+            time: `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`,
+          };
+        });
+    }
+    return isDemo ? DEMO_HIGHLIGHTS : [];
+  }, [summary, duration, isDemo]);
 
   const primaryText =
     effectiveSource === "builtin"
@@ -658,6 +736,21 @@ export function PlayerContainer({
       }
     } finally { /* request cleanup is handled by AbortController */ }
   }, [src, stt.active, duration]);
+
+  // Auto-transcribe when a new src loads and no captions are available yet.
+  // Best-effort — silently gives up on CORS/format failures.
+  useEffect(() => {
+    if (!src || isDemo) return;
+    if (autoTranscribeAttempted) return;
+    if (aiCues.length > 0 || extractedCues.length > 0) return;
+    if (stt.active) return;
+    if (!duration || duration <= 0) return;
+    const t = setTimeout(() => {
+      setAutoTranscribeAttempted(true);
+      void runTranscribe();
+    }, 800);
+    return () => clearTimeout(t);
+  }, [src, isDemo, autoTranscribeAttempted, aiCues.length, extractedCues.length, stt.active, duration, runTranscribe]);
 
   const cancelTranscribe = useCallback(() => {
     sttAbortRef.current?.abort();
@@ -1123,7 +1216,7 @@ export function PlayerContainer({
           currentTime={fmt(time)}
           duration={fmt(duration)}
           durationSec={duration}
-          highlights={highlights}
+          highlights={derivedHighlights}
           quality={quality}
           onQuality={(nextQuality) => {
             const current = videoRef.current?.currentTime ?? time;
@@ -1157,10 +1250,25 @@ export function PlayerContainer({
       <SummaryPanel
         open={summaryOpen}
         onClose={() => setSummaryOpen(false)}
-        onSeek={seekTime}
+        onSeekSeconds={seekSeconds}
+        summary={summary}
+        loading={summaryLoading}
+        error={summaryError}
+        onRegenerate={() => {
+          summarizedKeyRef.current = "";
+          setSummary(null);
+        }}
+        transcript={activeCues}
+        hasTranscript={activeCues.length > 0}
       />
 
-      <ChatOverlay open={chatOpen} onOpenChange={setChatOpen} onSeek={seekTime} />
+      <ChatOverlay
+        open={chatOpen}
+        onOpenChange={setChatOpen}
+        onSeekSeconds={seekSeconds}
+        transcript={activeCues}
+        title={title}
+      />
     </div>
   );
 }
