@@ -1055,15 +1055,7 @@ export function PlayerContainer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            onClick={(e) => {
-              e.stopPropagation();
-              setHasStarted(true);
-              const v = videoRef.current;
-              if (v) {
-                v.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
-              }
-            }}
-            className="absolute inset-0 z-[15] flex cursor-pointer flex-col items-center justify-center bg-black/40 backdrop-blur-xl"
+            className="pointer-events-none absolute inset-0 z-[15] flex flex-col items-center justify-center bg-black/40 backdrop-blur-xl"
           >
             <motion.div
               initial={{ opacity: 0, y: -8 }}
@@ -1079,7 +1071,15 @@ export function PlayerContainer({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ delay: 0.1, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="grid h-20 w-20 place-items-center rounded-full border border-white/20 bg-white/10 text-white shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] backdrop-blur-md transition hover:scale-105 hover:bg-white/20 sm:h-24 sm:w-24"
+              onClick={(e) => {
+                e.stopPropagation();
+                setHasStarted(true);
+                const v = videoRef.current;
+                if (v) {
+                  v.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+                }
+              }}
+              className="pointer-events-auto grid h-20 w-20 cursor-pointer place-items-center rounded-full border border-white/20 bg-white/10 text-white shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] backdrop-blur-md transition hover:scale-105 hover:bg-white/20 sm:h-24 sm:w-24"
             >
               <Play className="h-8 w-8 translate-x-[2px] fill-white sm:h-10 sm:w-10" />
             </motion.div>
