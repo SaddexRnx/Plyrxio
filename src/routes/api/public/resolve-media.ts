@@ -52,7 +52,10 @@ export const Route = createFileRoute("/api/public/resolve-media")({
         try {
           if (/(^|\.)imdb\.com$/i.test(url.hostname)) return Response.json(await resolveImdb(url));
           if (/\.(mp4|webm|mov|m4v|mp3|wav|m4a|ogg|flac)(?:$|\?)/i.test(url.href)) {
-            return Response.json({ title: decodeURIComponent(url.pathname.split("/").pop() || "Media"), url: url.href });
+            return Response.json({
+              title: decodeURIComponent(url.pathname.split("/").pop() || "Media"),
+              url: proxy(url.href),
+            });
           }
           return Response.json(
             { error: "This is a webpage, not a direct media file. IMDb video pages are supported; for other sites use a direct media URL or upload the file." },

@@ -53,7 +53,7 @@ export function CustomAiDialog({
         <p className="mb-4 text-xs text-white/50">
           Point Plyrxio at any OpenAI-compatible endpoint (OpenAI, Groq,
           OpenRouter, Together, …). Your key is saved only in this browser and
-          relayed per request so providers that block browser CORS still work.
+          relayed without being stored so providers that block browser CORS still work.
         </p>
 
         <label className="mb-3 flex items-center justify-between text-xs">
