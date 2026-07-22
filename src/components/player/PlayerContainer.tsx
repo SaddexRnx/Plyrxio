@@ -52,11 +52,19 @@ import {
 const DEMO_VIDEO_ID = "vid_q3_earnings";
 const DURATION = 254;
 
-// Human-friendly ETA readout for a progress bar. `startedAt` is ms epoch.
-function fmtEta(startedAt: number, progress: number) {
-  if (!startedAt || progress <= 0) return "estimating…";
+// Human-friendly ETA readout. Uses measured extrapolation once progress is
+// meaningful (>=15%); before that, falls back to an expected total derived
+// from the video duration so we don't show absurd numbers like "21m" while
+// the uploader is still stuck at 6%.
+function fmtEta(startedAt: number, progress: number, videoDurationSec = 0) {
+  if (!startedAt) return "estimating…";
   const elapsedMs = Date.now() - startedAt;
-  const totalMs = elapsedMs / Math.max(progress, 1) * 100;
+  // Rule of thumb: STT takes ~0.5x realtime, plus a small fixed overhead.
+  const expectedTotalMs = Math.max(20_000, videoDurationSec * 500 + 8_000);
+  const measuredTotalMs = progress > 0 ? (elapsedMs / progress) * 100 : Infinity;
+  const totalMs = progress >= 15
+    ? measuredTotalMs
+    : Math.max(expectedTotalMs, elapsedMs + 5_000);
   const remainingMs = Math.max(0, totalMs - elapsedMs);
   const s = Math.round(remainingMs / 1000);
   if (s < 60) return `${s}s remaining`;
@@ -64,6 +72,7 @@ function fmtEta(startedAt: number, progress: number) {
   const r = s % 60;
   return `${m}m ${String(r).padStart(2, "0")}s remaining`;
 }
+
 
 function friendlyAiMessage(error: unknown) {
   const msg = error instanceof Error ? error.message : String(error);
@@ -1360,7 +1369,7 @@ export function PlayerContainer({
                 </div>
                 <div className="mb-1.5 flex justify-between text-[10px] font-medium tabular-nums text-white/60">
                   <span>{stt.progress}%</span>
-                  <span>{fmtEta(stt.startedAt, stt.progress)}</span>
+                  <span>{fmtEta(stt.startedAt, stt.progress, duration)}</span>
                 </div>
                 {stt.partial && (
                   <div className="line-clamp-2 text-[11px] italic text-white/60">
