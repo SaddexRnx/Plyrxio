@@ -1063,7 +1063,7 @@ export function PlayerContainer({
                 v.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
               }
             }}
-            className="absolute inset-0 z-30 flex cursor-pointer flex-col items-center justify-center bg-black/40 backdrop-blur-xl"
+            className="absolute inset-0 z-[15] flex cursor-pointer flex-col items-center justify-center bg-black/40 backdrop-blur-xl"
           >
             <motion.div
               initial={{ opacity: 0, y: -8 }}
