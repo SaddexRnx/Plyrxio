@@ -235,7 +235,7 @@ export function PlayerControls({
           <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
             <FileText className="h-4 w-4" />
           </ControlButton>
-          <ControlButton className="hidden sm:grid" active={chatOpen} onClick={onToggleChat} label="AI Chat">
+          <ControlButton className="max-sm:hidden" active={chatOpen} onClick={onToggleChat} label="AI Chat">
             <MessageSquare className="h-4 w-4" />
           </ControlButton>
           {onOpenAiSettings && (
@@ -283,7 +283,7 @@ export function PlayerControls({
               <PictureInPicture2 className="h-4 w-4" />
             </ControlButton>
           )}
-          <ControlButton className="hidden sm:grid" onClick={onFullscreen} label="Fullscreen">
+          <ControlButton className="max-sm:hidden" onClick={onFullscreen} label="Fullscreen">
             <Maximize2 className="h-4 w-4" />
           </ControlButton>
         </div>
