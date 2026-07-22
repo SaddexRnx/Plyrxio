@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, AlertTriangle, FileVideo, X } from "lucide-react";
+import { ArrowLeft, AlertTriangle, FileVideo, Link2, Play, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PlayerContainer } from "@/components/player/PlayerContainer";
