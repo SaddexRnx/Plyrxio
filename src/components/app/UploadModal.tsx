@@ -129,24 +129,27 @@ export function UploadModal({
                   onClick={() => {
                     const trimmed = url.trim();
                     if (!trimmed) return;
-                    if (/\.(mp4|webm|ogg|mov|m4v|mp3|wav|m4a)(\?|$)/i.test(trimmed)) {
-                      try {
-                        sessionStorage.setItem(
-                          "omniplayer:localMedia",
-                          JSON.stringify({
-                            url: trimmed,
-                            name: trimmed.split("/").pop() ?? "Remote media",
-                            type: "",
-                          }),
-                        );
-                      } catch { /* ignore */ }
-                      toast.success("Opening in player");
-                      onOpenChange(false);
-                      void navigate({ to: "/player-preview" });
-                    } else {
-                      toast.success("URL queued for ingestion");
-                      onOpenChange(false);
+                    try {
+                      new URL(trimmed);
+                    } catch {
+                      toast.error("Invalid URL");
+                      return;
                     }
+                    try {
+                      sessionStorage.setItem(
+                        "omniplayer:localMedia",
+                        JSON.stringify({
+                          url: trimmed,
+                          name: decodeURIComponent(
+                            new URL(trimmed).pathname.split("/").pop() || trimmed,
+                          ),
+                          type: "",
+                        }),
+                      );
+                    } catch { /* ignore */ }
+                    toast.success("Opening in player");
+                    onOpenChange(false);
+                    void navigate({ to: "/player-preview" });
                   }}
                   className="bg-white text-black hover:bg-white/90"
                 >
