@@ -1369,7 +1369,7 @@ export function PlayerContainer({
                 </div>
                 <div className="mb-1.5 flex justify-between text-[10px] font-medium tabular-nums text-white/60">
                   <span>{stt.progress}%</span>
-                  <span>{fmtEta(stt.startedAt, stt.progress)}</span>
+                  <span>{fmtEta(stt.startedAt, stt.progress, duration)}</span>
                 </div>
                 {stt.partial && (
                   <div className="line-clamp-2 text-[11px] italic text-white/60">
