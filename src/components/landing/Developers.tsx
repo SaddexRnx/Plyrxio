@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Reveal } from "./motion-primitives";
 import { Check, Copy } from "lucide-react";
-
-const DEMO_VIDEO = "https://archive.org/download/nasa_eclips_100909/NASA41_Launchpad_Venus_Transit.ia.mp4";
+import { pickRandomDemo } from "@/lib/demoVideos";
 
 function highlight(code: string) {
   const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -23,7 +22,8 @@ export function Developers() {
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
 
-  const [videoUrl, setVideoUrl] = useState(DEMO_VIDEO);
+  const defaultDemo = useMemo(() => pickRandomDemo().url, []);
+  const [videoUrl, setVideoUrl] = useState(defaultDemo);
   const [copied, setCopied] = useState<string | null>(null);
 
   const embedSrc = useMemo(
