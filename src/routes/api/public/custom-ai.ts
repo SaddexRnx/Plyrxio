@@ -88,6 +88,23 @@ export const Route = createFileRoute("/api/public/custom-ai")({
         let input: z.infer<typeof InputSchema>;
         try {
           input = InputSchema.parse(await request.json());
+          // Embed-mode passthrough: swap `__embed:<token>` for the real API key
+          // stored server-side against the user that owns this embed token.
+          if (input.apiKey.startsWith("__embed:")) {
+            const token = input.apiKey.slice("__embed:".length);
+            const { decodeEmbedToken, decryptFor } = await import("@/lib/crypto.server");
+            const decoded = decodeEmbedToken(token);
+            if (!decoded) return handledError("Invalid embed key.", 401);
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            const [{ data: profile }, { data: settings }] = await Promise.all([
+              supabaseAdmin.from("profiles").select("trial_expires_at").eq("id", decoded.userId).maybeSingle(),
+              supabaseAdmin.from("user_ai_settings").select("api_key_encrypted, base_url").eq("user_id", decoded.userId).maybeSingle(),
+            ]);
+            if (!profile || new Date(profile.trial_expires_at).getTime() <= Date.now()) return handledError("Trial expired.", 403);
+            if (!settings?.api_key_encrypted) return handledError("Owner has not set an AI key.", 424);
+            try { input = { ...input, apiKey: decryptFor("AI_KEY_SECRET", settings.api_key_encrypted), baseUrl: settings.base_url ?? input.baseUrl }; }
+            catch { return handledError("Failed to unlock AI key.", 500); }
+          }
           completionUrl(input.baseUrl);
         } catch (error) {
           return handledError(
