@@ -333,12 +333,10 @@ export function PlayerContainer({
       const c = chunks[idx];
       try {
         const r = await runTranslate(translateFn, {
-          data: {
-            lines: c.lines,
-            targetLang: lang,
-            targetLabel: label,
-            sourceLang: "en",
-          },
+          lines: c.lines,
+          targetLang: lang,
+          targetLabel: label,
+          sourceLang: "en",
         });
         if (cancelled) return;
         if ("error" in r && r.error) {
