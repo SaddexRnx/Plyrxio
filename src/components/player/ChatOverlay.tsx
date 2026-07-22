@@ -16,6 +16,17 @@ function fmtSec(sec: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+function friendlyAiMessage(error: unknown) {
+  const msg = error instanceof Error ? error.message : String(error);
+  if (/payment required|402|credits?/i.test(msg)) {
+    return "AI credits are exhausted. Add credits in workspace billing, then try again.";
+  }
+  if (/too many requests|429|rate.?limit/i.test(msg)) {
+    return "AI is rate limited right now. Please wait a moment, then try again.";
+  }
+  return msg || "AI chat failed. Please try again.";
+}
+
 export function ChatOverlay({
   onSeekSeconds,
   open,
@@ -91,16 +102,16 @@ export function ChatOverlay({
           question: text,
         },
       });
+      if ("error" in res && res.error) {
+        toast.error("AI chat unavailable", { description: res.reply });
+      }
       setMessages((m) => [
         ...m,
         { role: "assistant", text: res.reply || "(no response)", seekSeconds: res.seekSeconds },
       ]);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes("429")) toast.error("Rate limited", { description: "Please retry in a moment." });
-      else if (msg.includes("402"))
-        toast.error("AI credits exhausted", { description: "Add credits in workspace billing." });
-      else toast.error("AI chat failed", { description: msg });
+      const msg = friendlyAiMessage(err);
+      toast.error("AI chat failed", { description: msg });
       setMessages((m) => [...m, { role: "assistant", text: `Sorry — ${msg}` }]);
     } finally {
       setBusy(false);
