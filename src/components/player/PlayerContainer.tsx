@@ -739,25 +739,27 @@ export function PlayerContainer({
         setCueSource("ai");
         setStt((s) => ({ ...s, progress: Math.round(((index + 1) / chunks.length) * 100), segments: completeCues.length }));
       }
-      setStt({
+      setStt((s) => ({
+        ...s,
         active: false,
         progress: 100,
         phase: "done",
         partial: "",
         segments: completeCues.length,
-      });
+      }));
       toast.success(`Generated ${completeCues.length} AI captions`);
       setTimeout(() => setStt((s) => ({ ...s, progress: 0 })), 800);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      setStt({
+      setStt((s) => ({
+        ...s,
         active: false,
         progress: 0,
         phase: "error",
         partial: "",
         segments: 0,
         error: msg,
-      });
+      }));
       if (!controller.signal.aborted) {
         toast.error("Transcription failed", { description: msg });
       }
