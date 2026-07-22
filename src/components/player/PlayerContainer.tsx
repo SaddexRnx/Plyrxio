@@ -27,7 +27,7 @@ import {
 import { loadSubtitleStyle } from "./subtitleStorage";
 import { loadPlayerPrefs, savePlayerPrefs } from "@/lib/playerPrefs";
 import { translateLines } from "@/lib/translate.functions";
-import { summarizeVideo } from "@/lib/videoAi.functions";
+import { summarizeVideo, inferSpeakers } from "@/lib/videoAi.functions";
 import type { SummaryData } from "./SummaryPanel";
 import { splitMediaIntoAudioChunks } from "@/lib/audioChunks";
 import {
@@ -39,7 +39,14 @@ import {
   parseYouTubeJson3,
 } from "@/lib/captions";
 import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
-import { loadSummary, makeVideoKey, saveSummary } from "@/lib/videoAiCache";
+import {
+  loadSummary,
+  makeVideoKey,
+  saveSummary,
+  loadSpeakers,
+  saveSpeakers,
+  type SpeakerData,
+} from "@/lib/videoAiCache";
 
 const DEMO_VIDEO_ID = "vid_q3_earnings";
 const DURATION = 254;
