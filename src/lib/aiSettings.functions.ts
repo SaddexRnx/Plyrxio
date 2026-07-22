@@ -68,7 +68,7 @@ export const saveMyAiSettings = createServerFn({ method: "POST" })
       const { encryptFor } = await import("@/lib/crypto.server");
       encrypted = encryptFor("AI_KEY_SECRET", data.apiKey.trim());
     }
-    const row: Record<string, unknown> = {
+    const base = {
       user_id: context.userId,
       enabled: data.enabled,
       base_url: data.baseUrl,
@@ -76,7 +76,7 @@ export const saveMyAiSettings = createServerFn({ method: "POST" })
       models: data.models,
       backup_models: data.backupModels,
     };
-    if (encrypted !== undefined) row.api_key_encrypted = encrypted;
+    const row = encrypted === undefined ? base : { ...base, api_key_encrypted: encrypted };
     const { error } = await context.supabase
       .from("user_ai_settings")
       .upsert(row, { onConflict: "user_id" });

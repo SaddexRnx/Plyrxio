@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiPublicTranscribeRouteImport } from './routes/api/public/transcribe'
 import { Route as ApiPublicResolveMediaRouteImport } from './routes/api/public/resolve-media'
 import { Route as ApiPublicMediaProxyRouteImport } from './routes/api/public/media-proxy'
+import { Route as ApiPublicEmbedResolveRouteImport } from './routes/api/public/embed-resolve'
 import { Route as ApiPublicEmbedCaptionsRouteImport } from './routes/api/public/embed-captions'
 import { Route as ApiPublicCustomAiRouteImport } from './routes/api/public/custom-ai'
 
@@ -36,6 +37,11 @@ const ApiPublicMediaProxyRoute = ApiPublicMediaProxyRouteImport.update({
   path: '/api/public/media-proxy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicEmbedResolveRoute = ApiPublicEmbedResolveRouteImport.update({
+  id: '/api/public/embed-resolve',
+  path: '/api/public/embed-resolve',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicEmbedCaptionsRoute = ApiPublicEmbedCaptionsRouteImport.update({
   id: '/api/public/embed-captions',
   path: '/api/public/embed-captions',
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
+  '/api/public/embed-resolve': typeof ApiPublicEmbedResolveRoute
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
+  '/api/public/embed-resolve': typeof ApiPublicEmbedResolveRoute
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
+  '/api/public/embed-resolve': typeof ApiPublicEmbedResolveRoute
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
@@ -78,6 +87,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
+    | '/api/public/embed-resolve'
     | '/api/public/media-proxy'
     | '/api/public/resolve-media'
     | '/api/public/transcribe'
@@ -86,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
+    | '/api/public/embed-resolve'
     | '/api/public/media-proxy'
     | '/api/public/resolve-media'
     | '/api/public/transcribe'
@@ -94,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
+    | '/api/public/embed-resolve'
     | '/api/public/media-proxy'
     | '/api/public/resolve-media'
     | '/api/public/transcribe'
@@ -103,6 +115,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiPublicCustomAiRoute: typeof ApiPublicCustomAiRoute
   ApiPublicEmbedCaptionsRoute: typeof ApiPublicEmbedCaptionsRoute
+  ApiPublicEmbedResolveRoute: typeof ApiPublicEmbedResolveRoute
   ApiPublicMediaProxyRoute: typeof ApiPublicMediaProxyRoute
   ApiPublicResolveMediaRoute: typeof ApiPublicResolveMediaRoute
   ApiPublicTranscribeRoute: typeof ApiPublicTranscribeRoute
@@ -138,6 +151,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMediaProxyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/embed-resolve': {
+      id: '/api/public/embed-resolve'
+      path: '/api/public/embed-resolve'
+      fullPath: '/api/public/embed-resolve'
+      preLoaderRoute: typeof ApiPublicEmbedResolveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/embed-captions': {
       id: '/api/public/embed-captions'
       path: '/api/public/embed-captions'
@@ -159,6 +179,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiPublicCustomAiRoute: ApiPublicCustomAiRoute,
   ApiPublicEmbedCaptionsRoute: ApiPublicEmbedCaptionsRoute,
+  ApiPublicEmbedResolveRoute: ApiPublicEmbedResolveRoute,
   ApiPublicMediaProxyRoute: ApiPublicMediaProxyRoute,
   ApiPublicResolveMediaRoute: ApiPublicResolveMediaRoute,
   ApiPublicTranscribeRoute: ApiPublicTranscribeRoute,
