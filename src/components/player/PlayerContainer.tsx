@@ -853,7 +853,7 @@ export function PlayerContainer({
                     : "Built-in track"
                 }
                 selected={cueSource === "builtin"}
-                onClick={() => setCueSource("builtin")}
+                onClick={() => selectCueSource("builtin")}
               />
               <SourceRow
                 label="Extracted (embed CC)"
@@ -864,7 +864,7 @@ export function PlayerContainer({
                 }
                 selected={cueSource === "extracted"}
                 disabled={extractedCues.length === 0}
-                onClick={() => extractedCues.length > 0 && setCueSource("extracted")}
+                onClick={() => extractedCues.length > 0 && selectCueSource("extracted")}
               />
               <SourceRow
                 label="AI-generated (STT)"
@@ -875,8 +875,26 @@ export function PlayerContainer({
                 }
                 selected={cueSource === "ai"}
                 disabled={aiCues.length === 0}
-                onClick={() => aiCues.length > 0 && setCueSource("ai")}
+                onClick={() => aiCues.length > 0 && selectCueSource("ai")}
               />
+            </div>
+
+            {/* Download current subtitles */}
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                onClick={() => downloadSubtitles("vtt")}
+                disabled={activeCues.length === 0}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-white/85 transition hover:bg-white/10 disabled:opacity-40"
+              >
+                <Download className="h-3 w-3" /> Download .vtt
+              </button>
+              <button
+                onClick={() => downloadSubtitles("srt")}
+                disabled={activeCues.length === 0}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-white/85 transition hover:bg-white/10 disabled:opacity-40"
+              >
+                <Download className="h-3 w-3" /> Download .srt
+              </button>
             </div>
 
             {/* Extract action */}
