@@ -113,6 +113,7 @@ export function PlayerControls({
   return (
     <div
       onClick={stop}
+      onPointerDown={stop}
       onDoubleClick={stop}
       className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2 pb-2 pt-10 sm:px-4 sm:pb-3 md:px-5"
     >
@@ -331,6 +332,7 @@ export function PlayerControls({
                 <div className="mb-2 flex items-center justify-between">
                   <div className="text-xs font-semibold uppercase tracking-wider text-white/50">Player tools</div>
                   <button
+                    type="button"
                     onClick={() => setMobileToolsOpen(false)}
                     className="grid h-7 w-7 place-items-center rounded-md text-white/60 hover:bg-white/10 hover:text-white"
                     aria-label="Close player tools"
@@ -384,6 +386,7 @@ export function PlayerControls({
                   <div className="grid grid-cols-4 gap-1">
                     {["Auto", "1080p", "720p", "480p"].map((q) => (
                       <button
+                        type="button"
                         key={q}
                         onClick={() => runMobileAction(() => onQuality(q), false)}
                         className={`rounded-md px-2 py-2 text-xs transition ${
@@ -428,9 +431,11 @@ function ControlButton({
 }) {
   return (
     <motion.button
+      type="button"
       whileHover={{ scale: 1.06 }}
       whileTap={{ scale: 0.94 }}
       onClick={onClick}
+      onPointerDown={(e) => e.stopPropagation()}
       aria-label={label}
       title={label}
       className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition sm:h-9 sm:w-9 ${className} ${
@@ -455,7 +460,9 @@ function MobileToolButton({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
+      onPointerDown={(e) => e.stopPropagation()}
       className={`flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition ${
         active
           ? "border-white/30 bg-white/15 text-white"
