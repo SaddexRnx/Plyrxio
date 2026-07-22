@@ -97,14 +97,14 @@ export function PlayerControls({
   customAiOn?: boolean;
 }) {
   const [hoverPct, setHoverPct] = useState<number | null>(null);
-
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
   return (
     <div
       onClick={stop}
+      onPointerDown={stop}
       onDoubleClick={stop}
-      className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2 pb-2 pt-10 sm:px-4 sm:pb-3 md:px-5"
+      className="absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2 pb-2 pt-10 sm:px-4 sm:pb-3 md:px-5"
     >
       {/* Progress bar */}
       <TooltipProvider delayDuration={100}>
@@ -206,7 +206,7 @@ export function PlayerControls({
             />
           </div>
 
-          <div className="min-w-0 truncate font-mono text-[10px] text-white/80 sm:ml-1 sm:block sm:shrink-0 sm:text-xs">
+          <div className="hidden min-w-0 truncate font-mono text-[10px] text-white/80 min-[340px]:block sm:ml-1 sm:shrink-0 sm:text-xs">
             {currentTime} <span className="text-white/40">/</span> {duration}
           </div>
         </div>
@@ -215,7 +215,39 @@ export function PlayerControls({
           <Maximize2 className="h-4 w-4" />
         </ControlButton>
 
-        <div className="col-span-2 mt-1 flex min-w-0 items-center gap-0.5 overflow-x-auto overscroll-contain no-scrollbar pr-1 sm:col-span-1 sm:mt-0 sm:ml-auto sm:gap-1.5 md:gap-2 [&>*]:shrink-0">
+        <div className="col-span-2 grid grid-cols-6 gap-1 sm:hidden">
+          <ControlButton active={subsOn} onClick={onToggleSubs} label="Captions">
+            <Captions className="h-4 w-4" />
+          </ControlButton>
+          <SubtitleSettings
+            style={subtitleStyle}
+            onChange={onSubtitleStyleChange}
+            open={ccStyleOpen}
+            onOpenChange={onCcStyleOpenChange}
+            subtitleMode={subtitleMode}
+            onSubtitleModeChange={onSubtitleModeChange}
+          />
+          <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
+            <FileText className="h-4 w-4" />
+          </ControlButton>
+          {onToggleChat ? (
+            <ControlButton active={chatOpen} onClick={onToggleChat} label="AI Chat">
+              <MessageSquare className="h-4 w-4" />
+            </ControlButton>
+          ) : <span />}
+          {onOpenAiSettings ? (
+            <ControlButton active={customAiOn} onClick={onOpenAiSettings} label={customAiOn ? "AI provider custom on" : "AI provider"}>
+              <Sparkles className="h-4 w-4" />
+            </ControlButton>
+          ) : <span />}
+          {onPip ? (
+            <ControlButton onClick={onPip} label="Picture in Picture">
+              <PictureInPicture2 className="h-4 w-4" />
+            </ControlButton>
+          ) : <span />}
+        </div>
+
+        <div className="col-span-2 mt-1 hidden min-w-0 items-center gap-0.5 overflow-x-auto overscroll-contain no-scrollbar pr-1 sm:col-span-1 sm:mt-0 sm:ml-auto sm:flex sm:gap-1.5 md:gap-2 [&>*]:shrink-0">
 
           <ControlButton
             active={subsOn}
@@ -315,9 +347,11 @@ function ControlButton({
 }) {
   return (
     <motion.button
+      type="button"
       whileHover={{ scale: 1.06 }}
       whileTap={{ scale: 0.94 }}
       onClick={onClick}
+      onPointerDown={(e) => e.stopPropagation()}
       aria-label={label}
       title={label}
       className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition sm:h-9 sm:w-9 ${className} ${
@@ -328,3 +362,4 @@ function ControlButton({
     </motion.button>
   );
 }
+

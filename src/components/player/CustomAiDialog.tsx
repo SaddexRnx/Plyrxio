@@ -77,9 +77,11 @@ export function CustomAiDialog({
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur"
       onClick={() => onOpenChange(false)}
+      onPointerDown={(e) => e.stopPropagation()}
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
         className="w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[oklch(0.15_0_0)] p-5 text-white shadow-2xl"
       >
         <div className="mb-4 flex items-center justify-between">

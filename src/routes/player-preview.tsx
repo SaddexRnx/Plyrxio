@@ -154,7 +154,7 @@ function PlayerPreview() {
       </header>
       )}
 
-      <main className={isEmbed ? "" : "mx-auto mt-8 max-w-6xl"}>
+      <main className={isEmbed ? "flex min-h-screen items-start justify-center bg-black p-0 sm:items-center sm:p-2" : "mx-auto mt-8 max-w-6xl"}>
         {!isEmbed && (
           <>
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -259,15 +259,17 @@ function PlayerPreview() {
           </div>
         )}
 
-        <PlayerContainer
-          key={activeSrc}
-          initialSubtitleStyle={style}
-          src={activeSrc}
-          title={search.title ?? activeTitle}
-          isDemo={!media}
-          sources={media?.sources}
-          poster={media?.poster}
-        />
+        <div className={isEmbed ? "w-full max-w-none sm:max-w-5xl" : ""}>
+          <PlayerContainer
+            key={activeSrc}
+            initialSubtitleStyle={style}
+            src={activeSrc}
+            title={search.title ?? activeTitle}
+            isDemo={!media}
+            sources={media?.sources}
+            poster={media?.poster}
+          />
+        </div>
 
         {!isEmbed && (
           <div className="mt-6 grid gap-3 text-xs text-white/50 sm:grid-cols-3">

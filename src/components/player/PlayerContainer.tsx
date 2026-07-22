@@ -12,6 +12,7 @@ import {
   X,
   Check,
   Download,
+  Maximize2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -261,6 +262,7 @@ export function PlayerContainer({
 
   const anyOverlayOpen =
     summaryOpen || chatOpen || helpOpen || qualityOpen || ccStyleOpen || sourcesOpen;
+  const panelOverlayOpen = summaryOpen || chatOpen || helpOpen || sourcesOpen || aiSettingsOpen;
   const closeAllOverlays = useCallback(() => {
     setSummaryOpen(false);
     setChatOpen(false);
@@ -984,7 +986,7 @@ export function PlayerContainer({
         if (playing && !anyOverlayOpen) setUiVisible(false);
       }}
       onDoubleClick={fs}
-      className="group/player relative w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
+      className="group/player relative w-full min-h-[360px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] sm:min-h-0"
       style={{ aspectRatio: "16/9", cursor: controlsHidden ? "none" : "default" }}
     >
       {src ? (
@@ -1054,15 +1056,7 @@ export function PlayerContainer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            onClick={(e) => {
-              e.stopPropagation();
-              setHasStarted(true);
-              const v = videoRef.current;
-              if (v) {
-                v.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
-              }
-            }}
-            className="absolute inset-0 z-30 flex cursor-pointer flex-col items-center justify-center bg-black/40 backdrop-blur-xl"
+            className="pointer-events-none absolute inset-0 z-[15] flex flex-col items-center justify-center bg-black/40 backdrop-blur-xl"
           >
             <motion.div
               initial={{ opacity: 0, y: -8 }}
@@ -1078,7 +1072,15 @@ export function PlayerContainer({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ delay: 0.1, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="grid h-20 w-20 place-items-center rounded-full border border-white/20 bg-white/10 text-white shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] backdrop-blur-md transition hover:scale-105 hover:bg-white/20 sm:h-24 sm:w-24"
+              onClick={(e) => {
+                e.stopPropagation();
+                setHasStarted(true);
+                const v = videoRef.current;
+                if (v) {
+                  v.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+                }
+              }}
+              className="pointer-events-auto grid h-20 w-20 cursor-pointer place-items-center rounded-full border border-white/20 bg-white/10 text-white shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] backdrop-blur-md transition hover:scale-105 hover:bg-white/20 sm:h-24 sm:w-24"
             >
               <Play className="h-8 w-8 translate-x-[2px] fill-white sm:h-10 sm:w-10" />
             </motion.div>
@@ -1120,17 +1122,34 @@ export function PlayerContainer({
       <motion.div
         animate={{ opacity: uiVisible ? 1 : 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute right-5 top-5 z-20 flex items-center gap-2"
+        className="absolute right-3 top-3 z-40 flex items-center gap-1.5 sm:right-5 sm:top-5 sm:gap-2"
       >
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
+            fs();
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+          title="Fullscreen"
+          aria-label="Fullscreen"
+          className="grid h-9 w-9 place-items-center rounded-md border border-white/10 bg-black/55 text-white backdrop-blur transition hover:bg-white/10 sm:hidden"
+        >
+          <Maximize2 className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setCcStyleOpen(false);
+            setQualityOpen(false);
             setSourcesOpen((v) => !v);
           }}
+          onPointerDown={(e) => e.stopPropagation()}
           data-player-overlay
           title="Caption source"
           aria-label="Caption source"
-          className={`inline-flex h-8 items-center gap-1.5 rounded-md border border-white/10 bg-black/40 px-2.5 text-xs backdrop-blur transition hover:bg-white/10 hover:text-white ${
+          className={`inline-flex h-9 items-center gap-1.5 rounded-md border border-white/10 bg-black/55 px-2.5 text-xs backdrop-blur transition hover:bg-white/10 hover:text-white sm:h-8 ${
             sourcesOpen ? "bg-white/15 text-white" : "text-white/70"
           }`}
         >
@@ -1142,11 +1161,13 @@ export function PlayerContainer({
           </span>
         </button>
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             setHelpOpen((h) => !h);
           }}
-          className="grid h-8 w-8 place-items-center rounded-md border border-white/10 bg-black/40 text-white/70 backdrop-blur transition hover:bg-white/10 hover:text-white"
+          onPointerDown={(e) => e.stopPropagation()}
+          className="grid h-9 w-9 place-items-center rounded-md border border-white/10 bg-black/55 text-white/70 backdrop-blur transition hover:bg-white/10 hover:text-white sm:h-8 sm:w-8"
           aria-label="Keyboard shortcuts"
         >
           <Keyboard className="h-4 w-4" />
@@ -1161,15 +1182,18 @@ export function PlayerContainer({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.18 }}
+            style={{ zIndex: 120 }}
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             data-player-overlay
-            className="absolute right-5 top-16 z-40 flex max-h-[calc(100vh-6rem)] w-[min(360px,calc(100%-2.5rem))] flex-col overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-black/85 p-4 backdrop-blur-2xl"
+            className="absolute right-5 top-16 z-[90] flex max-h-[calc(100vh-6rem)] w-[min(360px,calc(100%-2.5rem))] flex-col overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-black/85 p-4 backdrop-blur-2xl"
           >
             <div className="mb-3 flex items-center justify-between">
               <div className="text-sm font-semibold text-white">Caption source</div>
               <button
+                type="button"
                 onClick={() => setSourcesOpen(false)}
+                onPointerDown={(e) => e.stopPropagation()}
                 className="grid h-6 w-6 place-items-center rounded text-white/50 hover:bg-white/5 hover:text-white"
                 aria-label="Close"
               >
@@ -1444,7 +1468,8 @@ export function PlayerContainer({
       <motion.div
         animate={{ opacity: uiVisible ? 1 : 0, y: uiVisible ? 0 : 12 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className={uiVisible ? "" : "pointer-events-none"}
+        style={{ zIndex: panelOverlayOpen ? 1 : 50, pointerEvents: uiVisible && !panelOverlayOpen ? "auto" : "none" }}
+        className="relative"
         data-player-controls
       >
         <PlayerControls
@@ -1477,19 +1502,48 @@ export function PlayerContainer({
           subsOn={subsOn}
           subtitleStyle={subtitleStyle}
           onSubtitleStyleChange={setSubtitleStyle}
-          onToggleSummary={() => setSummaryOpen((s) => !s)}
+          onToggleSummary={() => {
+            setSourcesOpen(false);
+            setCcStyleOpen(false);
+            setQualityOpen(false);
+            setChatOpen(false);
+            setSummaryOpen((s) => !s);
+          }}
           summaryOpen={summaryOpen}
-          onToggleChat={() => setChatOpen((c) => !c)}
+          onToggleChat={() => {
+            setSourcesOpen(false);
+            setCcStyleOpen(false);
+            setQualityOpen(false);
+            setSummaryOpen(false);
+            setChatOpen((c) => !c);
+          }}
           chatOpen={chatOpen}
           onFullscreen={fs}
           onPip={pip}
           qualityOpen={qualityOpen}
-          onQualityOpenChange={setQualityOpen}
+          onQualityOpenChange={(open) => {
+            if (open) {
+              setSourcesOpen(false);
+              setCcStyleOpen(false);
+            }
+            setQualityOpen(open);
+          }}
           ccStyleOpen={ccStyleOpen}
-          onCcStyleOpenChange={setCcStyleOpen}
+          onCcStyleOpenChange={(open) => {
+            if (open) {
+              setSourcesOpen(false);
+              setQualityOpen(false);
+            }
+            setCcStyleOpen(open);
+          }}
           subtitleMode={subtitleMode}
           onSubtitleModeChange={setSubtitleMode}
-          onOpenAiSettings={() => setAiSettingsOpen(true)}
+          onOpenAiSettings={() => {
+            setSourcesOpen(false);
+            setCcStyleOpen(false);
+            setQualityOpen(false);
+            setAiSettingsOpen(true);
+          }}
           customAiOn={customAiOn}
         />
       </motion.div>
