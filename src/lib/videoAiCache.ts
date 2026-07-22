@@ -77,3 +77,21 @@ export function saveChat(key: string, messages: CachedChat["messages"]) {
   }
   writeAll(all);
 }
+
+export type SpeakerData = { speakerCount: number; labels: string[]; assignments: number[] };
+export type CachedSpeakers = { at: number; data: SpeakerData };
+
+export function loadSpeakers(key: string): SpeakerData | null {
+  if (!key) return null;
+  const all = readAll();
+  const entry = all[`spk::${key}`] as CachedSpeakers | undefined;
+  return entry?.data ?? null;
+}
+
+export function saveSpeakers(key: string, data: SpeakerData) {
+  if (!key) return;
+  const all = readAll();
+  all[`spk::${key}`] = { at: Date.now(), data } satisfies CachedSpeakers;
+  writeAll(all);
+}
+
