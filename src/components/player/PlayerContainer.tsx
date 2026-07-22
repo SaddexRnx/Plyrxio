@@ -68,6 +68,7 @@ export function PlayerContainer({
     else setSubtitleStyle(loadSubtitleStyle(DEMO_VIDEO_ID));
   }, [initialSubtitleStyle]);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [uiVisible, setUiVisible] = useState(true);
   const [burstKey, setBurstKey] = useState(0);
