@@ -965,6 +965,59 @@ export function PlayerContainer({
         </div>
       )}
 
+      {/* Pre-play splash: blurred video + logo + title + big play */}
+      <AnimatePresence>
+        {src && !hasStarted && (
+          <motion.div
+            key="preplay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            onClick={(e) => {
+              e.stopPropagation();
+              videoRef.current?.play().catch(() => {});
+            }}
+            className="absolute inset-0 z-30 flex cursor-pointer flex-col items-center justify-center bg-black/40 backdrop-blur-xl"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15, duration: 0.5 }}
+              className="absolute left-5 top-5 sm:left-8 sm:top-8"
+            >
+              <Logo />
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ delay: 0.1, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="grid h-20 w-20 place-items-center rounded-full border border-white/20 bg-white/10 text-white shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] backdrop-blur-md transition hover:scale-105 hover:bg-white/20 sm:h-24 sm:w-24"
+            >
+              <Play className="h-8 w-8 translate-x-[2px] fill-white sm:h-10 sm:w-10" />
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.25, duration: 0.5 }}
+              className="mt-6 max-w-[80%] text-center"
+            >
+              <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/60">
+                Ready to play
+              </div>
+              <div className="mt-1 text-lg font-semibold text-white sm:text-xl">
+                {title ?? "Untitled video"}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+
+
       {/* Watermark / title */}
       <motion.div
         animate={{ opacity: uiVisible ? 1 : 0, y: uiVisible ? 0 : -6 }}
