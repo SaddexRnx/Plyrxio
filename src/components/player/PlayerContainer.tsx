@@ -1064,6 +1064,79 @@ export function PlayerContainer({
     [activeCues, effectiveSource, subtitleStyle.secondaryLang, aiTranslations, title],
   );
 
+  // Current translated cues (target language only, no source track).
+  const translatedCues: Cue[] | null = useMemo(() => {
+    const lang = subtitleStyle.secondaryLang;
+    if (!lang || lang === "off" || lang === "en") return null;
+    let lines: string[] | undefined;
+    if (effectiveSource === "builtin" && (BUILTIN_LANGS as string[]).includes(lang)) {
+      lines = demoTrack.map((d) => d[lang as BuiltInLang]);
+    } else {
+      lines = aiTranslations[`${effectiveSource}:${lang}`];
+    }
+    if (!lines || lines.length === 0) return null;
+    return activeCues.map((c, i) => ({ start: c.start, end: c.end, text: lines?.[i] || c.text }));
+  }, [subtitleStyle.secondaryLang, effectiveSource, aiTranslations, activeCues]);
+
+  const downloadTranslated = useCallback(
+    (format: "vtt" | "srt") => {
+      if (!translatedCues || translatedCues.length === 0) {
+        toast.error("No translation ready yet");
+        return;
+      }
+      const lang = subtitleStyle.secondaryLang;
+      const base = `${(title || "subtitles").replace(/[^\w.-]+/g, "_").slice(0, 60)}.${lang}`;
+      if (format === "vtt") {
+        downloadTextFile(`${base}.vtt`, "text/vtt", cuesToVtt(translatedCues));
+      } else {
+        downloadTextFile(`${base}.srt`, "application/x-subrip", cuesToSrt(translatedCues));
+      }
+      toast.success(`Downloaded translated ${format.toUpperCase()}`);
+    },
+    [translatedCues, subtitleStyle.secondaryLang, title],
+  );
+
+  // Glossary helpers — bound to the currently-selected secondary language.
+  const glossaryLang = subtitleStyle.secondaryLang;
+  const currentGlossary = useMemo(
+    () => (glossaryLang ? getEntries(glossary, glossaryLang) : []),
+    [glossary, glossaryLang],
+  );
+  const addGlossaryEntry = useCallback(
+    (entry: GlossaryEntry) => {
+      if (!glossaryLang || !entry.source.trim() || !entry.target.trim()) return;
+      setGlossary((g) => setEntries(g, glossaryLang, [...getEntries(g, glossaryLang), entry]));
+      // Invalidate cached translation so it re-runs honoring the new pin.
+      const key = `${effectiveSource}:${glossaryLang}`;
+      delete translationStatus.current[key];
+      setAiTranslations((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      setTranslateRetryTick((t) => t + 1);
+    },
+    [glossaryLang, effectiveSource],
+  );
+  const removeGlossaryEntry = useCallback(
+    (idx: number) => {
+      if (!glossaryLang) return;
+      setGlossary((g) => {
+        const cur = getEntries(g, glossaryLang);
+        return setEntries(g, glossaryLang, cur.filter((_, i) => i !== idx));
+      });
+      const key = `${effectiveSource}:${glossaryLang}`;
+      delete translationStatus.current[key];
+      setAiTranslations((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      setTranslateRetryTick((t) => t + 1);
+    },
+    [glossaryLang, effectiveSource],
+  );
+
   return (
     <div
       ref={ref}
