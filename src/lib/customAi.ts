@@ -93,12 +93,17 @@ export async function callCustomAiJson<T = unknown>(
       json: true,
     }),
   });
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error || `Custom AI ${res.status}: ${res.statusText}`);
+  const json = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    content?: string;
+    error?: string;
+    upstreamStatus?: number;
+  };
+  if (!res.ok || json.ok === false || json.error) {
+    throw new Error(json.error || `Custom AI ${res.status}: ${res.statusText}`);
   }
-  const json = (await res.json()) as { content?: string };
   const content = json.content ?? "";
+  if (!content) throw new Error("Custom AI returned an empty response.");
   try {
     return JSON.parse(content) as T;
   } catch {
