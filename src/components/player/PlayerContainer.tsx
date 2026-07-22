@@ -19,6 +19,7 @@ import { PlayerControls, type Highlight } from "./PlayerControls";
 import { SubtitleOverlay } from "./SubtitleOverlay";
 import { SummaryPanel } from "./SummaryPanel";
 import { ChatOverlay } from "./ChatOverlay";
+import { Logo } from "@/components/landing/Logo";
 import {
   DEFAULT_SUBTITLE_STYLE,
   LANG_LABELS,
