@@ -244,6 +244,38 @@ export function PlayerControls({
           <MoreHorizontal className="h-4 w-4" />
         </button>
 
+        <div className="col-span-3 grid grid-cols-6 gap-1 sm:hidden">
+          <ControlButton active={subsOn} onClick={onToggleSubs} label="Captions">
+            <Captions className="h-4 w-4" />
+          </ControlButton>
+          <SubtitleSettings
+            style={subtitleStyle}
+            onChange={onSubtitleStyleChange}
+            open={ccStyleOpen}
+            onOpenChange={onCcStyleOpenChange}
+            subtitleMode={subtitleMode}
+            onSubtitleModeChange={onSubtitleModeChange}
+          />
+          <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
+            <FileText className="h-4 w-4" />
+          </ControlButton>
+          {onToggleChat ? (
+            <ControlButton active={chatOpen} onClick={onToggleChat} label="AI Chat">
+              <MessageSquare className="h-4 w-4" />
+            </ControlButton>
+          ) : <span />}
+          {onOpenAiSettings ? (
+            <ControlButton active={customAiOn} onClick={onOpenAiSettings} label={customAiOn ? "AI provider custom on" : "AI provider"}>
+              <Sparkles className="h-4 w-4" />
+            </ControlButton>
+          ) : <span />}
+          {onPip ? (
+            <ControlButton onClick={onPip} label="Picture in Picture">
+              <PictureInPicture2 className="h-4 w-4" />
+            </ControlButton>
+          ) : <span />}
+        </div>
+
         <div className="col-span-3 mt-1 hidden min-w-0 items-center gap-0.5 overflow-x-auto overscroll-contain no-scrollbar pr-1 sm:col-span-1 sm:mt-0 sm:ml-auto sm:flex sm:gap-1.5 md:gap-2 [&>*]:shrink-0">
 
           <ControlButton
