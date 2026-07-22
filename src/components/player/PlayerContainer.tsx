@@ -210,13 +210,19 @@ export function PlayerContainer({
   const active = [...subtitleTrack].reverse().find((s) => time >= s.at) ?? subtitleTrack[0];
   const progress = duration > 0 ? (time / duration) * 100 : 0;
   const buffered = Math.min(100, progress + 8);
-  const controlsHidden = !uiVisible && playing && !summaryOpen;
+  const controlsHidden = !uiVisible && playing && !anyOverlayOpen;
+  const secondaryText =
+    subtitleStyle.secondaryLang === "off"
+      ? undefined
+      : (active as unknown as Record<string, string>)[subtitleStyle.secondaryLang];
 
   return (
     <div
       ref={ref}
       onMouseMove={wake}
-      onMouseLeave={() => playing && !summaryOpen && setUiVisible(false)}
+      onMouseLeave={() => {
+        if (playing && !anyOverlayOpen) setUiVisible(false);
+      }}
       onDoubleClick={fs}
       className="group/player relative w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
       style={{ aspectRatio: "16/9", cursor: controlsHidden ? "none" : "default" }}
@@ -228,7 +234,7 @@ export function PlayerContainer({
           autoPlay={false}
           playsInline
           preload="metadata"
-          onClick={togglePlay}
+          onClick={smartVideoClick}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
