@@ -42,8 +42,8 @@ export const Route = createFileRoute("/player-preview")({
   component: PlayerPreview,
 });
 
-const DEMO_SRC = "https://archive.org/download/DuckandC1951/DuckandC1951.ia.mp4";
-const DEMO_TITLE = "Duck and Cover (1951) — Public Domain Documentary";
+const DEMO_SRC = "https://archive.org/download/ISSBenefitsforHumanity/00IssFactsAndFigures-Final_10292015_1080_youtube.mp4";
+const DEMO_TITLE = "ISS: Facts and Figures — NASA 1080p documentary";
 
 function PlayerPreview() {
   const search = Route.useSearch();
