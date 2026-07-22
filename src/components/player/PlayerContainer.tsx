@@ -932,6 +932,74 @@ export function PlayerContainer({
     }
   }, []);
 
+  // -------- Detect + extract embedded subtitle tracks (ffmpeg.wasm / HTML5) --------
+  const [embedTracks, setEmbedTracks] = useState<EmbeddedTrack[]>([]);
+  const [embedBusy, setEmbedBusy] = useState(false);
+  const [embedProgress, setEmbedProgress] = useState<{ phase: string; ratio?: number } | null>(null);
+  const embedAbortRef = useRef<AbortController | null>(null);
+
+  const applyEmbedTrack = useCallback(
+    (t: EmbeddedTrack) => {
+      setExtractedCues(t.cues);
+      setExtractLang(t.lang || "und");
+      setExtractName(t.title || `Track #${t.index} (${t.codec})`);
+      setCueSource("extracted");
+      toast.success(`Loaded embedded track (${t.cues.length} cues)`, {
+        description: `${t.lang || "und"} · ${t.codec}`,
+      });
+    },
+    [],
+  );
+
+  const runDetectEmbedded = useCallback(async () => {
+    if (embedBusy) return;
+    // 1) Zero-cost path: read HTML5 <track> elements already parsed by the browser.
+    const v = videoRef.current;
+    const html5 = v ? readHtml5TextTracks(v) : [];
+    if (html5.length > 0) {
+      setEmbedTracks(html5);
+      applyEmbedTrack(html5[0]);
+      return;
+    }
+
+    if (!src) {
+      toast.error("Load a file or URL first");
+      return;
+    }
+    setEmbedBusy(true);
+    setEmbedProgress({ phase: "Preparing" });
+    const controller = new AbortController();
+    embedAbortRef.current = controller;
+    try {
+      const tracks = await extractEmbeddedSubtitles(src, {
+        signal: controller.signal,
+        onProgress: (p) => setEmbedProgress(p),
+      });
+      setEmbedTracks(tracks);
+      applyEmbedTrack(tracks[0]);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      toast.error("Couldn't extract embedded subtitles", {
+        description: msg,
+        action: src
+          ? { label: "Use AI (STT)", onClick: () => void runTranscribe() }
+          : undefined,
+      });
+    } finally {
+      setEmbedBusy(false);
+      setEmbedProgress(null);
+      embedAbortRef.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src, embedBusy, applyEmbedTrack]);
+
+  // Reset detected tracks when the source changes.
+  useEffect(() => {
+    setEmbedTracks([]);
+  }, [src]);
+
+
+
 
   // -------- Generate AI captions from current media (STT) --------
   const runTranscribe = useCallback(async () => {
