@@ -1469,7 +1469,7 @@ export function PlayerContainer({
         animate={{ opacity: uiVisible ? 1 : 0, y: uiVisible ? 0 : 12 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         style={{ zIndex: panelOverlayOpen ? 1 : 50, pointerEvents: uiVisible && !panelOverlayOpen ? "auto" : "none" }}
-        className="relative"
+        className="absolute inset-x-0 bottom-0"
         data-player-controls
       >
         <PlayerControls
