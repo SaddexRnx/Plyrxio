@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 
-const DEMO_VIDEO = "https://archive.org/download/ISSBenefitsforHumanity/00IssFactsAndFigures-Final_10292015_1080_youtube.mp4";
+const DEMO_VIDEO = "https://archive.org/download/nasa_eclips_100909/NASA41_Launchpad_Venus_Transit.mp4";
 
 export function HeroMockup() {
   const [origin, setOrigin] = useState("");

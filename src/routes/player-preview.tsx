@@ -42,8 +42,8 @@ export const Route = createFileRoute("/player-preview")({
   component: PlayerPreview,
 });
 
-const DEMO_SRC = "https://archive.org/download/ISSBenefitsforHumanity/00IssFactsAndFigures-Final_10292015_1080_youtube.mp4";
-const DEMO_TITLE = "ISS: Facts and Figures — NASA 1080p documentary";
+const DEMO_SRC = "https://archive.org/download/nasa_eclips_100909/NASA41_Launchpad_Venus_Transit.mp4";
+const DEMO_TITLE = "NASA Launchpad — Venus Transit (narrated)";
 
 function PlayerPreview() {
   const search = Route.useSearch();

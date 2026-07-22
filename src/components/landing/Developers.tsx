@@ -3,7 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Reveal } from "./motion-primitives";
 import { Check, Copy } from "lucide-react";
 
-const DEMO_VIDEO = "https://archive.org/download/ISSBenefitsforHumanity/00IssFactsAndFigures-Final_10292015_1080_youtube.mp4";
+const DEMO_VIDEO = "https://archive.org/download/nasa_eclips_100909/NASA41_Launchpad_Venus_Transit.mp4";
 
 function highlight(code: string) {
   const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
