@@ -48,6 +48,7 @@ const DEMO_TITLE = "Oceans — Demo (46s)";
 function PlayerPreview() {
   const search = Route.useSearch();
   const { style, issues } = validateSubtitleStyleParams(search);
+  const isEmbed = search.embed === "1" || search.embed === "true";
   const [media, setMedia] = useState<LocalMedia | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [resolvingUrl, setResolvingUrl] = useState(false);
@@ -56,6 +57,13 @@ function PlayerPreview() {
   useEffect(() => {
     setMedia(getLocalMedia());
   }, []);
+
+  // Auto-load ?src=... for iframe embeds
+  useEffect(() => {
+    if (!search.src) return;
+    void playUrl(search.src);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.src]);
 
   useEffect(() => {
     if (issues.length === 0) return;
