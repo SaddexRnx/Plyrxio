@@ -568,6 +568,7 @@ export function PlayerContainer({
 
     let cancelled = false;
     setSummaryLoading(true);
+    setSummaryStartedAt(Date.now());
     setSummaryError(null);
     summarizeFn({
       data: {
@@ -594,6 +595,54 @@ export function PlayerContainer({
       cancelled = true;
     };
   }, [videoKey, activeCues, summarizeFn, title, duration]);
+
+  // -------- Inferred speaker labels (second AI pass, cached) --------
+  useEffect(() => {
+    if (activeCues.length < 2) {
+      speakersKeyRef.current = "";
+      setSpeakers(null);
+      return;
+    }
+    if (speakersKeyRef.current === videoKey) return;
+    speakersKeyRef.current = videoKey;
+
+    const cached = loadSpeakers(videoKey);
+    if (cached) {
+      setSpeakers(cached);
+      setSpeakersLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSpeakersLoading(true);
+    // Cap the payload — inference is a hint, not a full re-analysis.
+    const trimmed = activeCues.slice(0, 800).map((c) => ({
+      start: c.start,
+      end: c.end,
+      text: c.text,
+    }));
+    inferSpeakersFn({ data: { title, cues: trimmed } })
+      .then((res) => {
+        if (cancelled) return;
+        // Pad assignments to the full cue count (unmapped tail → last speaker).
+        const assignments = res.assignments.slice(0, activeCues.length);
+        const fill = assignments[assignments.length - 1] ?? 0;
+        while (assignments.length < activeCues.length) assignments.push(fill);
+        const data: SpeakerData = { ...res, assignments };
+        setSpeakers(data);
+        saveSpeakers(videoKey, data);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        speakersKeyRef.current = ""; // allow retry on next transcript
+      })
+      .finally(() => {
+        if (!cancelled) setSpeakersLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [videoKey, activeCues, inferSpeakersFn, title]);
 
   // -------- Progress bar highlights from AI chapters (fall back to demo) --------
   const derivedHighlights: Highlight[] = useMemo(() => {
