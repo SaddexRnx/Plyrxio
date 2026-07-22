@@ -101,6 +101,7 @@ type SttState = {
   phase: "uploading" | "streaming" | "done" | "error";
   partial: string;
   segments: number;
+  startedAt: number; // ms epoch — for elapsed/ETA readout
   error?: string;
 };
 
@@ -110,6 +111,7 @@ const DEFAULT_STT: SttState = {
   phase: "uploading",
   partial: "",
   segments: 0,
+  startedAt: 0,
 };
 
 export function PlayerContainer({
