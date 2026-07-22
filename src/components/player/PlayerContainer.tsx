@@ -81,7 +81,7 @@ function fmtEta(startedAt: number, progress: number, videoDurationSec = 0) {
 function friendlyAiMessage(error: unknown) {
   const msg = error instanceof Error ? error.message : String(error);
   if (/payment required|402|credits?/i.test(msg)) {
-    return "Built-in AI is unavailable. Open the ✨ AI settings inside the player and add your own API key (e.g. free OpenRouter) to continue.";
+    return "Speech-to-text uses built-in AI credits, which are exhausted. Ask the owner to top up, or upload a shorter clip.";
   }
   if (/too many requests|429|rate.?limit/i.test(msg)) {
     return "AI is rate limited right now. Please wait a moment, then try again.";
@@ -1106,7 +1106,7 @@ export function PlayerContainer({
 
       {/* Watermark / title */}
       <motion.div
-        animate={{ opacity: uiVisible ? 1 : 0, y: uiVisible ? 0 : -6 }}
+        animate={{ opacity: uiVisible && !panelOverlayOpen ? 1 : 0, y: uiVisible ? 0 : -6 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         className="pointer-events-none absolute left-5 top-5 z-10"
       >
@@ -1491,7 +1491,10 @@ export function PlayerContainer({
           onQuality={(nextQuality) => {
             const current = videoRef.current?.currentTime ?? time;
             setQuality(nextQuality);
-            setPlaybackSrc(nextQuality === "Auto" ? src : sources?.[nextQuality] ?? src);
+            const next = nextQuality === "Auto" || nextQuality === "Original"
+              ? src
+              : sources?.[nextQuality] ?? src;
+            setPlaybackSrc(next);
             requestAnimationFrame(() => {
               if (!videoRef.current) return;
               videoRef.current.currentTime = current;
