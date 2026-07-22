@@ -39,10 +39,15 @@ export const Route = createFileRoute("/player-preview")({
   component: PlayerPreview,
 });
 
+const DEMO_SRC =
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+const DEMO_TITLE = "Big Buck Bunny — Demo";
+
 function PlayerPreview() {
   const search = Route.useSearch();
   const { style, issues } = validateSubtitleStyleParams(search);
   const [media, setMedia] = useState<LocalMedia | null>(null);
+  const [urlInput, setUrlInput] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -71,6 +76,30 @@ function PlayerPreview() {
     setMedia(m);
     toast.success("Loaded", { description: f.name });
   };
+
+  const playUrl = (raw: string) => {
+    const url = raw.trim();
+    if (!url) return;
+    try {
+      new URL(url);
+    } catch {
+      toast.error("Invalid URL");
+      return;
+    }
+    const name = (() => {
+      try {
+        return decodeURIComponent(new URL(url).pathname.split("/").pop() || url);
+      } catch {
+        return url;
+      }
+    })();
+    setMedia({ url, name, type: "" });
+    toast.success("Playing URL", { description: name });
+  };
+
+  const activeSrc = media?.url ?? DEMO_SRC;
+  const activeTitle = media?.name ?? DEMO_TITLE;
+
 
   return (
     <div className="min-h-screen bg-[oklch(0.12_0_0)] px-4 py-6 md:px-8 md:py-10">
