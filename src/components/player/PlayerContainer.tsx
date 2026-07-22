@@ -19,6 +19,8 @@ import { PlayerControls, type Highlight } from "./PlayerControls";
 import { SubtitleOverlay } from "./SubtitleOverlay";
 import { SummaryPanel } from "./SummaryPanel";
 import { ChatOverlay } from "./ChatOverlay";
+import { CustomAiDialog } from "./CustomAiDialog";
+import { isCustomAiActive } from "@/lib/customAi";
 import { Logo } from "@/components/landing/Logo";
 import {
   DEFAULT_SUBTITLE_STYLE,
@@ -224,6 +226,9 @@ export function PlayerContainer({
   const [helpOpen, setHelpOpen] = useState(false);
   const [qualityOpen, setQualityOpen] = useState(false);
   const [ccStyleOpen, setCcStyleOpen] = useState(false);
+  const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
+  const [customAiOn, setCustomAiOn] = useState(false);
+  useEffect(() => { setCustomAiOn(isCustomAiActive()); }, [aiSettingsOpen]);
   const [uiVisible, setUiVisible] = useState(true);
   const [burstKey, setBurstKey] = useState(0);
   const [burstIcon, setBurstIcon] = useState<"play" | "pause">("play");
@@ -1496,8 +1501,12 @@ export function PlayerContainer({
           onCcStyleOpenChange={setCcStyleOpen}
           subtitleMode={subtitleMode}
           onSubtitleModeChange={setSubtitleMode}
+          onOpenAiSettings={() => setAiSettingsOpen(true)}
+          customAiOn={customAiOn}
         />
       </motion.div>
+
+      <CustomAiDialog open={aiSettingsOpen} onOpenChange={setAiSettingsOpen} />
 
       <SummaryPanel
         open={summaryOpen}

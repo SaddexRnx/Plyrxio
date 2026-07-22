@@ -1,11 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, AlertTriangle, FileVideo, Link2, Play, Sparkles, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, AlertTriangle, FileVideo, Link2, Play, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PlayerContainer } from "@/components/player/PlayerContainer";
 import { Logo } from "@/components/landing/Logo";
-import { CustomAiDialog } from "@/components/player/CustomAiDialog";
-import { isCustomAiActive } from "@/lib/customAi";
 import { DEFAULT_DEMO, pickRandomDemo } from "@/lib/demoVideos";
 import {
   validateSubtitleStyleParams,
@@ -56,12 +54,9 @@ function PlayerPreview() {
   const [media, setMedia] = useState<LocalMedia | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [resolvingUrl, setResolvingUrl] = useState(false);
-  const [aiDialogOpen, setAiDialogOpen] = useState(false);
-  const [customAiOn, setCustomAiOn] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   // Rotate demo after hydration unless the caller pinned one via ?src=.
   const [demo, setDemo] = useState(DEFAULT_DEMO);
-  useEffect(() => { setCustomAiOn(isCustomAiActive()); }, [aiDialogOpen]);
 
   useEffect(() => {
     if (!search.src) setDemo(pickRandomDemo());
@@ -191,18 +186,6 @@ function PlayerPreview() {
                   }}
                 />
                 <button
-                  onClick={() => setAiDialogOpen(true)}
-                  className={`inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm transition ${
-                    customAiOn
-                      ? "bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
-                      : "bg-white/5 text-white/80 hover:bg-white/10 hover:text-white"
-                  }`}
-                  title="Bring your own AI (OpenAI-compatible endpoint)"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  {customAiOn ? "Custom AI on" : "Custom AI"}
-                </button>
-                <button
                   onClick={() => fileRef.current?.click()}
                   className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white text-black px-3 py-2 text-sm font-medium transition hover:bg-white/90"
                 >
@@ -303,7 +286,6 @@ function PlayerPreview() {
           </div>
         )}
       </main>
-      <CustomAiDialog open={aiDialogOpen} onOpenChange={setAiDialogOpen} />
     </div>
   );
 }

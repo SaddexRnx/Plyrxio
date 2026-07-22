@@ -8,28 +8,46 @@
 // The endpoint must implement POST {baseUrl}/chat/completions with the OpenAI
 // chat-completions schema.
 
-const KEY = "plyrxio:custom-ai:v1";
+const KEY = "plyrxio:custom-ai:v2";
+const LEGACY_KEY = "plyrxio:custom-ai:v1";
+
+export type AiFeature = "summary" | "chat" | "translate" | "speakers";
 
 export type CustomAiConfig = {
   enabled: boolean;
   baseUrl: string; // e.g. https://api.openai.com/v1
   apiKey: string;
-  model: string; // e.g. gpt-4o-mini
+  model: string; // default model used when a feature has no override
+  models: Partial<Record<AiFeature, string>>;
 };
 
 export const DEFAULT_CUSTOM_AI: CustomAiConfig = {
   enabled: false,
-  baseUrl: "https://api.openai.com/v1",
+  baseUrl: "https://openrouter.ai/api/v1",
   apiKey: "",
-  model: "gpt-4o-mini",
+  model: "google/gemini-2.0-flash-exp:free",
+  models: {},
+};
+
+export const FEATURE_LABELS: Record<AiFeature, string> = {
+  summary: "Summary / chapters",
+  chat: "Video chat",
+  translate: "Subtitle translation",
+  speakers: "Speaker labels",
 };
 
 export function loadCustomAi(): CustomAiConfig {
   if (typeof window === "undefined") return DEFAULT_CUSTOM_AI;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw =
+      window.localStorage.getItem(KEY) ?? window.localStorage.getItem(LEGACY_KEY);
     if (!raw) return DEFAULT_CUSTOM_AI;
-    return { ...DEFAULT_CUSTOM_AI, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw) as Partial<CustomAiConfig>;
+    return {
+      ...DEFAULT_CUSTOM_AI,
+      ...parsed,
+      models: { ...(parsed.models ?? {}) },
+    };
   } catch {
     return DEFAULT_CUSTOM_AI;
   }
@@ -49,12 +67,19 @@ export function isCustomAiActive(cfg = loadCustomAi()): boolean {
   return cfg.enabled && !!cfg.apiKey.trim() && !!cfg.baseUrl.trim() && !!cfg.model.trim();
 }
 
+export function modelForFeature(cfg: CustomAiConfig, feature: AiFeature): string {
+  const override = cfg.models?.[feature]?.trim();
+  return override || cfg.model;
+}
+
 type ChatMsg = { role: "system" | "user" | "assistant"; content: string };
 
 export async function callCustomAiJson<T = unknown>(
   cfg: CustomAiConfig,
   messages: ChatMsg[],
+  feature?: AiFeature,
 ): Promise<T> {
+  const model = feature ? modelForFeature(cfg, feature) : cfg.model;
   const res = await fetch("/api/public/custom-ai", {
     method: "POST",
     headers: {
@@ -63,7 +88,7 @@ export async function callCustomAiJson<T = unknown>(
     body: JSON.stringify({
       baseUrl: cfg.baseUrl,
       apiKey: cfg.apiKey,
-      model: cfg.model,
+      model,
       messages,
       json: true,
     }),

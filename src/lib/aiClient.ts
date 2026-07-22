@@ -60,7 +60,7 @@ ${JSON.stringify(args.lines)}`;
     const out = await callCustomAiJson<TranslateResult>(cfg, [
       { role: "system", content: system },
       { role: "user", content: prompt },
-    ]);
+    ], "translate");
     const lines = Array.isArray(out.lines) ? out.lines.map(String) : [];
     while (lines.length < args.lines.length) lines.push(args.lines[lines.length]);
     lines.length = args.lines.length;
@@ -98,7 +98,7 @@ ${transcript}`;
     const out = await callCustomAiJson<SummaryResult>(cfg, [
       { role: "system", content: system },
       { role: "user", content: prompt },
-    ]);
+    ], "summary");
     const dur = args.duration && Number.isFinite(args.duration) ? args.duration : Infinity;
     const chapters = (out.chapters ?? [])
       .filter((c) => Number.isFinite(c.seconds) && c.seconds >= 0 && c.seconds <= dur)
@@ -160,7 +160,7 @@ User: ${args.question}`;
     const out = await callCustomAiJson<ChatResult>(cfg, [
       { role: "system", content: system },
       { role: "user", content: prompt },
-    ]);
+    ], "chat");
     const seek =
       out.seekSeconds != null && Number.isFinite(out.seekSeconds) && out.seekSeconds >= 0
         ? out.seekSeconds
@@ -199,7 +199,7 @@ ${lines}`;
     const out = await callCustomAiJson<SpeakerResult>(cfg, [
       { role: "system", content: system },
       { role: "user", content: prompt },
-    ]);
+    ], "speakers");
     const assignments = (out.assignments ?? []).slice(0, args.cues.length);
     while (assignments.length < args.cues.length) assignments.push(0);
     const count = Math.max(1, Math.min(out.speakerCount ?? 1, 8));

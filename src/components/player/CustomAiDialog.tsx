@@ -1,7 +1,50 @@
 import { useEffect, useState } from "react";
 import { Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
-import { DEFAULT_CUSTOM_AI, loadCustomAi, saveCustomAi, type CustomAiConfig } from "@/lib/customAi";
+import {
+  DEFAULT_CUSTOM_AI,
+  FEATURE_LABELS,
+  loadCustomAi,
+  saveCustomAi,
+  type AiFeature,
+  type CustomAiConfig,
+} from "@/lib/customAi";
+
+type Preset = { label: string; baseUrl: string; model: string; hint?: string };
+
+const PROVIDER_PRESETS: Preset[] = [
+  {
+    label: "OpenRouter (free tier)",
+    baseUrl: "https://openrouter.ai/api/v1",
+    model: "google/gemini-2.0-flash-exp:free",
+    hint: "sk-or-v1-…",
+  },
+  {
+    label: "Groq (fast, free)",
+    baseUrl: "https://api.groq.com/openai/v1",
+    model: "llama-3.3-70b-versatile",
+    hint: "gsk_…",
+  },
+  {
+    label: "Google AI Studio (Gemini free)",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    model: "gemini-2.0-flash",
+    hint: "AIza…",
+  },
+  {
+    label: "OpenAI",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4o-mini",
+    hint: "sk-…",
+  },
+  {
+    label: "Together AI",
+    baseUrl: "https://api.together.xyz/v1",
+    model: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+  },
+];
+
+const FEATURE_ORDER: AiFeature[] = ["summary", "chat", "translate", "speakers"];
 
 export function CustomAiDialog({
   open,
@@ -27,6 +70,9 @@ export function CustomAiDialog({
     onOpenChange(false);
   };
 
+  const setFeatureModel = (f: AiFeature, v: string) =>
+    setCfg({ ...cfg, models: { ...cfg.models, [f]: v } });
+
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur"
@@ -34,7 +80,7 @@ export function CustomAiDialog({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-white/10 bg-[oklch(0.15_0_0)] p-5 text-white shadow-2xl"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[oklch(0.15_0_0)] p-5 text-white shadow-2xl"
       >
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -51,13 +97,13 @@ export function CustomAiDialog({
         </div>
 
         <p className="mb-4 text-xs text-white/50">
-          Point Plyrxio at any OpenAI-compatible endpoint (OpenAI, Groq,
-          OpenRouter, Together, …). Your key is saved only in this browser and
-          relayed without being stored so providers that block browser CORS still work.
+          Point Plyrxio at any OpenAI-compatible endpoint. Your key stays in this
+          browser and is relayed same-origin so providers that block browser CORS
+          still work. Pick a preset or enter anything.
         </p>
 
-        <label className="mb-3 flex items-center justify-between text-xs">
-          <span className="text-white/80">Use my own AI</span>
+        <label className="mb-4 flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs">
+          <span className="text-white/90">Enable custom AI</span>
           <input
             type="checkbox"
             checked={cfg.enabled}
@@ -65,6 +111,20 @@ export function CustomAiDialog({
             className="h-4 w-4 accent-white"
           />
         </label>
+
+        <Field label="Provider preset">
+          <div className="flex flex-wrap gap-1">
+            {PROVIDER_PRESETS.map((p) => (
+              <button
+                key={p.label}
+                onClick={() => setCfg({ ...cfg, baseUrl: p.baseUrl, model: p.model })}
+                className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] text-white/70 transition hover:bg-white/15 hover:text-white"
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </Field>
 
         <Field label="Base URL">
           <input
@@ -80,35 +140,49 @@ export function CustomAiDialog({
             type="password"
             value={cfg.apiKey}
             onChange={(e) => setCfg({ ...cfg, apiKey: e.target.value })}
-            placeholder="sk-..."
+            placeholder="sk-…"
             className={inputClass}
             autoComplete="off"
           />
         </Field>
 
-        <Field label="Model">
+        <Field label="Default model (used when a feature has no override)">
           <input
             value={cfg.model}
             onChange={(e) => setCfg({ ...cfg, model: e.target.value })}
             placeholder="gpt-4o-mini"
             className={inputClass}
           />
-          <div className="mt-1 flex flex-wrap gap-1">
-            {["gpt-4o-mini", "openai/gpt-4o-mini", "google/gemini-2.0-flash-001", "meta-llama/llama-3.3-70b-instruct"].map(
-              (m) => (
-                <button
-                  key={m}
-                  onClick={() => setCfg({ ...cfg, model: m })}
-                  className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] text-white/60 transition hover:bg-white/15 hover:text-white"
-                >
-                  {m}
-                </button>
-              ),
-            )}
-          </div>
         </Field>
 
-        <div className="mt-4 flex items-center justify-between gap-2">
+        <div className="mt-5 mb-2 text-[10px] font-medium uppercase tracking-wider text-white/40">
+          Per-feature model overrides
+        </div>
+        <p className="mb-2 text-[11px] text-white/40">
+          Leave blank to use the default. Enter any model id your provider supports.
+        </p>
+        <div className="space-y-2">
+          {FEATURE_ORDER.map((f) => (
+            <div key={f} className="flex items-center gap-2">
+              <div className="w-32 shrink-0 text-[11px] text-white/70">
+                {FEATURE_LABELS[f]}
+              </div>
+              <input
+                value={cfg.models?.[f] ?? ""}
+                onChange={(e) => setFeatureModel(f, e.target.value)}
+                placeholder={cfg.model || "default"}
+                className={inputClass}
+              />
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-4 text-[11px] text-white/40">
+          Note: speech-to-text (transcription) always runs on Lovable AI — most
+          OpenAI-compatible endpoints don't expose Whisper.
+        </p>
+
+        <div className="mt-5 flex items-center justify-between gap-2">
           <button
             onClick={() => {
               saveCustomAi(DEFAULT_CUSTOM_AI);
