@@ -109,7 +109,7 @@ export function Plyrxio({ src }: { src: string }) {
                 className="flex-1 rounded-md bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-white/30 focus:outline-none"
               />
               <button
-                onClick={() => setVideoUrl(DEMO_VIDEO)}
+                onClick={() => setVideoUrl(defaultDemo)}
                 className="rounded-md border border-white/10 bg-white/5 px-3 py-2 text-xs text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
               >
                 Reset to demo
