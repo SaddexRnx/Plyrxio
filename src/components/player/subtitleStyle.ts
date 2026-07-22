@@ -1,6 +1,6 @@
 export type SubtitlePosition = "top" | "middle" | "bottom";
 export type SubtitleTheme = "classic" | "mono" | "highContrast" | "neon";
-export type SubtitleLang = "off" | "es" | "fr" | "de" | "ja" | "ar" | "zh" | "pt";
+export type SubtitleLang = string; // "off" | ISO code
 
 export type SubtitleStyle = {
   fontSize: number; // px
@@ -11,16 +11,47 @@ export type SubtitleStyle = {
   bgBlur: boolean;
 };
 
-export const LANG_LABELS: Record<SubtitleLang, string> = {
-  off: "Off",
-  es: "Spanish",
-  fr: "French",
-  de: "German",
-  ja: "Japanese",
-  ar: "Arabic",
-  zh: "Chinese",
-  pt: "Portuguese",
-};
+export const LANG_OPTIONS: { code: SubtitleLang; label: string }[] = [
+  { code: "off", label: "Off" },
+  { code: "en", label: "English" },
+  { code: "es", label: "Spanish" },
+  { code: "fr", label: "French" },
+  { code: "de", label: "German" },
+  { code: "it", label: "Italian" },
+  { code: "pt", label: "Portuguese" },
+  { code: "ru", label: "Russian" },
+  { code: "ja", label: "Japanese" },
+  { code: "ko", label: "Korean" },
+  { code: "zh", label: "Chinese (Simplified)" },
+  { code: "zh-TW", label: "Chinese (Traditional)" },
+  { code: "ar", label: "Arabic" },
+  { code: "hi", label: "Hindi" },
+  { code: "bn", label: "Bengali" },
+  { code: "ur", label: "Urdu" },
+  { code: "fa", label: "Persian" },
+  { code: "tr", label: "Turkish" },
+  { code: "nl", label: "Dutch" },
+  { code: "pl", label: "Polish" },
+  { code: "sv", label: "Swedish" },
+  { code: "no", label: "Norwegian" },
+  { code: "da", label: "Danish" },
+  { code: "fi", label: "Finnish" },
+  { code: "el", label: "Greek" },
+  { code: "he", label: "Hebrew" },
+  { code: "th", label: "Thai" },
+  { code: "vi", label: "Vietnamese" },
+  { code: "id", label: "Indonesian" },
+  { code: "ms", label: "Malay" },
+  { code: "uk", label: "Ukrainian" },
+  { code: "cs", label: "Czech" },
+  { code: "ro", label: "Romanian" },
+  { code: "hu", label: "Hungarian" },
+  { code: "sw", label: "Swahili" },
+];
+
+export const LANG_LABELS: Record<string, string> = Object.fromEntries(
+  LANG_OPTIONS.map((o) => [o.code, o.label]),
+);
 
 export const DEFAULT_SUBTITLE_STYLE: SubtitleStyle = {
   fontSize: 16,

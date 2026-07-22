@@ -1,0 +1,34 @@
+const KEY = "omniplayer:player-prefs:v1";
+
+export type PlayerPrefs = {
+  quality: string;
+  subsOn: boolean;
+  secondaryLang: string;
+};
+
+export const DEFAULT_PLAYER_PREFS: PlayerPrefs = {
+  quality: "Auto",
+  subsOn: true,
+  secondaryLang: "es",
+};
+
+export function loadPlayerPrefs(): PlayerPrefs {
+  if (typeof window === "undefined") return DEFAULT_PLAYER_PREFS;
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    if (!raw) return DEFAULT_PLAYER_PREFS;
+    return { ...DEFAULT_PLAYER_PREFS, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_PLAYER_PREFS;
+  }
+}
+
+export function savePlayerPrefs(prefs: Partial<PlayerPrefs>) {
+  if (typeof window === "undefined") return;
+  try {
+    const current = loadPlayerPrefs();
+    window.localStorage.setItem(KEY, JSON.stringify({ ...current, ...prefs }));
+  } catch {
+    // ignore
+  }
+}
