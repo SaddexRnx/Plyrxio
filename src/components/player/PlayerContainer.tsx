@@ -1202,12 +1202,16 @@ export function PlayerContainer({
                     Cancel
                   </button>
                 </div>
-                <div className="mb-2 h-1 overflow-hidden rounded-full bg-white/10">
+                <div className="mb-1.5 h-1 overflow-hidden rounded-full bg-white/10">
                   <motion.div
                     animate={{ width: `${stt.progress}%` }}
                     transition={{ duration: 0.25 }}
                     className="h-full rounded-full bg-white shadow-[0_0_16px_rgba(255,255,255,0.6)]"
                   />
+                </div>
+                <div className="mb-1.5 flex justify-between text-[10px] font-medium tabular-nums text-white/60">
+                  <span>{stt.progress}%</span>
+                  <span>{fmtEta(stt.startedAt, stt.progress)}</span>
                 </div>
                 {stt.partial && (
                   <div className="line-clamp-2 text-[11px] italic text-white/60">
