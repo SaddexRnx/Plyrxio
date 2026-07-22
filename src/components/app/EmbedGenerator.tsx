@@ -149,15 +149,29 @@ export function EmbedGenerator() {
           </label>
         </div>
 
+        <div className="space-y-3 border-t border-white/10 pt-4">
+          <label className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-white/50">
+            <Type className="h-3.5 w-3.5" /> Caption defaults
+          </label>
+          <SubtitleStyleControls style={style} onChange={updateStyle} />
+        </div>
+
         <div className="rounded-xl border border-white/10 bg-black/40 p-3">
           <div className="text-[11px] uppercase tracking-wider text-white/40">Preview</div>
           <div
-            className="mt-2 aspect-video rounded-lg"
+            className="relative mt-2 aspect-video overflow-hidden rounded-lg"
             style={{
               background: `linear-gradient(135deg, ${accent}22, transparent), linear-gradient(135deg, oklch(0.24 0 0), oklch(0.38 0 0))`,
               border: `1px solid ${accent}55`,
             }}
-          />
+          >
+            <SubtitleOverlay
+              en="Revenue grew 24% year over year."
+              es="Los ingresos crecieron un 24% interanual."
+              visible={showSubs}
+              style={style}
+            />
+          </div>
         </div>
       </aside>
     </div>
