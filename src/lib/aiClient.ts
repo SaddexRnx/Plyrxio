@@ -28,6 +28,8 @@ export type TranslateResult = {
   error?: string;
 };
 
+export type GlossaryEntry = { source: string; target: string };
+
 function formatTranscriptForPrompt(cues: Cue[]): string {
   return cues
     .map((c) => {
@@ -41,16 +43,19 @@ function formatTranscriptForPrompt(cues: Cue[]): string {
 
 export async function runTranslate(
   serverFn: (args: {
-    data: { lines: string[]; targetLang: string; targetLabel: string; sourceLang?: string };
+    data: { lines: string[]; targetLang: string; targetLabel: string; sourceLang?: string; glossary?: GlossaryEntry[] };
   }) => Promise<TranslateResult>,
-  args: { lines: string[]; targetLang: string; targetLabel: string; sourceLang?: string },
+  args: { lines: string[]; targetLang: string; targetLabel: string; sourceLang?: string; glossary?: GlossaryEntry[] },
 ): Promise<TranslateResult> {
   const cfg = loadCustomAi();
   if (!isCustomAiActive(cfg)) return serverFn({ data: args });
 
+  const glossaryBlock = args.glossary && args.glossary.length > 0
+    ? `\nGlossary (use these EXACT translations for the given source phrases, matching case/inflection where reasonable):\n${args.glossary.map((e) => `- "${e.source}" → "${e.target}"`).join("\n")}\n`
+    : "";
   const system =
-    "You are a professional subtitle translator. Return ONLY valid JSON and keep the exact same number and order of lines.";
-  const prompt = `Translate every subtitle line to ${args.targetLabel} (${args.targetLang}). Preserve meaning, tone, brevity, and line order. Source language: ${args.sourceLang ?? "auto"}.
+    "You are a professional subtitle translator. Return ONLY valid JSON and keep the exact same number and order of lines. Honor any provided glossary strictly.";
+  const prompt = `Translate every subtitle line to ${args.targetLabel} (${args.targetLang}). Preserve meaning, tone, brevity, and line order. Source language: ${args.sourceLang ?? "auto"}.${glossaryBlock}
 
 Return JSON: { "lines": string[] } with exactly ${args.lines.length} lines.
 
