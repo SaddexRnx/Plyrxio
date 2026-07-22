@@ -297,7 +297,7 @@ export function PlayerControls({
               <DropdownMenuLabel className="text-xs text-white/40">
                 Quality · <span className="text-white/70">{quality}</span>
               </DropdownMenuLabel>
-              {["Auto", "1080p", "720p", "480p"].map((q) => (
+              {["Auto", "Original", "2160p", "1440p", "1080p", "720p", "480p", "360p", "240p"].map((q) => (
                 <DropdownMenuItem
                   key={q}
                   onSelect={() => onQuality(q)}
