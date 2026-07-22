@@ -1065,7 +1065,11 @@ export function PlayerContainer({
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => {
               e.stopPropagation();
-              videoRef.current?.play().catch(() => {});
+              setHasStarted(true);
+              const v = videoRef.current;
+              if (v) {
+                v.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+              }
             }}
             className="absolute inset-0 z-30 flex cursor-pointer flex-col items-center justify-center bg-black/40 backdrop-blur-xl"
           >
