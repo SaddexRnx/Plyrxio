@@ -235,7 +235,8 @@ export function PlayerControls({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="min-w-[160px] border-white/10 bg-black/90 text-white backdrop-blur-xl"
+              collisionPadding={12}
+              className="min-w-[160px] max-h-[min(60vh,24rem)] overflow-y-auto overscroll-contain border-white/10 bg-black/90 text-white backdrop-blur-xl"
             >
               <DropdownMenuLabel className="text-xs text-white/40">
                 Quality · <span className="text-white/70">{quality}</span>
