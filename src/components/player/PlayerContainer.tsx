@@ -915,7 +915,7 @@ export function PlayerContainer({
           playsInline
           preload="metadata"
           onClick={smartVideoClick}
-          onPlay={() => setPlaying(true)}
+          onPlay={() => { setPlaying(true); setHasStarted(true); }}
           onPause={() => setPlaying(false)}
           onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
           onLoadedMetadata={(e) => {
