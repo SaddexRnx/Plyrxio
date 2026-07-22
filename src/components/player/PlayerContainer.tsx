@@ -27,6 +27,8 @@ import {
 import { loadSubtitleStyle } from "./subtitleStorage";
 import { loadPlayerPrefs, savePlayerPrefs } from "@/lib/playerPrefs";
 import { translateLines } from "@/lib/translate.functions";
+import { summarizeVideo } from "@/lib/videoAi.functions";
+import type { SummaryData } from "./SummaryPanel";
 import { splitMediaIntoAudioChunks } from "@/lib/audioChunks";
 import {
   type Cue,
