@@ -104,7 +104,7 @@ export function PlayerControls({
     <div
       onClick={stop}
       onDoubleClick={stop}
-      className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-3 pt-10 md:px-5"
+      className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2 pb-2 pt-10 sm:px-4 sm:pb-3 md:px-5"
     >
       {/* Progress bar */}
       <TooltipProvider delayDuration={100}>
@@ -175,7 +175,7 @@ export function PlayerControls({
       </TooltipProvider>
 
       {/* Buttons row */}
-      <div className="mt-2 flex items-center gap-1.5 text-white md:gap-2">
+      <div className="mt-2 flex items-center gap-1 text-white sm:gap-1.5 md:gap-2">
         <ControlButton onClick={onTogglePlay} label={playing ? "Pause" : "Play"}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
@@ -191,7 +191,7 @@ export function PlayerControls({
           </AnimatePresence>
         </ControlButton>
 
-        <div className="group flex items-center gap-2">
+        <div className="group hidden items-center gap-2 sm:flex">
           <ControlButton onClick={onToggleMute} label={muted ? "Unmute" : "Mute"}>
             {muted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </ControlButton>
@@ -204,12 +204,18 @@ export function PlayerControls({
             className="volume-slider hidden h-1 w-0 cursor-pointer appearance-none rounded-full bg-white/20 transition-all group-hover:w-20 md:block"
           />
         </div>
+        <div className="sm:hidden">
+          <ControlButton onClick={onToggleMute} label={muted ? "Unmute" : "Mute"}>
+            {muted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </ControlButton>
+        </div>
 
-        <div className="ml-1 select-none font-mono text-xs text-white/80">
+        <div className="ml-1 hidden shrink-0 select-none font-mono text-[10px] text-white/80 sm:block sm:text-xs">
           {currentTime} <span className="text-white/40">/</span> {duration}
         </div>
 
-        <div className="ml-auto flex items-center gap-1.5 md:gap-2">
+        <div className="ml-auto flex min-w-0 items-center gap-0.5 overflow-x-auto no-scrollbar sm:gap-1.5 md:gap-2 [&>*]:shrink-0">
+
           <ControlButton
             active={subsOn}
             onClick={onToggleSubs}
@@ -245,7 +251,7 @@ export function PlayerControls({
             <DropdownMenuTrigger asChild>
               <button
                 aria-label="Quality"
-                className="grid h-9 w-9 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white data-[state=open]:bg-white/15 data-[state=open]:text-white"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white data-[state=open]:bg-white/15 data-[state=open]:text-white sm:h-9 sm:w-9"
               >
                 <Settings2 className="h-4 w-4" />
               </button>
@@ -311,7 +317,7 @@ function ControlButton({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`grid h-9 w-9 place-items-center rounded-md transition ${
+      className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition sm:h-9 sm:w-9 ${
         active ? "bg-white/15 text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
       }`}
     >
