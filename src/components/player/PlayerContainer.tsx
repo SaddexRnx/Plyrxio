@@ -191,6 +191,14 @@ export function PlayerContainer({
   const [translateProgress, setTranslateProgress] = useState(0);
   const translationStatus = useRef<Record<string, "pending" | "done">>({});
   const translateFn = useServerFn(translateLines);
+  const summarizeFn = useServerFn(summarizeVideo);
+
+  // AI summary state (TL;DR + chapters + action items) derived from the transcript.
+  const [summary, setSummary] = useState<SummaryData | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const summarizedKeyRef = useRef<string>("");
+  const [autoTranscribeAttempted, setAutoTranscribeAttempted] = useState(false);
 
   const anyOverlayOpen =
     summaryOpen || chatOpen || helpOpen || qualityOpen || ccStyleOpen || sourcesOpen;
