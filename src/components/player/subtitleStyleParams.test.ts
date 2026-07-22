@@ -185,7 +185,7 @@ describe("aggregation and helpers", () => {
   });
 
   it("serializeSubtitleStyleParams round-trips through validate", () => {
-    const original = { fontSize: 22, theme: "mono", bgOpacity: 30, position: "top", secondaryLang: "es" } as const;
+    const original = { fontSize: 22, theme: "mono", bgOpacity: 30, position: "top", secondaryLang: "es", bgBlur: true } as const;
     const serialized = serializeSubtitleStyleParams(original);
     expect(serialized).toEqual({
       ccSize: 22,
