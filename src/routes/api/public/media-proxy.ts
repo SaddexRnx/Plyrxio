@@ -39,24 +39,31 @@ export const Route = createFileRoute("/api/public/media-proxy")({
           return new Response("Host not allowed", { status: 403, headers: CORS });
         }
         const range = request.headers.get("range");
-        const upstream = await fetch(url, {
-          headers: range ? { range } : undefined,
-          redirect: "follow",
-        });
-        const headers = new Headers(CORS);
-        for (const name of [
-          "content-type",
-          "content-length",
-          "content-range",
-          "accept-ranges",
-          "etag",
-          "last-modified",
-        ]) {
-          const value = upstream.headers.get(name);
-          if (value) headers.set(name, value);
+        try {
+          const upstream = await fetch(url.toString(), {
+            headers: range ? { range } : undefined,
+            redirect: "follow",
+          });
+          const headers = new Headers(CORS);
+          for (const name of [
+            "content-type",
+            "content-length",
+            "content-range",
+            "accept-ranges",
+            "etag",
+            "last-modified",
+          ]) {
+            const value = upstream.headers.get(name);
+            if (value) headers.set(name, value);
+          }
+          headers.set("cache-control", "public, max-age=3600");
+          return new Response(upstream.body, { status: upstream.status, headers });
+        } catch (err) {
+          return new Response(
+            `Upstream fetch failed: ${err instanceof Error ? err.message : String(err)}`,
+            { status: 502, headers: CORS },
+          );
         }
-        headers.set("cache-control", "public, max-age=3600");
-        return new Response(upstream.body, { status: upstream.status, headers });
       },
     },
   },
