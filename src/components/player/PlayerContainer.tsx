@@ -1660,51 +1660,118 @@ export function PlayerContainer({
                   <Wand2 className="h-3.5 w-3.5" />
                   Embedded subtitles (MKV / MP4 / MOV)
                 </div>
-                <button
-                  onClick={() => void runDetectEmbedded()}
-                  disabled={embedBusy || !src}
-                  className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-black transition hover:bg-white/90 disabled:opacity-40"
-                >
-                  {embedBusy ? "Extracting…" : "Detect tracks"}
-                </button>
+                {embedBusy ? (
+                  <button
+                    onClick={cancelDetectEmbedded}
+                    className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/85 transition hover:bg-white/10"
+                  >
+                    Cancel
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => void runDetectEmbedded(false)}
+                    disabled={!src}
+                    className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-black transition hover:bg-white/90 disabled:opacity-40"
+                  >
+                    {embedTracks.length > 0 || bitmapTracks.length > 0 ? "Re-detect" : "Detect tracks"}
+                  </button>
+                )}
               </div>
               <div className="text-[11px] text-white/50">
                 Reads text subtitle streams already inside the file — no STT credits used. First run downloads the extractor (~30 MB, cached).
               </div>
-              {embedBusy && embedProgress && (
+
+              {embedBusy && (
                 <div className="mt-2">
                   <div className="mb-1 flex items-center justify-between text-[10px] text-white/60">
-                    <span>{embedProgress.phase}</span>
-                    {typeof embedProgress.ratio === "number" && (
+                    <span className="flex items-center gap-1.5">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      {embedProgress?.phase ?? "Working…"}
+                    </span>
+                    {typeof embedProgress?.ratio === "number" && (
                       <span>{Math.round(embedProgress.ratio * 100)}%</span>
                     )}
                   </div>
                   <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className="h-full bg-white/70 transition-all"
-                      style={{ width: `${Math.round((embedProgress.ratio ?? 0.1) * 100)}%` }}
-                    />
+                    {typeof embedProgress?.ratio === "number" ? (
+                      <div
+                        className="h-full bg-white/70 transition-all"
+                        style={{ width: `${Math.round(embedProgress.ratio * 100)}%` }}
+                      />
+                    ) : (
+                      <div className="h-full w-1/3 animate-[indeterminate_1.4s_ease-in-out_infinite] bg-white/70" />
+                    )}
                   </div>
                 </div>
               )}
+
               {embedTracks.length > 0 && (
                 <div className="mt-2 flex flex-col gap-1">
-                  {embedTracks.map((t) => (
+                  {embedTracks.map((t) => {
+                    const active =
+                      cueSource === "extracted" &&
+                      extractName === (t.title || `Track #${t.index} (${t.codec})`);
+                    return (
+                      <button
+                        key={`${t.index}-${t.lang}`}
+                        onClick={() => applyEmbedTrack(t)}
+                        className={`flex items-center justify-between rounded-md border px-2 py-1.5 text-left text-[11px] transition ${
+                          active
+                            ? "border-white/30 bg-white/10 text-white"
+                            : "border-white/10 bg-white/[0.04] text-white/85 hover:bg-white/10"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5 truncate">
+                          {active && <Check className="h-3 w-3 shrink-0 text-emerald-300" />}
+                          <span className="truncate">{t.title || `Track #${t.index}`}</span>
+                          <span className="shrink-0 rounded bg-white/10 px-1 py-[1px] text-[9px] uppercase text-white/70">
+                            {t.lang}
+                          </span>
+                          <span className="shrink-0 rounded bg-white/5 px-1 py-[1px] text-[9px] text-white/50">
+                            {t.codec}
+                          </span>
+                        </span>
+                        <span className="ml-2 shrink-0 text-white/50">{t.cues.length} cues</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Bitmap-only fallback — offer STT or subtitle-file upload */}
+              {!embedBusy && embedTracks.length === 0 && bitmapTracks.length > 0 && (
+                <div className="mt-2 rounded-lg border border-amber-400/25 bg-amber-400/[0.06] p-2">
+                  <div className="mb-1 text-[11px] font-medium text-amber-100">
+                    Only bitmap subtitles found ({bitmapTracks.map((b) => `${b.lang} · ${b.codec}`).join(", ")})
+                  </div>
+                  <div className="mb-2 text-[10px] leading-snug text-amber-100/70">
+                    Image-based streams (PGS/VobSub) need OCR, which isn't available in-browser. Pick a fallback:
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
                     <button
-                      key={`${t.index}-${t.lang}`}
-                      onClick={() => applyEmbedTrack(t)}
-                      className="flex items-center justify-between rounded-md border border-white/10 bg-white/[0.04] px-2 py-1.5 text-left text-[11px] text-white/85 transition hover:bg-white/10"
+                      onClick={() => void runTranscribe()}
+                      className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-black transition hover:bg-white/90"
                     >
-                      <span className="truncate">
-                        {t.title || `Track #${t.index}`}{" "}
-                        <span className="text-white/40">· {t.lang} · {t.codec}</span>
-                      </span>
-                      <span className="ml-2 shrink-0 text-white/50">{t.cues.length} cues</span>
+                      Generate with AI (STT credits)
                     </button>
-                  ))}
+                    <button
+                      onClick={() => subFileRef.current?.click()}
+                      className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/85 transition hover:bg-white/10"
+                    >
+                      Upload .srt / .vtt
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Detected-but-empty state */}
+              {!embedBusy && embedDetected && embedTracks.length === 0 && bitmapTracks.length === 0 && (
+                <div className="mt-2 text-[10px] italic text-white/40">
+                  No embedded subtitle tracks in this file.
                 </div>
               )}
             </div>
+
 
 
             {/* Glossary — pinned translations for the current target language */}
