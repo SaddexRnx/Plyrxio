@@ -1681,7 +1681,7 @@ export function PlayerContainer({
 
       {/* AI progress banner — STT takes priority over translation */}
       <AnimatePresence>
-        {(stt.active || translatingLang) && (
+        {(stt.active || translatingLang || translateRetryAfter > 0) && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
