@@ -1589,6 +1589,60 @@ export function PlayerContainer({
               )}
             </div>
 
+            {/* Detect + extract embedded subtitle tracks from the current media */}
+            <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-white/90">
+                  <Wand2 className="h-3.5 w-3.5" />
+                  Embedded subtitles (MKV / MP4 / MOV)
+                </div>
+                <button
+                  onClick={() => void runDetectEmbedded()}
+                  disabled={embedBusy || !src}
+                  className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-black transition hover:bg-white/90 disabled:opacity-40"
+                >
+                  {embedBusy ? "Extracting…" : "Detect tracks"}
+                </button>
+              </div>
+              <div className="text-[11px] text-white/50">
+                Reads text subtitle streams already inside the file — no STT credits used. First run downloads the extractor (~30 MB, cached).
+              </div>
+              {embedBusy && embedProgress && (
+                <div className="mt-2">
+                  <div className="mb-1 flex items-center justify-between text-[10px] text-white/60">
+                    <span>{embedProgress.phase}</span>
+                    {typeof embedProgress.ratio === "number" && (
+                      <span>{Math.round(embedProgress.ratio * 100)}%</span>
+                    )}
+                  </div>
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full bg-white/70 transition-all"
+                      style={{ width: `${Math.round((embedProgress.ratio ?? 0.1) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              {embedTracks.length > 0 && (
+                <div className="mt-2 flex flex-col gap-1">
+                  {embedTracks.map((t) => (
+                    <button
+                      key={`${t.index}-${t.lang}`}
+                      onClick={() => applyEmbedTrack(t)}
+                      className="flex items-center justify-between rounded-md border border-white/10 bg-white/[0.04] px-2 py-1.5 text-left text-[11px] text-white/85 transition hover:bg-white/10"
+                    >
+                      <span className="truncate">
+                        {t.title || `Track #${t.index}`}{" "}
+                        <span className="text-white/40">· {t.lang} · {t.codec}</span>
+                      </span>
+                      <span className="ml-2 shrink-0 text-white/50">{t.cues.length} cues</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+
             {/* Glossary — pinned translations for the current target language */}
             {glossaryLang && glossaryLang !== "off" && glossaryLang !== "en" && (
               <div className="mt-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
