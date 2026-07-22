@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Play, Pause, Keyboard, Loader2, Sparkles } from "lucide-react";
+import {
+  Play,
+  Pause,
+  Keyboard,
+  Loader2,
+  Sparkles,
+  Captions as CaptionsIcon,
+  Wand2,
+  Youtube,
+  X,
+  Check,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { PlayerControls, type Highlight } from "./PlayerControls";
@@ -15,9 +26,17 @@ import {
 import { loadSubtitleStyle } from "./subtitleStorage";
 import { loadPlayerPrefs, savePlayerPrefs } from "@/lib/playerPrefs";
 import { translateLines } from "@/lib/translate.functions";
+import {
+  type Cue,
+  type CueSource,
+  detectYouTubeId,
+  distributeTextAsCues,
+  findActiveCueIdx,
+  parseYouTubeJson3,
+} from "@/lib/captions";
 
 const DEMO_VIDEO_ID = "vid_q3_earnings";
-const DURATION = 254; // seconds -> 04:14
+const DURATION = 254;
 
 const highlights: Highlight[] = [
   { pct: 9, label: "Introduction & agenda", time: "00:24" },
@@ -27,16 +46,23 @@ const highlights: Highlight[] = [
   { pct: 92, label: "Analyst Q&A", time: "03:53" },
 ];
 
+// Built-in demo track with per-language pre-baked strings (used as fast-path).
 type BuiltInLang = "en" | "es" | "fr" | "de" | "ja" | "ar" | "zh" | "pt";
 const BUILTIN_LANGS: BuiltInLang[] = ["en", "es", "fr", "de", "ja", "ar", "zh", "pt"];
-type SubtitleCue = { at: number } & Record<BuiltInLang, string>;
+type DemoCue = { at: number } & Record<BuiltInLang, string>;
 
-const subtitleTrack: SubtitleCue[] = [
+const demoTrack: DemoCue[] = [
   { at: 0, en: "Welcome to the Q3 investor update.", es: "Bienvenidos a la actualización del tercer trimestre.", fr: "Bienvenue à la mise à jour du T3.", de: "Willkommen zum Q3-Investoren-Update.", ja: "第3四半期の投資家アップデートへようこそ。", ar: "مرحبًا بكم في تحديث الربع الثالث للمستثمرين.", zh: "欢迎参加第三季度投资者更新会议。", pt: "Bem-vindos à atualização do 3º trimestre." },
   { at: 5, en: "Revenue grew 24% year over year.", es: "Los ingresos crecieron un 24% interanual.", fr: "Les revenus ont augmenté de 24 % en glissement annuel.", de: "Der Umsatz stieg im Jahresvergleich um 24 %.", ja: "収益は前年比24%増加しました。", ar: "نمت الإيرادات بنسبة 24٪ على أساس سنوي.", zh: "收入同比增长24%。", pt: "A receita cresceu 24% em relação ao ano anterior." },
   { at: 10, en: "Enterprise adoption exceeded our forecast.", es: "La adopción empresarial superó nuestro pronóstico.", fr: "L'adoption en entreprise a dépassé nos prévisions.", de: "Die Unternehmensakzeptanz übertraf unsere Prognose.", ja: "エンタープライズ導入は予測を上回りました。", ar: "تجاوز اعتماد المؤسسات توقعاتنا.", zh: "企业采用超出了我们的预期。", pt: "A adoção empresarial superou nossa previsão." },
   { at: 15, en: "We continue to invest in edge inference.", es: "Seguimos invirtiendo en inferencia en el borde.", fr: "Nous continuons d'investir dans l'inférence en périphérie.", de: "Wir investieren weiter in Edge-Inferenz.", ja: "エッジ推論への投資を続けています。", ar: "نواصل الاستثمار في الاستدلال الطرفي.", zh: "我们继续投资边缘推理。", pt: "Continuamos investindo em inferência de borda." },
 ];
+
+const builtinCues: Cue[] = demoTrack.map((d, i) => ({
+  start: d.at,
+  end: demoTrack[i + 1]?.at ?? d.at + 5,
+  text: d.en,
+}));
 
 const SHORTCUTS = [
   { k: "Space / K", d: "Play / Pause" },
@@ -55,6 +81,23 @@ function fmt(t: number) {
   const s = Math.floor(t % 60);
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
+
+type SttState = {
+  active: boolean;
+  progress: number; // 0-100
+  phase: "uploading" | "streaming" | "done" | "error";
+  partial: string;
+  segments: number;
+  error?: string;
+};
+
+const DEFAULT_STT: SttState = {
+  active: false,
+  progress: 0,
+  phase: "uploading",
+  partial: "",
+  segments: 0,
+};
 
 export function PlayerContainer({
   initialSubtitleStyle,
@@ -77,6 +120,19 @@ export function PlayerContainer({
     const base = initialSubtitleStyle ?? DEFAULT_SUBTITLE_STYLE;
     return { ...base, secondaryLang: prefs.secondaryLang || base.secondaryLang };
   });
+
+  // Cue source state — persisted across sessions.
+  const [cueSource, setCueSource] = useState<CueSource>(prefs.cueSource);
+  const [extractedCues, setExtractedCues] = useState<Cue[]>([]);
+  const [aiCues, setAiCues] = useState<Cue[]>([]);
+  const [extractLang, setExtractLang] = useState<string>("");
+  const [extractName, setExtractName] = useState<string>("");
+  const [extractUrl, setExtractUrl] = useState<string>(src ?? "");
+  const [extracting, setExtracting] = useState(false);
+  const [stt, setStt] = useState<SttState>(DEFAULT_STT);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const sttAbortRef = useRef<AbortController | null>(null);
+
   useEffect(() => {
     if (initialSubtitleStyle) {
       setSubtitleStyle({
@@ -93,14 +149,14 @@ export function PlayerContainer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSubtitleStyle]);
 
-  // Persist prefs
   useEffect(() => {
     savePlayerPrefs({
       quality,
       subsOn,
       secondaryLang: subtitleStyle.secondaryLang,
+      cueSource,
     });
-  }, [quality, subsOn, subtitleStyle.secondaryLang]);
+  }, [quality, subsOn, subtitleStyle.secondaryLang, cueSource]);
 
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -114,46 +170,66 @@ export function PlayerContainer({
   const videoRef = useRef<HTMLVideoElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // AI translation cache: lang -> string[] aligned to subtitleTrack index
+  // AI translation cache per (source + lang).
   const [aiTranslations, setAiTranslations] = useState<Record<string, string[]>>({});
   const [translatingLang, setTranslatingLang] = useState<string | null>(null);
   const [translateProgress, setTranslateProgress] = useState(0);
   const translateFn = useServerFn(translateLines);
 
-  const anyOverlayOpen = summaryOpen || chatOpen || helpOpen || qualityOpen || ccStyleOpen;
+  const anyOverlayOpen =
+    summaryOpen || chatOpen || helpOpen || qualityOpen || ccStyleOpen || sourcesOpen;
   const closeAllOverlays = useCallback(() => {
     setSummaryOpen(false);
     setChatOpen(false);
     setHelpOpen(false);
     setQualityOpen(false);
     setCcStyleOpen(false);
+    setSourcesOpen(false);
   }, []);
 
-  // Fetch AI translation for non-builtin languages, chunked with live updates
+  // Resolve active cues — fall back to builtin if the selected source is empty.
+  const activeCues: Cue[] = useMemo(() => {
+    if (cueSource === "extracted" && extractedCues.length > 0) return extractedCues;
+    if (cueSource === "ai" && aiCues.length > 0) return aiCues;
+    return builtinCues;
+  }, [cueSource, extractedCues, aiCues]);
+
+  const effectiveSource: CueSource = useMemo(() => {
+    if (cueSource === "extracted" && extractedCues.length > 0) return "extracted";
+    if (cueSource === "ai" && aiCues.length > 0) return "ai";
+    return "builtin";
+  }, [cueSource, extractedCues.length, aiCues.length]);
+
+  // -------- AI translation (chunked, streaming into UI) --------
   useEffect(() => {
     const lang = subtitleStyle.secondaryLang;
     if (!lang || lang === "off" || lang === "en") return;
-    if ((BUILTIN_LANGS as string[]).includes(lang)) return;
-    if (aiTranslations[lang]) return;
-    if (translatingLang === lang) return;
+
+    // Fast path: builtin source with pre-baked language.
+    if (effectiveSource === "builtin" && (BUILTIN_LANGS as string[]).includes(lang)) return;
+
+    const cacheKey = `${effectiveSource}:${lang}`;
+    if (aiTranslations[cacheKey]) return;
+    if (translatingLang === cacheKey) return;
+    if (activeCues.length === 0) return;
 
     let cancelled = false;
-    setTranslatingLang(lang);
+    setTranslatingLang(cacheKey);
     setTranslateProgress(2);
 
-    const lines = subtitleTrack.map((c) => c.en);
+    const lines = activeCues.map((c) => c.text);
     const CHUNK = 20;
     const chunks: { start: number; lines: string[] }[] = [];
     for (let i = 0; i < lines.length; i += CHUNK) {
       chunks.push({ start: i, lines: lines.slice(i, i + CHUNK) });
     }
 
-    // Seed with source so subtitles never go blank while translating
-    setAiTranslations((prev) => ({ ...prev, [lang]: [...lines] }));
+    // Seed with source text so nothing blanks out.
+    setAiTranslations((prev) => ({ ...prev, [cacheKey]: [...lines] }));
 
     let done = 0;
-    const CONCURRENCY = 3;
     let cursor = 0;
+    const CONCURRENCY = 3;
     const label = LANG_LABELS[lang] ?? lang;
 
     const runNext = async (): Promise<void> => {
@@ -163,19 +239,28 @@ export function PlayerContainer({
       const c = chunks[idx];
       try {
         const r = await translateFn({
-          data: { lines: c.lines, targetLang: lang, targetLabel: label, sourceLang: "en" },
+          data: {
+            lines: c.lines,
+            targetLang: lang,
+            targetLabel: label,
+            sourceLang: "en",
+          },
         });
         if (cancelled) return;
         setAiTranslations((prev) => {
-          const cur = prev[lang] ? [...prev[lang]] : [...lines];
+          const cur = prev[cacheKey] ? [...prev[cacheKey]] : [...lines];
           for (let j = 0; j < r.lines.length; j++) cur[c.start + j] = r.lines[j];
-          return { ...prev, [lang]: cur };
+          return { ...prev, [cacheKey]: cur };
         });
       } catch (err) {
         if (cancelled) return;
         const msg = err instanceof Error ? err.message : String(err);
-        if (msg.includes("429")) toast.error("Rate limited", { description: "Please retry in a moment." });
-        else if (msg.includes("402")) toast.error("AI credits exhausted", { description: "Add credits in workspace billing." });
+        if (msg.includes("429"))
+          toast.error("Rate limited", { description: "Please retry in a moment." });
+        else if (msg.includes("402"))
+          toast.error("AI credits exhausted", {
+            description: "Add credits in workspace billing.",
+          });
         else toast.error("AI translation failed", { description: msg });
         cancelled = true;
         return;
@@ -203,11 +288,18 @@ export function PlayerContainer({
     return () => {
       cancelled = true;
     };
-  }, [subtitleStyle.secondaryLang, aiTranslations, translatingLang, translateFn]);
+  }, [
+    subtitleStyle.secondaryLang,
+    effectiveSource,
+    activeCues,
+    aiTranslations,
+    translatingLang,
+    translateFn,
+  ]);
 
-
+  // -------- Auto-play tick for demo (no real src) --------
   useEffect(() => {
-    if (src) return; // real video drives its own time via events
+    if (src) return;
     if (!playing) return;
     const id = setInterval(() => {
       setTime((t) => (t + 0.5 >= duration ? 0 : t + 0.5));
@@ -215,13 +307,25 @@ export function PlayerContainer({
     return () => clearInterval(id);
   }, [playing, src, duration]);
 
-  // Sync volume/muted to real <video>
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
     v.volume = Math.max(0, Math.min(1, volume / 100));
     v.muted = muted;
   }, [volume, muted]);
+
+  // Reset per-source data when src changes.
+  useEffect(() => {
+    setExtractedCues([]);
+    setAiCues([]);
+    setExtractUrl(src ?? "");
+    setExtractLang("");
+    setExtractName("");
+    setStt(DEFAULT_STT);
+    setAiTranslations({});
+    sttAbortRef.current?.abort();
+    sttAbortRef.current = null;
+  }, [src]);
 
   const seekPct = useCallback(
     (p: number) => {
@@ -269,7 +373,6 @@ export function PlayerContainer({
     else document.exitFullscreen?.();
   }, []);
 
-  // Idle auto-hide controls (full clean mode)
   const wake = useCallback(() => {
     setUiVisible(true);
     if (idleTimer.current) clearTimeout(idleTimer.current);
@@ -286,8 +389,6 @@ export function PlayerContainer({
     togglePlay();
   }, [anyOverlayOpen, closeAllOverlays, togglePlay]);
 
-  // Any pointer down inside the player root that lands on the background
-  // (not inside a menu button, popover, or control) closes open overlays.
   const rootPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!anyOverlayOpen) return;
@@ -312,7 +413,6 @@ export function PlayerContainer({
     };
   }, [wake]);
 
-  // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
@@ -343,31 +443,226 @@ export function PlayerContainer({
     return () => window.removeEventListener("keydown", onKey);
   }, [togglePlay, seekBy, fs, wake, anyOverlayOpen, closeAllOverlays]);
 
+  // -------- Active cue --------
   const activeIdx = useMemo(() => {
-    let idx = 0;
-    for (let i = 0; i < subtitleTrack.length; i++) {
-      if (time >= subtitleTrack[i].at) idx = i;
+    if (effectiveSource === "builtin") {
+      let idx = 0;
+      for (let i = 0; i < demoTrack.length; i++) if (time >= demoTrack[i].at) idx = i;
+      return idx;
     }
-    return idx;
-  }, [time]);
-  const active = subtitleTrack[activeIdx];
+    return findActiveCueIdx(activeCues, time);
+  }, [effectiveSource, activeCues, time]);
+
+  const primaryText =
+    effectiveSource === "builtin"
+      ? demoTrack[activeIdx]?.en ?? ""
+      : activeCues[activeIdx]?.text ?? "";
+
+  const lang = subtitleStyle.secondaryLang;
+  let secondaryText: string | undefined;
+  if (lang && lang !== "off" && activeIdx >= 0) {
+    if (effectiveSource === "builtin") {
+      if (lang === "en") {
+        secondaryText = demoTrack[activeIdx]?.en;
+      } else if ((BUILTIN_LANGS as string[]).includes(lang)) {
+        secondaryText = demoTrack[activeIdx]?.[lang as BuiltInLang];
+      } else {
+        const cacheKey = `builtin:${lang}`;
+        secondaryText = aiTranslations[cacheKey]?.[activeIdx];
+      }
+    } else {
+      if (lang === "en") {
+        secondaryText = activeCues[activeIdx]?.text;
+      } else {
+        const cacheKey = `${effectiveSource}:${lang}`;
+        secondaryText = aiTranslations[cacheKey]?.[activeIdx];
+      }
+    }
+  }
+
   const progress = duration > 0 ? (time / duration) * 100 : 0;
   const buffered = Math.min(100, progress + 8);
   const controlsHidden = !uiVisible && playing && !anyOverlayOpen;
 
-  const lang = subtitleStyle.secondaryLang;
-  let secondaryText: string | undefined;
-  if (lang && lang !== "off") {
-    if (lang === "en") {
-      secondaryText = active.en;
-    } else if ((BUILTIN_LANGS as string[]).includes(lang)) {
-      secondaryText = active[lang as BuiltInLang];
-    } else if (aiTranslations[lang]) {
-      secondaryText = aiTranslations[lang][activeIdx];
-    } else if (translatingLang === lang) {
-      secondaryText = undefined;
+  // -------- Extract captions from a YouTube URL --------
+  const runExtract = useCallback(async () => {
+    const raw = extractUrl.trim();
+    if (!raw) {
+      toast.error("Paste a YouTube URL first");
+      return;
     }
-  }
+    if (!detectYouTubeId(raw)) {
+      toast.error("Only YouTube URLs are supported", {
+        description: "Paste a youtube.com or youtu.be link.",
+      });
+      return;
+    }
+    setExtracting(true);
+    try {
+      const res = await fetch(
+        `/api/public/embed-captions?url=${encodeURIComponent(raw)}&lang=en`,
+      );
+      if (!res.ok) {
+        const j = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(j.error ?? `Failed (${res.status})`);
+      }
+      const body = await res.text();
+      const cues = parseYouTubeJson3(body);
+      if (cues.length === 0) throw new Error("No cues parsed from track.");
+      setExtractedCues(cues);
+      setExtractLang(res.headers.get("x-caption-lang") ?? "");
+      setExtractName(res.headers.get("x-caption-name") ?? "");
+      setCueSource("extracted");
+      toast.success(`Extracted ${cues.length} captions`, {
+        description: `Language: ${res.headers.get("x-caption-lang") ?? "unknown"}`,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      toast.error("Extraction failed", { description: msg });
+    } finally {
+      setExtracting(false);
+    }
+  }, [extractUrl]);
+
+  // -------- Generate AI captions from current media (STT) --------
+  const runTranscribe = useCallback(async () => {
+    if (!src) {
+      toast.error("Load a file or URL first");
+      return;
+    }
+    if (stt.active) return;
+
+    sttAbortRef.current?.abort();
+    const controller = new AbortController();
+    sttAbortRef.current = controller;
+
+    setStt({ ...DEFAULT_STT, active: true, phase: "uploading" });
+
+    let blob: Blob;
+    try {
+      const r = await fetch(src, { signal: controller.signal });
+      if (!r.ok) throw new Error(`Fetch ${r.status}`);
+      blob = await r.blob();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setStt({
+        ...DEFAULT_STT,
+        phase: "error",
+        error:
+          "Couldn't read the media (usually CORS on cross-origin URLs). Load a local file to transcribe.",
+      });
+      toast.error("Can't access media for transcription", { description: msg });
+      return;
+    }
+    if (blob.size > 20 * 1024 * 1024) {
+      setStt({
+        ...DEFAULT_STT,
+        phase: "error",
+        error: `File too large (${(blob.size / 1024 / 1024).toFixed(1)} MB). Max 20 MB.`,
+      });
+      toast.error("File too large for AI captions", {
+        description: "Trim to ≤ 20 MB or provide an audio-only clip.",
+      });
+      return;
+    }
+
+    const form = new FormData();
+    const ext = /\.(mp3|wav|m4a|webm|ogg|mp4|mov|mpeg|mpga|flac)$/i.exec(src)?.[1] ?? "mp4";
+    form.append("file", blob, `audio.${ext.toLowerCase()}`);
+
+    setStt((s) => ({ ...s, phase: "streaming", progress: 6 }));
+    let acc = "";
+    let progressTimer: ReturnType<typeof setInterval> | null = null;
+    try {
+      const res = await fetch("/api/public/transcribe", {
+        method: "POST",
+        body: form,
+        signal: controller.signal,
+      });
+      if (!res.ok || !res.body) {
+        const text = await res.text().catch(() => "");
+        throw new Error(text || `HTTP ${res.status}`);
+      }
+      progressTimer = setInterval(() => {
+        setStt((s) => (s.progress < 88 ? { ...s, progress: s.progress + 2 } : s));
+      }, 400);
+
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      let finalText = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+        for (const line of lines) {
+          const l = line.trim();
+          if (!l.startsWith("data:")) continue;
+          const payload = l.slice(5).trim();
+          if (!payload || payload === "[DONE]") continue;
+          try {
+            const evt = JSON.parse(payload) as {
+              type?: string;
+              delta?: string;
+              text?: string;
+            };
+            if (evt.type === "transcript.text.delta" && evt.delta) {
+              acc += evt.delta;
+              setStt((s) => ({
+                ...s,
+                partial: acc.slice(-140),
+                segments: Math.round(acc.length / 90),
+              }));
+            } else if (evt.type === "transcript.text.done") {
+              finalText = evt.text ?? acc;
+            }
+          } catch {
+            /* ignore malformed */
+          }
+        }
+      }
+
+      const text = (finalText || acc).trim();
+      if (!text) throw new Error("Empty transcript.");
+
+      const dur = videoRef.current?.duration || duration || 60;
+      const cues = distributeTextAsCues(text, dur);
+      setAiCues(cues);
+      setCueSource("ai");
+      setStt({
+        active: false,
+        progress: 100,
+        phase: "done",
+        partial: "",
+        segments: cues.length,
+      });
+      toast.success(`Generated ${cues.length} AI captions`);
+      setTimeout(() => setStt((s) => ({ ...s, progress: 0 })), 800);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setStt({
+        active: false,
+        progress: 0,
+        phase: "error",
+        partial: "",
+        segments: 0,
+        error: msg,
+      });
+      if (!controller.signal.aborted) {
+        toast.error("Transcription failed", { description: msg });
+      }
+    } finally {
+      if (progressTimer) clearInterval(progressTimer);
+    }
+  }, [src, stt.active, duration]);
+
+  const cancelTranscribe = useCallback(() => {
+    sttAbortRef.current?.abort();
+    setStt(DEFAULT_STT);
+  }, []);
 
   return (
     <div
@@ -452,16 +747,165 @@ export function PlayerContainer({
         </div>
       </motion.div>
 
-      {/* Keyboard hint button */}
-      <motion.button
+      {/* Top-right buttons */}
+      <motion.div
         animate={{ opacity: uiVisible ? 1 : 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        onClick={(e) => { e.stopPropagation(); setHelpOpen((h) => !h); }}
-        className="absolute right-5 top-5 z-20 grid h-8 w-8 place-items-center rounded-md border border-white/10 bg-black/40 text-white/70 backdrop-blur transition hover:bg-white/10 hover:text-white"
-        aria-label="Keyboard shortcuts"
+        className="absolute right-5 top-5 z-20 flex items-center gap-2"
       >
-        <Keyboard className="h-4 w-4" />
-      </motion.button>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            setSourcesOpen((v) => !v);
+          }}
+          data-player-overlay
+          title="Caption source"
+          aria-label="Caption source"
+          className={`inline-flex h-8 items-center gap-1.5 rounded-md border border-white/10 bg-black/40 px-2.5 text-xs backdrop-blur transition hover:bg-white/10 hover:text-white ${
+            sourcesOpen ? "bg-white/15 text-white" : "text-white/70"
+          }`}
+        >
+          <CaptionsIcon className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">
+            {effectiveSource === "builtin" && "Original"}
+            {effectiveSource === "extracted" && "Extracted"}
+            {effectiveSource === "ai" && "AI"}
+          </span>
+        </button>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            setHelpOpen((h) => !h);
+          }}
+          className="grid h-8 w-8 place-items-center rounded-md border border-white/10 bg-black/40 text-white/70 backdrop-blur transition hover:bg-white/10 hover:text-white"
+          aria-label="Keyboard shortcuts"
+        >
+          <Keyboard className="h-4 w-4" />
+        </button>
+      </motion.div>
+
+      {/* Caption source overlay */}
+      <AnimatePresence>
+        {sourcesOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
+            transition={{ duration: 0.18 }}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            data-player-overlay
+            className="absolute right-5 top-16 z-40 w-[min(360px,calc(100%-2.5rem))] rounded-2xl border border-white/10 bg-black/85 p-4 backdrop-blur-2xl"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <div className="text-sm font-semibold text-white">Caption source</div>
+              <button
+                onClick={() => setSourcesOpen(false)}
+                className="grid h-6 w-6 place-items-center rounded text-white/50 hover:bg-white/5 hover:text-white"
+                aria-label="Close"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="grid gap-1.5">
+              <SourceRow
+                label="Original"
+                sub={
+                  effectiveSource === "builtin"
+                    ? `${builtinCues.length} demo cues`
+                    : "Built-in track"
+                }
+                selected={cueSource === "builtin"}
+                onClick={() => setCueSource("builtin")}
+              />
+              <SourceRow
+                label="Extracted (embed CC)"
+                sub={
+                  extractedCues.length > 0
+                    ? `${extractedCues.length} cues · ${extractLang || "und"}${extractName ? ` · ${extractName}` : ""}`
+                    : "Load from a YouTube URL below"
+                }
+                selected={cueSource === "extracted"}
+                disabled={extractedCues.length === 0}
+                onClick={() => extractedCues.length > 0 && setCueSource("extracted")}
+              />
+              <SourceRow
+                label="AI-generated (STT)"
+                sub={
+                  aiCues.length > 0
+                    ? `${aiCues.length} cues from speech-to-text`
+                    : "Generate from the current audio"
+                }
+                selected={cueSource === "ai"}
+                disabled={aiCues.length === 0}
+                onClick={() => aiCues.length > 0 && setCueSource("ai")}
+              />
+            </div>
+
+            {/* Extract action */}
+            <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-white/90">
+                <Youtube className="h-3.5 w-3.5" />
+                Extract from YouTube
+              </div>
+              <div className="flex gap-1.5">
+                <input
+                  value={extractUrl}
+                  onChange={(e) => setExtractUrl(e.target.value)}
+                  placeholder="https://youtube.com/watch?v=..."
+                  className="flex-1 rounded-md border border-white/10 bg-black/40 px-2.5 py-1.5 text-xs text-white placeholder:text-white/30 focus:border-white/30 focus:outline-none"
+                />
+                <button
+                  onClick={runExtract}
+                  disabled={extracting}
+                  className="inline-flex items-center gap-1 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-black transition hover:bg-white/90 disabled:opacity-60"
+                >
+                  {extracting ? (
+                    <>
+                      <Loader2 className="h-3 w-3 animate-spin" /> Fetching
+                    </>
+                  ) : (
+                    "Extract"
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* AI generate action */}
+            <div className="mt-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-white/90">
+                <Wand2 className="h-3.5 w-3.5" />
+                Generate with AI (speech-to-text)
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[11px] text-white/50">
+                  Runs on the current audio. Best on local files (≤ 20 MB).
+                </div>
+                {stt.active ? (
+                  <button
+                    onClick={cancelTranscribe}
+                    className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs text-white/80 hover:bg-white/10"
+                  >
+                    Cancel
+                  </button>
+                ) : (
+                  <button
+                    onClick={runTranscribe}
+                    disabled={!src}
+                    className="rounded-md bg-white px-3 py-1.5 text-xs font-medium text-black transition hover:bg-white/90 disabled:opacity-50"
+                  >
+                    {aiCues.length > 0 ? "Regenerate" : "Generate"}
+                  </button>
+                )}
+              </div>
+              {stt.phase === "error" && stt.error && (
+                <div className="mt-2 text-[11px] text-red-300/90">{stt.error}</div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Play/pause burst */}
       <AnimatePresence>
@@ -482,37 +926,77 @@ export function PlayerContainer({
         </motion.div>
       </AnimatePresence>
 
-      <SubtitleOverlay primary={active.en} secondary={secondaryText} visible={subsOn} style={subtitleStyle} />
+      <SubtitleOverlay
+        primary={primaryText}
+        secondary={secondaryText}
+        visible={subsOn && !!primaryText}
+        style={subtitleStyle}
+      />
 
-      {/* AI translation progress banner */}
+      {/* AI progress banner — STT takes priority over translation */}
       <AnimatePresence>
-        {translatingLang && (
+        {(stt.active || translatingLang) && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
             transition={{ duration: 0.25 }}
             data-player-overlay
-            className="pointer-events-none absolute left-1/2 top-6 z-30 w-[min(360px,86%)] -translate-x-1/2 rounded-xl border border-white/10 bg-black/70 p-3 backdrop-blur-xl"
+            className="pointer-events-none absolute left-1/2 top-6 z-30 w-[min(420px,86%)] -translate-x-1/2 rounded-xl border border-white/10 bg-black/75 p-3 backdrop-blur-xl"
           >
-            <div className="mb-2 flex items-center gap-2 text-xs font-medium text-white">
-              <motion.span
-                animate={{ rotate: 360 }}
-                transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }}
-                className="grid h-5 w-5 place-items-center rounded-full bg-white/10"
-              >
-                <Sparkles className="h-3 w-3 text-white" />
-              </motion.span>
-              Translating to {LANG_LABELS[translatingLang] ?? translatingLang}…
-              <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-white/60" />
-            </div>
-            <div className="h-1 overflow-hidden rounded-full bg-white/10">
-              <motion.div
-                animate={{ width: `${translateProgress}%` }}
-                transition={{ duration: 0.25 }}
-                className="h-full rounded-full bg-white shadow-[0_0_16px_rgba(255,255,255,0.6)]"
-              />
-            </div>
+            {stt.active ? (
+              <>
+                <div className="mb-2 flex items-center gap-2 text-xs font-medium text-white">
+                  <motion.span
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }}
+                    className="grid h-5 w-5 place-items-center rounded-full bg-white/10"
+                  >
+                    <Wand2 className="h-3 w-3 text-white" />
+                  </motion.span>
+                  {stt.phase === "uploading"
+                    ? "Uploading audio…"
+                    : `Transcribing… ${stt.segments > 0 ? `~${stt.segments} segments` : ""}`}
+                  <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-white/60" />
+                </div>
+                <div className="mb-2 h-1 overflow-hidden rounded-full bg-white/10">
+                  <motion.div
+                    animate={{ width: `${stt.progress}%` }}
+                    transition={{ duration: 0.25 }}
+                    className="h-full rounded-full bg-white shadow-[0_0_16px_rgba(255,255,255,0.6)]"
+                  />
+                </div>
+                {stt.partial && (
+                  <div className="line-clamp-2 text-[11px] italic text-white/60">
+                    …{stt.partial}
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="mb-2 flex items-center gap-2 text-xs font-medium text-white">
+                  <motion.span
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }}
+                    className="grid h-5 w-5 place-items-center rounded-full bg-white/10"
+                  >
+                    <Sparkles className="h-3 w-3 text-white" />
+                  </motion.span>
+                  Translating to{" "}
+                  {LANG_LABELS[translatingLang?.split(":")[1] ?? ""] ??
+                    translatingLang?.split(":")[1]}
+                  …
+                  <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-white/60" />
+                </div>
+                <div className="h-1 overflow-hidden rounded-full bg-white/10">
+                  <motion.div
+                    animate={{ width: `${translateProgress}%` }}
+                    transition={{ duration: 0.25 }}
+                    className="h-full rounded-full bg-white shadow-[0_0_16px_rgba(255,255,255,0.6)]"
+                  />
+                </div>
+              </>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -596,5 +1080,41 @@ export function PlayerContainer({
 
       <ChatOverlay open={chatOpen} onOpenChange={setChatOpen} onSeek={seekTime} />
     </div>
+  );
+}
+
+function SourceRow({
+  label,
+  sub,
+  selected,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  sub: string;
+  selected: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition ${
+        selected
+          ? "border-white/40 bg-white/10 text-white"
+          : disabled
+            ? "border-white/5 bg-white/[0.02] text-white/30"
+            : "border-white/10 bg-white/[0.03] text-white/80 hover:bg-white/[0.06] hover:text-white"
+      }`}
+    >
+      <div className="min-w-0">
+        <div className="truncate font-medium">{label}</div>
+        <div className={`truncate text-[10px] ${selected ? "text-white/70" : "text-white/40"}`}>
+          {sub}
+        </div>
+      </div>
+      {selected && <Check className="ml-2 h-3.5 w-3.5 shrink-0 text-white" />}
+    </button>
   );
 }
