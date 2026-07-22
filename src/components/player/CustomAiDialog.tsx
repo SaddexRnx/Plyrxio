@@ -51,9 +51,9 @@ export function CustomAiDialog({
         </div>
 
         <p className="mb-4 text-xs text-white/50">
-          Point Plyrxio at any OpenAI-compatible endpoint (OpenAI, Groq, OpenRouter,
-          Together, local Ollama with an OpenAI adapter, …). Requests run in your
-          browser using your key — Lovable never sees it.
+          Point Plyrxio at any OpenAI-compatible endpoint (OpenAI, Groq,
+          OpenRouter, Together, …). Your key is saved only in this browser and
+          relayed per request so providers that block browser CORS still work.
         </p>
 
         <label className="mb-3 flex items-center justify-between text-xs">
@@ -94,7 +94,7 @@ export function CustomAiDialog({
             className={inputClass}
           />
           <div className="mt-1 flex flex-wrap gap-1">
-            {["gpt-4o-mini", "gpt-4o", "llama-3.3-70b-versatile", "gemini-2.0-flash-exp"].map(
+            {["gpt-4o-mini", "openai/gpt-4o-mini", "google/gemini-2.0-flash-001", "meta-llama/llama-3.3-70b-instruct"].map(
               (m) => (
                 <button
                   key={m}
