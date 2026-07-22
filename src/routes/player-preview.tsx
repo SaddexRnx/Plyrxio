@@ -297,6 +297,7 @@ function PlayerPreview() {
           </div>
         )}
       </main>
+      <CustomAiDialog open={aiDialogOpen} onOpenChange={setAiDialogOpen} />
     </div>
   );
 }
