@@ -12,6 +12,7 @@ import {
   X,
   Check,
   Download,
+  Maximize2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -1120,8 +1121,19 @@ export function PlayerContainer({
       <motion.div
         animate={{ opacity: uiVisible ? 1 : 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute right-5 top-5 z-20 flex items-center gap-2"
+        className="absolute right-3 top-3 z-40 flex items-center gap-1.5 sm:right-5 sm:top-5 sm:gap-2"
       >
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            fs();
+          }}
+          title="Fullscreen"
+          aria-label="Fullscreen"
+          className="grid h-9 w-9 place-items-center rounded-md border border-white/10 bg-black/55 text-white backdrop-blur transition hover:bg-white/10 sm:hidden"
+        >
+          <Maximize2 className="h-4 w-4" />
+        </button>
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -1130,7 +1142,7 @@ export function PlayerContainer({
           data-player-overlay
           title="Caption source"
           aria-label="Caption source"
-          className={`inline-flex h-8 items-center gap-1.5 rounded-md border border-white/10 bg-black/40 px-2.5 text-xs backdrop-blur transition hover:bg-white/10 hover:text-white ${
+          className={`inline-flex h-9 items-center gap-1.5 rounded-md border border-white/10 bg-black/55 px-2.5 text-xs backdrop-blur transition hover:bg-white/10 hover:text-white sm:h-8 ${
             sourcesOpen ? "bg-white/15 text-white" : "text-white/70"
           }`}
         >
@@ -1146,7 +1158,7 @@ export function PlayerContainer({
             e.stopPropagation();
             setHelpOpen((h) => !h);
           }}
-          className="grid h-8 w-8 place-items-center rounded-md border border-white/10 bg-black/40 text-white/70 backdrop-blur transition hover:bg-white/10 hover:text-white"
+          className="grid h-9 w-9 place-items-center rounded-md border border-white/10 bg-black/55 text-white/70 backdrop-blur transition hover:bg-white/10 hover:text-white sm:h-8 sm:w-8"
           aria-label="Keyboard shortcuts"
         >
           <Keyboard className="h-4 w-4" />
