@@ -772,21 +772,31 @@ export function PlayerContainer({
     setStt({ ...DEFAULT_STT, active: true, phase: "uploading", startedAt: Date.now() });
 
     let blob: Blob;
-    try {
-      const r = await fetch(src, { signal: controller.signal });
+    const tryFetch = async (u: string) => {
+      const r = await fetch(u, { signal: controller.signal });
       if (!r.ok) throw new Error(`Fetch ${r.status}`);
-      blob = await r.blob();
+      return r.blob();
+    };
+    try {
+      try {
+        blob = await tryFetch(src);
+      } catch {
+        // CORS / network — retry via server proxy that bypasses CORS.
+        const proxied = `/api/public/media-proxy?url=${encodeURIComponent(src)}`;
+        blob = await tryFetch(proxied);
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setStt({
         ...DEFAULT_STT,
         phase: "error",
         error:
-          "Couldn't read the media (usually CORS on cross-origin URLs). Load a local file to transcribe.",
+          "Couldn't read the media. If it's a private or auth-protected URL, download it and upload the file directly.",
       });
       toast.error("Can't access media for transcription", { description: msg });
       return;
     }
+
     setStt((s) => ({ ...s, phase: "streaming", progress: 6 }));
     try {
       const chunks = blob.size > 18 * 1024 * 1024
