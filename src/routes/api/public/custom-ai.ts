@@ -82,14 +82,16 @@ export const Route = createFileRoute("/api/public/custom-ai")({
         };
         const json = (body: unknown, status = 200) =>
           Response.json(body, { status, headers: cors });
+        const handledError = (message: string, upstreamStatus?: number) =>
+          json({ ok: false, error: message, upstreamStatus });
 
         let input: z.infer<typeof InputSchema>;
         try {
           input = InputSchema.parse(await request.json());
           completionUrl(input.baseUrl);
         } catch (error) {
-          return json(
-            { error: error instanceof Error ? error.message : "Invalid Custom AI request." },
+          return handledError(
+            error instanceof Error ? error.message : "Invalid Custom AI request.",
             400,
           );
         }
@@ -112,10 +114,9 @@ export const Route = createFileRoute("/api/public/custom-ai")({
           }
 
           if (!res.ok) {
-            const status = res.status >= 400 && res.status < 600 ? res.status : 502;
-            return json(
-              { error: `Custom AI ${res.status}: ${text.slice(0, 500) || res.statusText}` },
-              status,
+            return handledError(
+              `Custom AI ${res.status}: ${text.slice(0, 500) || res.statusText}`,
+              res.status,
             );
           }
 
@@ -123,20 +124,20 @@ export const Route = createFileRoute("/api/public/custom-ai")({
           try {
             parsed = JSON.parse(text);
           } catch {
-            return json(
-              { error: `Custom AI returned non-JSON response: ${text.slice(0, 300)}` },
+            return handledError(
+              `Custom AI returned non-JSON response: ${text.slice(0, 300)}`,
               502,
             );
           }
           const content = parsed.choices?.[0]?.message?.content ?? "";
           if (!content) {
-            return json({ error: "Custom AI returned an empty response." }, 502);
+            return handledError("Custom AI returned an empty response.", 502);
           }
-          return json({ content });
+          return json({ ok: true, content });
         } catch (error) {
           console.error("custom-ai fetch failed", error);
           const msg = error instanceof Error ? `${error.name}: ${error.message}` : "Custom AI request failed.";
-          return json({ error: msg }, 502);
+          return handledError(msg, 502);
         }
       },
 
