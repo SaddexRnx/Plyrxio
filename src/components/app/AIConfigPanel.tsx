@@ -58,6 +58,11 @@ export function AIConfigPanel({
   const [shop, setShop] = useState(false);
   const [edge, setEdge] = useState(true);
   const [lang, setLang] = useState("es");
+  const [style, setStyle] = useState<SubtitleStyle>(DEFAULT_SUBTITLE_STYLE);
+
+  useEffect(() => {
+    if (video) setStyle(loadSubtitleStyle(video.id));
+  }, [video]);
 
   return (
     <AnimatePresence>
