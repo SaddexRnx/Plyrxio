@@ -49,6 +49,7 @@ export function PlayerControls({
   onToggleChat,
   chatOpen,
   onFullscreen,
+  onPip,
   subtitleStyle,
   onSubtitleStyleChange,
   qualityOpen,
