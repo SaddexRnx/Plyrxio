@@ -1495,19 +1495,48 @@ export function PlayerContainer({
           subsOn={subsOn}
           subtitleStyle={subtitleStyle}
           onSubtitleStyleChange={setSubtitleStyle}
-          onToggleSummary={() => setSummaryOpen((s) => !s)}
+          onToggleSummary={() => {
+            setSourcesOpen(false);
+            setCcStyleOpen(false);
+            setQualityOpen(false);
+            setChatOpen(false);
+            setSummaryOpen((s) => !s);
+          }}
           summaryOpen={summaryOpen}
-          onToggleChat={() => setChatOpen((c) => !c)}
+          onToggleChat={() => {
+            setSourcesOpen(false);
+            setCcStyleOpen(false);
+            setQualityOpen(false);
+            setSummaryOpen(false);
+            setChatOpen((c) => !c);
+          }}
           chatOpen={chatOpen}
           onFullscreen={fs}
           onPip={pip}
           qualityOpen={qualityOpen}
-          onQualityOpenChange={setQualityOpen}
+          onQualityOpenChange={(open) => {
+            if (open) {
+              setSourcesOpen(false);
+              setCcStyleOpen(false);
+            }
+            setQualityOpen(open);
+          }}
           ccStyleOpen={ccStyleOpen}
-          onCcStyleOpenChange={setCcStyleOpen}
+          onCcStyleOpenChange={(open) => {
+            if (open) {
+              setSourcesOpen(false);
+              setQualityOpen(false);
+            }
+            setCcStyleOpen(open);
+          }}
           subtitleMode={subtitleMode}
           onSubtitleModeChange={setSubtitleMode}
-          onOpenAiSettings={() => setAiSettingsOpen(true)}
+          onOpenAiSettings={() => {
+            setSourcesOpen(false);
+            setCcStyleOpen(false);
+            setQualityOpen(false);
+            setAiSettingsOpen(true);
+          }}
           customAiOn={customAiOn}
         />
       </motion.div>

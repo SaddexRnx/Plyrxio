@@ -44,8 +44,10 @@ export function SubtitleSettings({
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <motion.button
+          type="button"
           whileHover={{ scale: 1.06 }}
           whileTap={{ scale: 0.94 }}
+          onPointerDown={(e) => e.stopPropagation()}
           aria-label="Caption style"
           title="Caption style"
           className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white data-[state=open]:bg-white/15 data-[state=open]:text-white sm:h-9 sm:w-9"
@@ -59,6 +61,7 @@ export function SubtitleSettings({
         collisionPadding={12}
         className="z-[120] w-[min(18rem,calc(100vw-1.5rem))] max-h-[min(76svh,32rem)] overflow-y-auto overscroll-contain border-white/10 bg-black/90 p-4 text-white backdrop-blur-xl"
         onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-white/50">
