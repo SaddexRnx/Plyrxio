@@ -106,12 +106,14 @@ export function PlayerContainer({
   title,
   isDemo = false,
   sources,
+  poster,
 }: {
   initialSubtitleStyle?: SubtitleStyle;
   src?: string;
   title?: string;
   isDemo?: boolean;
   sources?: Record<string, string>;
+  poster?: string;
 } = {}) {
   const prefs = useMemo(() => loadPlayerPrefs(), []);
   const [playing, setPlaying] = useState(!src);
@@ -182,6 +184,7 @@ export function PlayerContainer({
   const [aiTranslations, setAiTranslations] = useState<Record<string, string[]>>({});
   const [translatingLang, setTranslatingLang] = useState<string | null>(null);
   const [translateProgress, setTranslateProgress] = useState(0);
+  const translationStatus = useRef<Record<string, "pending" | "done">>({});
   const translateFn = useServerFn(translateLines);
 
   const anyOverlayOpen =
@@ -217,10 +220,13 @@ export function PlayerContainer({
     if (effectiveSource === "builtin" && (BUILTIN_LANGS as string[]).includes(lang)) return;
 
     const cacheKey = `${effectiveSource}:${lang}`;
-    if (aiTranslations[cacheKey]) return;
+    if (translationStatus.current[cacheKey]) return;
     if (activeCues.length === 0) return;
 
     let cancelled = false;
+    let failed = false;
+    let clearTimer: ReturnType<typeof setTimeout> | undefined;
+    translationStatus.current[cacheKey] = "pending";
     setTranslatingLang(cacheKey);
     setTranslateProgress(2);
 
@@ -269,7 +275,14 @@ export function PlayerContainer({
             description: "Add credits in workspace billing.",
           });
         else toast.error("AI translation failed", { description: msg });
+        failed = true;
         cancelled = true;
+        delete translationStatus.current[cacheKey];
+        setAiTranslations((prev) => {
+          const next = { ...prev };
+          delete next[cacheKey];
+          return next;
+        });
         return;
       }
       done++;
@@ -279,21 +292,26 @@ export function PlayerContainer({
 
     Promise.all(Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, runNext))
       .then(() => {
-        if (cancelled) return;
+        if (cancelled || failed) return;
+        translationStatus.current[cacheKey] = "done";
         setTranslateProgress(100);
         toast.success(`Translated to ${label}`);
       })
       .finally(() => {
-        setTimeout(() => {
-          if (!cancelled) {
+        clearTimer = setTimeout(() => {
+          if (translatingLang === cacheKey || failed) {
             setTranslatingLang(null);
             setTranslateProgress(0);
           }
-        }, 500);
+        }, failed ? 0 : 500);
       });
 
     return () => {
       cancelled = true;
+      if (translationStatus.current[cacheKey] === "pending") {
+        delete translationStatus.current[cacheKey];
+      }
+      if (clearTimer) clearTimeout(clearTimer);
     };
   }, [
     subtitleStyle.secondaryLang,
@@ -328,6 +346,7 @@ export function PlayerContainer({
     setExtractName("");
     setStt(DEFAULT_STT);
     setAiTranslations({});
+    translationStatus.current = {};
     setPlaybackSrc(src);
     sttAbortRef.current?.abort();
     sttAbortRef.current = null;
@@ -451,13 +470,8 @@ export function PlayerContainer({
 
   // -------- Active cue --------
   const activeIdx = useMemo(() => {
-    if (effectiveSource === "builtin") {
-      let idx = 0;
-      for (let i = 0; i < demoTrack.length; i++) if (time >= demoTrack[i].at) idx = i;
-      return idx;
-    }
     return findActiveCueIdx(activeCues, time);
-  }, [effectiveSource, activeCues, time]);
+  }, [activeCues, time]);
 
   const primaryText =
     effectiveSource === "builtin"
@@ -478,7 +492,7 @@ export function PlayerContainer({
       }
     } else {
       if (lang === "en") {
-        secondaryText = activeCues[activeIdx]?.text;
+        secondaryText = undefined;
       } else {
         const cacheKey = `${effectiveSource}:${lang}`;
         secondaryText = aiTranslations[cacheKey]?.[activeIdx];
@@ -632,6 +646,7 @@ export function PlayerContainer({
         <video
           ref={videoRef}
           src={playbackSrc}
+          poster={poster}
           autoPlay={false}
           playsInline
           preload="metadata"

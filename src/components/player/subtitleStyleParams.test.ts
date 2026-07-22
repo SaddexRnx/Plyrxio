@@ -126,6 +126,8 @@ describe("validateSubtitleStyleParams — alias mapping", () => {
       theme: "neon",
       bgOpacity: 40,
       position: "top",
+      secondaryLang: "es",
+      bgBlur: true,
     });
     expect(issues).toEqual([]);
   });
@@ -146,6 +148,8 @@ describe("validateSubtitleStyleParams — alias mapping", () => {
       theme: "mono",
       bgOpacity: 10,
       position: "top",
+      secondaryLang: "es",
+      bgBlur: true,
     });
   });
 

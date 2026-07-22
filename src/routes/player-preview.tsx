@@ -241,6 +241,7 @@ function PlayerPreview() {
           title={activeTitle}
           isDemo={!media}
           sources={media?.sources}
+          poster={media?.poster}
         />
 
 
