@@ -153,14 +153,22 @@ export function PlayerContainer({
     else document.exitFullscreen?.();
   }, []);
 
-  // Idle auto-hide controls
+  // Idle auto-hide controls (full clean mode)
   const wake = useCallback(() => {
     setUiVisible(true);
     if (idleTimer.current) clearTimeout(idleTimer.current);
     idleTimer.current = setTimeout(() => {
-      if (playing && !summaryOpen && !helpOpen) setUiVisible(false);
+      if (playing && !anyOverlayOpen) setUiVisible(false);
     }, 2600);
-  }, [playing, summaryOpen, helpOpen]);
+  }, [playing, anyOverlayOpen]);
+
+  const smartVideoClick = useCallback(() => {
+    if (anyOverlayOpen) {
+      closeAllOverlays();
+      return;
+    }
+    togglePlay();
+  }, [anyOverlayOpen, closeAllOverlays, togglePlay]);
 
   useEffect(() => {
     wake();
