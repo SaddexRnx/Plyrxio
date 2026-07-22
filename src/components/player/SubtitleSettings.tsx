@@ -162,10 +162,10 @@ export function SubtitleStyleControls({
           <SelectTrigger className="h-9 border-white/10 bg-white/[0.04] text-xs text-white hover:bg-white/[0.08]">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="border-white/10 bg-black/90 text-white backdrop-blur-xl">
-            {LANGS.map((l) => (
-              <SelectItem key={l} value={l} className="text-xs">
-                {LANG_LABELS[l]}
+          <SelectContent className="max-h-72 border-white/10 bg-black/90 text-white backdrop-blur-xl">
+            {LANG_OPTIONS.map((l) => (
+              <SelectItem key={l.code} value={l.code} className="text-xs">
+                {l.label}
               </SelectItem>
             ))}
           </SelectContent>
