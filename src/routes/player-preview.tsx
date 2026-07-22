@@ -22,7 +22,7 @@ export const Route = createFileRoute("/player-preview")({
     position: search.position as string | undefined,
     src: typeof search.src === "string" ? search.src : undefined,
     title: typeof search.title === "string" ? search.title : undefined,
-    embed: typeof search.embed === "string" ? search.embed : undefined,
+    embed: search.embed != null ? String(search.embed) : undefined,
   }),
   head: () => ({
     meta: [
