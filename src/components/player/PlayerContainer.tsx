@@ -20,11 +20,12 @@ const highlights: Highlight[] = [
   { pct: 92, label: "Analyst Q&A", time: "03:53" },
 ];
 
-const subtitleTrack: { at: number; en: string; es: string }[] = [
-  { at: 0, en: "Welcome to the Q3 investor update.", es: "Bienvenidos a la actualización del tercer trimestre." },
-  { at: 5, en: "Revenue grew 24% year over year.", es: "Los ingresos crecieron un 24% interanual." },
-  { at: 10, en: "Enterprise adoption exceeded our forecast.", es: "La adopción empresarial superó nuestro pronóstico." },
-  { at: 15, en: "We continue to invest in edge inference.", es: "Seguimos invirtiendo en inferencia en el borde." },
+type Translations = { en: string; es: string; fr: string; de: string; ja: string; ar: string; zh: string; pt: string };
+const subtitleTrack: ({ at: number } & Translations)[] = [
+  { at: 0, en: "Welcome to the Q3 investor update.", es: "Bienvenidos a la actualización del tercer trimestre.", fr: "Bienvenue à la mise à jour du T3.", de: "Willkommen zum Q3-Investoren-Update.", ja: "第3四半期の投資家アップデートへようこそ。", ar: "مرحبًا بكم في تحديث الربع الثالث للمستثمرين.", zh: "欢迎参加第三季度投资者更新会议。", pt: "Bem-vindos à atualização do 3º trimestre." },
+  { at: 5, en: "Revenue grew 24% year over year.", es: "Los ingresos crecieron un 24% interanual.", fr: "Les revenus ont augmenté de 24 % en glissement annuel.", de: "Der Umsatz stieg im Jahresvergleich um 24 %.", ja: "収益は前年比24%増加しました。", ar: "نمت الإيرادات بنسبة 24٪ على أساس سنوي.", zh: "收入同比增长24%。", pt: "A receita cresceu 24% em relação ao ano anterior." },
+  { at: 10, en: "Enterprise adoption exceeded our forecast.", es: "La adopción empresarial superó nuestro pronóstico.", fr: "L'adoption en entreprise a dépassé nos prévisions.", de: "Die Unternehmensakzeptanz übertraf unsere Prognose.", ja: "エンタープライズ導入は予測を上回りました。", ar: "تجاوز اعتماد المؤسسات توقعاتنا.", zh: "企业采用超出了我们的预期。", pt: "A adoção empresarial superou nossa previsão." },
+  { at: 15, en: "We continue to invest in edge inference.", es: "Seguimos invirtiendo en inferencia en el borde.", fr: "Nous continuons d'investir dans l'inférence en périphérie.", de: "Wir investieren weiter in Edge-Inferenz.", ja: "エッジ推論への投資を続けています。", ar: "نواصل الاستثمار في الاستدلال الطرفي.", zh: "我们继续投资边缘推理。", pt: "Continuamos investindo em inferência de borda." },
 ];
 
 const SHORTCUTS = [
@@ -71,12 +72,23 @@ export function PlayerContainer({
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [qualityOpen, setQualityOpen] = useState(false);
+  const [ccStyleOpen, setCcStyleOpen] = useState(false);
   const [uiVisible, setUiVisible] = useState(true);
   const [burstKey, setBurstKey] = useState(0);
   const [burstIcon, setBurstIcon] = useState<"play" | "pause">("play");
   const ref = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const anyOverlayOpen = summaryOpen || chatOpen || helpOpen || qualityOpen || ccStyleOpen;
+  const closeAllOverlays = useCallback(() => {
+    setSummaryOpen(false);
+    setChatOpen(false);
+    setHelpOpen(false);
+    setQualityOpen(false);
+    setCcStyleOpen(false);
+  }, []);
 
   useEffect(() => {
     if (src) return; // real video drives its own time via events
@@ -141,14 +153,22 @@ export function PlayerContainer({
     else document.exitFullscreen?.();
   }, []);
 
-  // Idle auto-hide controls
+  // Idle auto-hide controls (full clean mode)
   const wake = useCallback(() => {
     setUiVisible(true);
     if (idleTimer.current) clearTimeout(idleTimer.current);
     idleTimer.current = setTimeout(() => {
-      if (playing && !summaryOpen && !helpOpen) setUiVisible(false);
+      if (playing && !anyOverlayOpen) setUiVisible(false);
     }, 2600);
-  }, [playing, summaryOpen, helpOpen]);
+  }, [playing, anyOverlayOpen]);
+
+  const smartVideoClick = useCallback(() => {
+    if (anyOverlayOpen) {
+      closeAllOverlays();
+      return;
+    }
+    togglePlay();
+  }, [anyOverlayOpen, closeAllOverlays, togglePlay]);
 
   useEffect(() => {
     wake();
@@ -190,13 +210,19 @@ export function PlayerContainer({
   const active = [...subtitleTrack].reverse().find((s) => time >= s.at) ?? subtitleTrack[0];
   const progress = duration > 0 ? (time / duration) * 100 : 0;
   const buffered = Math.min(100, progress + 8);
-  const controlsHidden = !uiVisible && playing && !summaryOpen;
+  const controlsHidden = !uiVisible && playing && !anyOverlayOpen;
+  const secondaryText =
+    subtitleStyle.secondaryLang === "off"
+      ? undefined
+      : (active as unknown as Record<string, string>)[subtitleStyle.secondaryLang];
 
   return (
     <div
       ref={ref}
       onMouseMove={wake}
-      onMouseLeave={() => playing && !summaryOpen && setUiVisible(false)}
+      onMouseLeave={() => {
+        if (playing && !anyOverlayOpen) setUiVisible(false);
+      }}
       onDoubleClick={fs}
       className="group/player relative w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
       style={{ aspectRatio: "16/9", cursor: controlsHidden ? "none" : "default" }}
@@ -208,7 +234,7 @@ export function PlayerContainer({
           autoPlay={false}
           playsInline
           preload="metadata"
-          onClick={togglePlay}
+          onClick={smartVideoClick}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
@@ -236,7 +262,7 @@ export function PlayerContainer({
           className="absolute inset-0 h-full w-full bg-black object-contain"
         />
       ) : (
-        <div className="absolute inset-0" onClick={togglePlay}>
+        <div className="absolute inset-0" onClick={smartVideoClick}>
           <motion.div
             animate={{
               background: [
@@ -302,7 +328,7 @@ export function PlayerContainer({
         </motion.div>
       </AnimatePresence>
 
-      <SubtitleOverlay en={active.en} es={active.es} visible={subsOn} style={subtitleStyle} />
+      <SubtitleOverlay primary={active.en} secondary={secondaryText} visible={subsOn} style={subtitleStyle} />
 
       {/* Shortcuts help */}
       <AnimatePresence>
@@ -353,6 +379,7 @@ export function PlayerContainer({
           onToggleMute={() => setMuted((m) => !m)}
           currentTime={fmt(time)}
           duration={fmt(duration)}
+          durationSec={duration}
           highlights={highlights}
           quality={quality}
           onQuality={setQuality}
@@ -365,6 +392,10 @@ export function PlayerContainer({
           onToggleChat={() => setChatOpen((c) => !c)}
           chatOpen={chatOpen}
           onFullscreen={fs}
+          qualityOpen={qualityOpen}
+          onQualityOpenChange={setQualityOpen}
+          ccStyleOpen={ccStyleOpen}
+          onCcStyleOpenChange={setCcStyleOpen}
         />
       </motion.div>
 

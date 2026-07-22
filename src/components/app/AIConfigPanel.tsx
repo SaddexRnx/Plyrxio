@@ -168,8 +168,8 @@ export function AIConfigPanel({
                 <div className="relative mb-4 aspect-video overflow-hidden rounded-lg border border-white/10 bg-black">
                   <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_40%,oklch(0.32_0_0),oklch(0.14_0_0)_60%)]" />
                   <SubtitleOverlay
-                    en="Revenue grew 24% year over year."
-                    es="Los ingresos crecieron un 24% interanual."
+                    primary="Revenue grew 24% year over year."
+                    secondary={style.secondaryLang === "off" ? undefined : "Los ingresos crecieron un 24% interanual."}
                     visible
                     style={style}
                   />

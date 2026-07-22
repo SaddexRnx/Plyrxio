@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import {
+  LANG_LABELS,
+  type SubtitleLang,
   type SubtitleStyle,
   type SubtitlePosition,
   type SubtitleTheme,
@@ -15,25 +17,28 @@ const POSITIONS: { value: SubtitlePosition; label: string }[] = [
   { value: "bottom", label: "Bottom" },
 ];
 
+const LANGS: SubtitleLang[] = ["off", "es", "fr", "de", "ja", "ar", "zh", "pt"];
+
 export function SubtitleSettings({
   style,
   onChange,
+  open,
+  onOpenChange,
 }: {
   style: SubtitleStyle;
   onChange: (s: SubtitleStyle) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const set = <K extends keyof SubtitleStyle>(k: K, v: SubtitleStyle[K]) =>
-    onChange({ ...style, [k]: v });
-
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <motion.button
           whileHover={{ scale: 1.06 }}
           whileTap={{ scale: 0.94 }}
           aria-label="Caption style"
           title="Caption style"
-          className="grid h-9 w-9 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white"
+          className="grid h-9 w-9 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white data-[state=open]:bg-white/15 data-[state=open]:text-white"
         >
           <Type className="h-4 w-4" />
         </motion.button>
@@ -136,6 +141,28 @@ export function SubtitleStyleControls({
               >
                 <PositionGlyph position={p.value} />
                 {p.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-4">
+        <div className="mb-1.5 text-xs text-white/60">Translation language</div>
+        <div className="grid grid-cols-4 gap-1.5">
+          {LANGS.map((l) => {
+            const active = style.secondaryLang === l;
+            return (
+              <button
+                key={l}
+                onClick={() => set("secondaryLang", l)}
+                className={`rounded-md border px-2 py-1.5 text-[11px] transition ${
+                  active
+                    ? "border-white/40 bg-white/10 text-white"
+                    : "border-white/10 bg-white/[0.03] text-white/70 hover:bg-white/[0.06]"
+                }`}
+              >
+                {LANG_LABELS[l]}
               </button>
             );
           })}

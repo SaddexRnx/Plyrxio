@@ -37,6 +37,7 @@ export function PlayerControls({
   onToggleMute,
   currentTime,
   duration,
+  durationSec = 0,
   highlights,
   quality,
   onQuality,
@@ -49,6 +50,10 @@ export function PlayerControls({
   onFullscreen,
   subtitleStyle,
   onSubtitleStyleChange,
+  qualityOpen,
+  onQualityOpenChange,
+  ccStyleOpen,
+  onCcStyleOpenChange,
 }: {
   playing: boolean;
   onTogglePlay: () => void;
@@ -61,6 +66,7 @@ export function PlayerControls({
   onToggleMute: () => void;
   currentTime: string;
   duration: string;
+  durationSec?: number;
   highlights: Highlight[];
   quality: string;
   onQuality: (q: string) => void;
@@ -73,6 +79,10 @@ export function PlayerControls({
   onFullscreen: () => void;
   subtitleStyle: SubtitleStyle;
   onSubtitleStyleChange: (s: SubtitleStyle) => void;
+  qualityOpen?: boolean;
+  onQualityOpenChange?: (open: boolean) => void;
+  ccStyleOpen?: boolean;
+  onCcStyleOpenChange?: (open: boolean) => void;
 }) {
   const [hoverPct, setHoverPct] = useState<number | null>(null);
 
@@ -128,7 +138,7 @@ export function PlayerControls({
                   }}
                   aria-label={h.label}
                 >
-                  <span className="block h-2.5 w-2.5 rounded-full bg-white shadow-[0_0_10px_2px_rgba(255,255,255,0.7)] ring-2 ring-black/60 transition-transform hover:scale-125" />
+                  <span className="block h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_6px_1px_rgba(255,255,255,0.6)] ring-1 ring-black/50 transition-transform hover:scale-150 group-hover:h-2 group-hover:w-2" />
                 </button>
               </TooltipTrigger>
               <TooltipContent
@@ -146,7 +156,7 @@ export function PlayerControls({
               className="pointer-events-none absolute -top-7 -translate-x-1/2 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[10px] text-white/90 backdrop-blur"
               style={{ left: `${hoverPct}%` }}
             >
-              {formatPct(hoverPct)}
+              {formatPct(hoverPct, durationSec)}
             </div>
           )}
         </div>
@@ -195,7 +205,7 @@ export function PlayerControls({
           >
             <Captions className="h-4 w-4" />
           </ControlButton>
-          <SubtitleSettings style={subtitleStyle} onChange={onSubtitleStyleChange} />
+          <SubtitleSettings style={subtitleStyle} onChange={onSubtitleStyleChange} open={ccStyleOpen} onOpenChange={onCcStyleOpenChange} />
           <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
             <FileText className="h-4 w-4" />
           </ControlButton>
@@ -203,7 +213,7 @@ export function PlayerControls({
             <MessageSquare className="h-4 w-4" />
           </ControlButton>
 
-          <DropdownMenu>
+          <DropdownMenu open={qualityOpen} onOpenChange={onQualityOpenChange}>
             <DropdownMenuTrigger asChild>
               <button
                 aria-label="Quality"
@@ -241,8 +251,8 @@ export function PlayerControls({
   );
 }
 
-function formatPct(p: number) {
-  const total = 254;
+function formatPct(p: number, totalSec: number) {
+  const total = totalSec > 0 ? totalSec : 0;
   const t = Math.max(0, Math.min(total, (p / 100) * total));
   const m = Math.floor(t / 60);
   const s = Math.floor(t % 60);
