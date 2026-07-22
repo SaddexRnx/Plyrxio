@@ -46,11 +46,16 @@ function fmt(t: number) {
 
 export function PlayerContainer({
   initialSubtitleStyle,
+  src,
+  title,
 }: {
   initialSubtitleStyle?: SubtitleStyle;
+  src?: string;
+  title?: string;
 } = {}) {
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(!src);
   const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(DURATION);
   const [volume, setVolume] = useState(75);
   const [muted, setMuted] = useState(false);
   const [quality, setQuality] = useState("Auto");
@@ -68,29 +73,63 @@ export function PlayerContainer({
   const [burstKey, setBurstKey] = useState(0);
   const [burstIcon, setBurstIcon] = useState<"play" | "pause">("play");
   const ref = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (src) return; // real video drives its own time via events
     if (!playing) return;
     const id = setInterval(() => {
-      setTime((t) => (t + 0.5 >= DURATION ? 0 : t + 0.5));
+      setTime((t) => (t + 0.5 >= duration ? 0 : t + 0.5));
     }, 500);
     return () => clearInterval(id);
-  }, [playing]);
+  }, [playing, src, duration]);
 
-  const seekPct = useCallback((p: number) => setTime((p / 100) * DURATION), []);
+  // Sync volume/muted to real <video>
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.volume = Math.max(0, Math.min(1, volume / 100));
+    v.muted = muted;
+  }, [volume, muted]);
+
+  const seekPct = useCallback(
+    (p: number) => {
+      const t = (p / 100) * duration;
+      setTime(t);
+      const v = videoRef.current;
+      if (v) v.currentTime = t;
+    },
+    [duration],
+  );
   const seekTime = useCallback((mmss: string) => {
     const [m, s] = mmss.split(":").map(Number);
-    setTime(m * 60 + s);
+    const t = m * 60 + s;
+    setTime(t);
+    const v = videoRef.current;
+    if (v) v.currentTime = t;
   }, []);
-  const seekBy = useCallback((d: number) => {
-    setTime((t) => Math.max(0, Math.min(DURATION, t + d)));
-  }, []);
+  const seekBy = useCallback(
+    (d: number) => {
+      setTime((t) => {
+        const next = Math.max(0, Math.min(duration, t + d));
+        const v = videoRef.current;
+        if (v) v.currentTime = next;
+        return next;
+      });
+    },
+    [duration],
+  );
 
   const togglePlay = useCallback(() => {
     setPlaying((p) => {
       setBurstIcon(p ? "pause" : "play");
       setBurstKey((k) => k + 1);
+      const v = videoRef.current;
+      if (v) {
+        if (p) v.pause();
+        else void v.play().catch(() => {});
+      }
       return !p;
     });
   }, []);
@@ -147,7 +186,7 @@ export function PlayerContainer({
   }, [togglePlay, seekBy, fs, wake]);
 
   const active = [...subtitleTrack].reverse().find((s) => time >= s.at) ?? subtitleTrack[0];
-  const progress = (time / DURATION) * 100;
+  const progress = duration > 0 ? (time / duration) * 100 : 0;
   const buffered = Math.min(100, progress + 8);
   const controlsHidden = !uiVisible && playing && !summaryOpen;
 
@@ -160,27 +199,47 @@ export function PlayerContainer({
       className="group/player relative w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
       style={{ aspectRatio: "16/9", cursor: controlsHidden ? "none" : "default" }}
     >
-      {/* Animated gradient "video" */}
-      <div className="absolute inset-0" onClick={togglePlay}>
-        <motion.div
-          animate={{
-            background: [
-              "radial-gradient(ellipse at 20% 30%, oklch(0.32 0 0) 0%, oklch(0.14 0 0) 60%)",
-              "radial-gradient(ellipse at 70% 60%, oklch(0.36 0 0) 0%, oklch(0.14 0 0) 60%)",
-              "radial-gradient(ellipse at 40% 80%, oklch(0.30 0 0) 0%, oklch(0.14 0 0) 60%)",
-              "radial-gradient(ellipse at 20% 30%, oklch(0.32 0 0) 0%, oklch(0.14 0 0) 60%)",
-            ],
+      {src ? (
+        <video
+          ref={videoRef}
+          src={src}
+          autoPlay={false}
+          playsInline
+          onClick={togglePlay}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+          onLoadedMetadata={(e) => {
+            const d = e.currentTarget.duration;
+            if (Number.isFinite(d) && d > 0) setDuration(d);
+            e.currentTarget.volume = volume / 100;
+            e.currentTarget.muted = muted;
           }}
-          transition={{ duration: 14, repeat: Infinity, ease: "linear" }}
-          className="absolute inset-0"
+          onEnded={() => setPlaying(false)}
+          className="absolute inset-0 h-full w-full bg-black object-contain"
         />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,255,255,0.08),transparent_60%)]" />
-        <motion.div
-          animate={{ opacity: [0.15, 0.35, 0.15] }}
-          transition={{ duration: 6, repeat: Infinity }}
-          className="absolute inset-0 bg-[linear-gradient(120deg,transparent_30%,rgba(255,255,255,0.05)_50%,transparent_70%)]"
-        />
-      </div>
+      ) : (
+        <div className="absolute inset-0" onClick={togglePlay}>
+          <motion.div
+            animate={{
+              background: [
+                "radial-gradient(ellipse at 20% 30%, oklch(0.32 0 0) 0%, oklch(0.14 0 0) 60%)",
+                "radial-gradient(ellipse at 70% 60%, oklch(0.36 0 0) 0%, oklch(0.14 0 0) 60%)",
+                "radial-gradient(ellipse at 40% 80%, oklch(0.30 0 0) 0%, oklch(0.14 0 0) 60%)",
+                "radial-gradient(ellipse at 20% 30%, oklch(0.32 0 0) 0%, oklch(0.14 0 0) 60%)",
+              ],
+            }}
+            transition={{ duration: 14, repeat: Infinity, ease: "linear" }}
+            className="absolute inset-0"
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,255,255,0.08),transparent_60%)]" />
+          <motion.div
+            animate={{ opacity: [0.15, 0.35, 0.15] }}
+            transition={{ duration: 6, repeat: Infinity }}
+            className="absolute inset-0 bg-[linear-gradient(120deg,transparent_30%,rgba(255,255,255,0.05)_50%,transparent_70%)]"
+          />
+        </div>
+      )}
 
       {/* Watermark / title */}
       <motion.div
@@ -189,9 +248,11 @@ export function PlayerContainer({
         className="pointer-events-none absolute left-5 top-5 z-10"
       >
         <div className="text-xs font-medium uppercase tracking-widest text-white/50">
-          Live · Aurora Labs
+          {src ? "Now playing" : "Live · Aurora Labs"}
         </div>
-        <div className="text-lg font-semibold text-white">Q3 Earnings Call</div>
+        <div className="text-lg font-semibold text-white">
+          {title ?? "Q3 Earnings Call"}
+        </div>
       </motion.div>
 
       {/* Keyboard hint button */}
@@ -274,7 +335,7 @@ export function PlayerContainer({
           muted={muted}
           onToggleMute={() => setMuted((m) => !m)}
           currentTime={fmt(time)}
-          duration={fmt(DURATION)}
+          duration={fmt(duration)}
           highlights={highlights}
           quality={quality}
           onQuality={setQuality}

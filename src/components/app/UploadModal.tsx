@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { UploadCloud, Link2, Cloud, X, HardDrive } from "lucide-react";
 import { toast } from "sonner";
+import { useNavigate } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { setLocalMedia } from "@/lib/localMedia";
 
 export function UploadModal({
   open,
@@ -16,6 +18,21 @@ export function UploadModal({
 }) {
   const [dragging, setDragging] = useState(false);
   const [url, setUrl] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
+
+  const handleFile = (file: File) => {
+    if (!file.type.startsWith("video/") && !file.type.startsWith("audio/")) {
+      toast.error("Unsupported file", {
+        description: `${file.name} is not a video or audio file.`,
+      });
+      return;
+    }
+    setLocalMedia(file);
+    toast.success("Loaded — opening player", { description: file.name });
+    onOpenChange(false);
+    void navigate({ to: "/player-preview" });
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -47,6 +64,17 @@ export function UploadModal({
             </TabsList>
 
             <TabsContent value="upload" className="mt-5">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="video/*,audio/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleFile(f);
+                  e.target.value = "";
+                }}
+              />
               <motion.div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -56,10 +84,8 @@ export function UploadModal({
                 onDrop={(e) => {
                   e.preventDefault();
                   setDragging(false);
-                  toast.success("Video uploaded", {
-                    description: "Processing will begin momentarily.",
-                  });
-                  onOpenChange(false);
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) handleFile(f);
                 }}
                 animate={{ scale: dragging ? 1.01 : 1 }}
                 className={`relative grid place-items-center rounded-xl border-2 border-dashed p-12 text-center transition ${
@@ -75,21 +101,17 @@ export function UploadModal({
                   Drop your video here
                 </h4>
                 <p className="mt-1 text-sm text-white/50">
-                  MP4, MOV, WebM, or HLS · up to 10 GB
+                  MP4, MOV, WebM, or audio · plays instantly in the preview
                 </p>
                 <Button
-                  onClick={() => {
-                    toast.success("Video uploaded", {
-                      description: "Processing will begin momentarily.",
-                    });
-                    onOpenChange(false);
-                  }}
+                  onClick={() => fileInputRef.current?.click()}
                   className="mt-5 bg-white text-black hover:bg-white/90"
                 >
                   Browse files
                 </Button>
               </motion.div>
             </TabsContent>
+
 
             <TabsContent value="url" className="mt-5 space-y-3">
               <label className="text-xs font-medium text-white/60">Source URL</label>
@@ -105,8 +127,26 @@ export function UploadModal({
               <div className="flex justify-end">
                 <Button
                   onClick={() => {
-                    toast.success("URL queued for ingestion");
-                    onOpenChange(false);
+                    const trimmed = url.trim();
+                    if (!trimmed) return;
+                    if (/\.(mp4|webm|ogg|mov|m4v|mp3|wav|m4a)(\?|$)/i.test(trimmed)) {
+                      try {
+                        sessionStorage.setItem(
+                          "omniplayer:localMedia",
+                          JSON.stringify({
+                            url: trimmed,
+                            name: trimmed.split("/").pop() ?? "Remote media",
+                            type: "",
+                          }),
+                        );
+                      } catch { /* ignore */ }
+                      toast.success("Opening in player");
+                      onOpenChange(false);
+                      void navigate({ to: "/player-preview" });
+                    } else {
+                      toast.success("URL queued for ingestion");
+                      onOpenChange(false);
+                    }
                   }}
                   className="bg-white text-black hover:bg-white/90"
                 >
