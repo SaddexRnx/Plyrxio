@@ -109,15 +109,116 @@ export function parseWebVtt(text: string): Cue[] {
   return cues;
 }
 
-// Parse SRT or WebVTT (parseWebVtt handles both because the timestamp regex
-// accepts either "." or "," fractional separators). Exposed with a friendly
-// name for the subtitle-file upload path.
+// -------- SubStation Alpha (.ass / .ssa) --------
+export function parseAss(text: string): Cue[] {
+  const cues: Cue[] = [];
+  const lines = text.split(/\r?\n/);
+  let format: string[] | null = null;
+  let inEvents = false;
+  const toSec = (v: string) => {
+    // h:mm:ss.cs (centiseconds)
+    const m = v.trim().match(/^(\d+):(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?$/);
+    if (!m) return NaN;
+    const cs = m[4] ? Number(m[4].padEnd(2, "0").slice(0, 2)) : 0;
+    return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + cs / 100;
+  };
+  const clean = (s: string) =>
+    s
+      .replace(/\{[^}]*\}/g, "") // override tags
+      .replace(/\\N|\\n|\\h/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (/^\[Events\]/i.test(line)) { inEvents = true; continue; }
+    if (/^\[/.test(line)) { inEvents = false; continue; }
+    if (!inEvents) continue;
+    if (/^Format\s*:/i.test(line)) {
+      format = line.slice(line.indexOf(":") + 1).split(",").map((s) => s.trim().toLowerCase());
+      continue;
+    }
+    if (/^Dialogue\s*:/i.test(line) && format) {
+      const parts = line.slice(line.indexOf(":") + 1).split(",");
+      const startIdx = format.indexOf("start");
+      const endIdx = format.indexOf("end");
+      const textIdx = format.indexOf("text");
+      if (startIdx < 0 || endIdx < 0 || textIdx < 0) continue;
+      const start = toSec(parts[startIdx] ?? "");
+      const end = toSec(parts[endIdx] ?? "");
+      // Text field can contain commas — rejoin everything from textIdx onward.
+      const text = clean(parts.slice(textIdx).join(","));
+      if (Number.isFinite(start) && Number.isFinite(end) && text) {
+        cues.push({ start, end, text });
+      }
+    }
+  }
+  return cues;
+}
+
+// -------- TTML / DFXP --------
+export function parseTtml(text: string): Cue[] {
+  const cues: Cue[] = [];
+  const toSec = (v: string): number => {
+    const s = v.trim();
+    if (!s) return NaN;
+    // 00:00:12.500 or 00:00:12:15 (frames)
+    let m = s.match(/^(\d+):(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?$/);
+    if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + (m[4] ? Number(m[4]) / 10 ** m[4].length : 0);
+    // 12.5s / 500ms / 5m
+    m = s.match(/^([\d.]+)(ms|s|m|h)$/i);
+    if (m) {
+      const n = Number(m[1]);
+      const unit = m[2].toLowerCase();
+      if (unit === "ms") return n / 1000;
+      if (unit === "s") return n;
+      if (unit === "m") return n * 60;
+      if (unit === "h") return n * 3600;
+    }
+    const n = Number(s);
+    return Number.isFinite(n) ? n : NaN;
+  };
+  // Match <p ... begin="..." end="...">inner</p>
+  const re = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const attrs = m[1];
+    const beginMatch = attrs.match(/\bbegin\s*=\s*["']([^"']+)["']/i);
+    const endMatch = attrs.match(/\bend\s*=\s*["']([^"']+)["']/i);
+    if (!beginMatch || !endMatch) continue;
+    const start = toSec(beginMatch[1]);
+    const end = toSec(endMatch[1]);
+    if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+    const inner = m[2]
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (inner) cues.push({ start, end, text: inner });
+  }
+  return cues;
+}
+
+// Parse any supported subtitle upload (SRT, WebVTT, ASS/SSA, TTML/DFXP/XML).
 export function parseSubtitleFile(text: string, filename?: string): Cue[] {
-  const cues = parseWebVtt(text);
-  if (cues.length > 0) return cues;
-  // Fallback: unknown format — return nothing so the UI can show an error.
-  void filename;
-  return [];
+  const ext = (filename || "").toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? "";
+  const looksAss = ext === "ass" || ext === "ssa" || /\[Script Info\]|\[Events\]/i.test(text);
+  const looksTtml = ext === "ttml" || ext === "dfxp" || ext === "xml" || /<tt\b|<tt:tt\b|xmlns[^"']*ttml/i.test(text);
+  if (looksAss) {
+    const cues = parseAss(text);
+    if (cues.length > 0) return cues;
+  }
+  if (looksTtml) {
+    const cues = parseTtml(text);
+    if (cues.length > 0) return cues;
+  }
+  // Default: SRT / WebVTT (parseWebVtt handles both).
+  return parseWebVtt(text);
 }
 
 
