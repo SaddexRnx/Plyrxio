@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, AlertTriangle } from "lucide-react";
+import { useEffect } from "react";
+import { toast } from "sonner";
 import { PlayerContainer } from "@/components/player/PlayerContainer";
 import { Logo } from "@/components/landing/Logo";
 import {
-  parseSubtitleStyleParams,
+  validateSubtitleStyleParams,
   type SubtitleStyleParams,
 } from "@/components/player/subtitleStyleParams";
 
