@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateText, Output, NoObjectGeneratedError } from "ai";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { formatTranscript } from "./videoAiFormat.server";
 
 const CueSchema = z.object({
   start: z.number(),
@@ -14,23 +15,6 @@ const SummarizeInput = z.object({
   cues: z.array(CueSchema).min(1).max(4000),
   duration: z.number().optional(),
 });
-
-function formatTranscript(cues: z.infer<typeof CueSchema>[], maxChars = 14000) {
-  const lines: string[] = [];
-  let total = 0;
-  for (const c of cues) {
-    const m = Math.floor(c.start / 60);
-    const s = Math.floor(c.start % 60);
-    const line = `[${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}] ${c.text.replace(/\s+/g, " ").trim()}`;
-    if (total + line.length + 1 > maxChars) {
-      lines.push("[transcript truncated]");
-      break;
-    }
-    lines.push(line);
-    total += line.length + 1;
-  }
-  return lines.join("\n");
-}
 
 export const summarizeVideo = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => SummarizeInput.parse(data))
