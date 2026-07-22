@@ -328,7 +328,7 @@ export function PlayerContainer({
         </motion.div>
       </AnimatePresence>
 
-      <SubtitleOverlay en={active.en} es={active.es} visible={subsOn} style={subtitleStyle} />
+      <SubtitleOverlay primary={active.en} secondary={secondaryText} visible={subsOn} style={subtitleStyle} />
 
       {/* Shortcuts help */}
       <AnimatePresence>
