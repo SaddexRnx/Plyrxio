@@ -26,7 +26,10 @@ export function SummaryPanel({
   onSeekSeconds,
   summary,
   loading,
+  loadingStartedAt = 0,
   error,
+  speakers,
+  speakersLoading = false,
   onRegenerate,
   transcript,
   hasTranscript,
@@ -36,13 +39,24 @@ export function SummaryPanel({
   onSeekSeconds: (s: number) => void;
   summary: SummaryData | null;
   loading: boolean;
+  loadingStartedAt?: number;
   error?: string | null;
+  speakers?: SpeakerData | null;
+  speakersLoading?: boolean;
   onRegenerate: () => void;
   transcript: Cue[];
   hasTranscript: boolean;
 }) {
   const isMobile = useIsMobile();
   const [tab, setTab] = useState<"summary" | "transcript">("summary");
+  // Ticking readout while the summary is being generated.
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    if (!loading) return;
+    const id = window.setInterval(() => setNowTick(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [loading]);
+  const elapsedSec = loading && loadingStartedAt ? Math.max(0, Math.round((nowTick - loadingStartedAt) / 1000)) : 0;
 
   const mobileMotion = {
     initial: { y: "100%", opacity: 0 },
