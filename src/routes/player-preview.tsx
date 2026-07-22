@@ -2,8 +2,22 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { PlayerContainer } from "@/components/player/PlayerContainer";
 import { Logo } from "@/components/landing/Logo";
+import {
+  parseSubtitleStyleParams,
+  type SubtitleStyleParams,
+} from "@/components/player/subtitleStyleParams";
 
 export const Route = createFileRoute("/player-preview")({
+  validateSearch: (search: Record<string, unknown>): SubtitleStyleParams => ({
+    ccSize: search.ccSize as SubtitleStyleParams["ccSize"],
+    ccTheme: search.ccTheme as string | undefined,
+    ccBg: search.ccBg as SubtitleStyleParams["ccBg"],
+    ccPos: search.ccPos as string | undefined,
+    fontSize: search.fontSize as SubtitleStyleParams["fontSize"],
+    theme: search.theme as string | undefined,
+    bgOpacity: search.bgOpacity as SubtitleStyleParams["bgOpacity"],
+    position: search.position as string | undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Player Preview — OmniPlayer AI" },
@@ -23,6 +37,9 @@ export const Route = createFileRoute("/player-preview")({
 });
 
 function PlayerPreview() {
+  const search = Route.useSearch();
+  const style = parseSubtitleStyleParams(search);
+
   return (
     <div className="min-h-screen bg-[oklch(0.12_0_0)] px-4 py-6 md:px-8 md:py-10">
       <header className="mx-auto flex max-w-6xl items-center justify-between">
@@ -44,9 +61,16 @@ function PlayerPreview() {
             This is exactly what your visitors will see when they embed OmniPlayer on
             any website. Try the controls, highlights, summary, and voice chat.
           </p>
+          <p className="mt-2 max-w-2xl text-xs text-white/40">
+            Backend styling API: append{" "}
+            <code className="rounded bg-white/10 px-1 py-0.5 font-mono text-[11px] text-white/80">
+              ?ccSize=20&amp;ccTheme=neon&amp;ccBg=70&amp;ccPos=top
+            </code>{" "}
+            to control captions.
+          </p>
         </div>
 
-        <PlayerContainer />
+        <PlayerContainer initialSubtitleStyle={style} />
 
         <div className="mt-6 grid gap-3 text-xs text-white/50 sm:grid-cols-3">
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
