@@ -5,7 +5,7 @@ import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 
 function aiErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  if (/payment required|402|credits?/i.test(message)) return "AI credits are exhausted.";
+  if (/payment required|402|credits?/i.test(message)) return "Built-in AI is unavailable. Add your own API key in the player ✨ AI settings.";
   if (/too many requests|429|rate.?limit/i.test(message)) return "AI is rate limited. Please retry in a moment.";
   return message || "AI translation failed.";
 }

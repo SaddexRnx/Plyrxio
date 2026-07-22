@@ -7,7 +7,7 @@ import { formatTranscript } from "./videoAiFormat.server";
 function aiErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   if (/payment required|402|credits?/i.test(message)) {
-    return "AI credits are exhausted. Add credits in workspace billing, then try again.";
+    return "Built-in AI is unavailable. Open the ✨ AI settings inside the player and add your own API key (e.g. free OpenRouter) to continue.";
   }
   if (/too many requests|429|rate.?limit/i.test(message)) {
     return "AI is rate limited right now. Please wait a moment, then try again.";
