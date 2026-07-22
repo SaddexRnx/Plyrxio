@@ -135,8 +135,8 @@ function PlayerPreview() {
     }
   };
 
-  const activeSrc = media?.url ?? DEMO_SRC;
-  const activeTitle = media?.name ?? DEMO_TITLE;
+  const activeSrc = media?.url ?? demo.url;
+  const activeTitle = media?.name ?? demo.title;
 
 
   return (
