@@ -11,7 +11,7 @@ import {
 import { clearLocalMedia, getLocalMedia, setLocalMedia, type LocalMedia } from "@/lib/localMedia";
 
 export const Route = createFileRoute("/player-preview")({
-  validateSearch: (search: Record<string, unknown>): SubtitleStyleParams => ({
+  validateSearch: (search: Record<string, unknown>): SubtitleStyleParams & { src?: string; title?: string; embed?: string } => ({
     ccSize: search.ccSize as SubtitleStyleParams["ccSize"],
     ccTheme: search.ccTheme as string | undefined,
     ccBg: search.ccBg as SubtitleStyleParams["ccBg"],
@@ -20,6 +20,9 @@ export const Route = createFileRoute("/player-preview")({
     theme: search.theme as string | undefined,
     bgOpacity: search.bgOpacity as SubtitleStyleParams["bgOpacity"],
     position: search.position as string | undefined,
+    src: typeof search.src === "string" ? search.src : undefined,
+    title: typeof search.title === "string" ? search.title : undefined,
+    embed: typeof search.embed === "string" ? search.embed : undefined,
   }),
   head: () => ({
     meta: [
