@@ -46,6 +46,11 @@ import {
 } from "@/lib/captions";
 import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
 import {
+  extractEmbeddedSubtitles,
+  readHtml5TextTracks,
+  type EmbeddedTrack,
+} from "@/lib/ffmpegExtract";
+import {
   loadGlossary,
   saveGlossary,
   getEntries,
@@ -927,6 +932,74 @@ export function PlayerContainer({
     }
   }, []);
 
+  // -------- Detect + extract embedded subtitle tracks (ffmpeg.wasm / HTML5) --------
+  const [embedTracks, setEmbedTracks] = useState<EmbeddedTrack[]>([]);
+  const [embedBusy, setEmbedBusy] = useState(false);
+  const [embedProgress, setEmbedProgress] = useState<{ phase: string; ratio?: number } | null>(null);
+  const embedAbortRef = useRef<AbortController | null>(null);
+
+  const applyEmbedTrack = useCallback(
+    (t: EmbeddedTrack) => {
+      setExtractedCues(t.cues);
+      setExtractLang(t.lang || "und");
+      setExtractName(t.title || `Track #${t.index} (${t.codec})`);
+      setCueSource("extracted");
+      toast.success(`Loaded embedded track (${t.cues.length} cues)`, {
+        description: `${t.lang || "und"} · ${t.codec}`,
+      });
+    },
+    [],
+  );
+
+  const runDetectEmbedded = useCallback(async () => {
+    if (embedBusy) return;
+    // 1) Zero-cost path: read HTML5 <track> elements already parsed by the browser.
+    const v = videoRef.current;
+    const html5 = v ? readHtml5TextTracks(v) : [];
+    if (html5.length > 0) {
+      setEmbedTracks(html5);
+      applyEmbedTrack(html5[0]);
+      return;
+    }
+
+    if (!src) {
+      toast.error("Load a file or URL first");
+      return;
+    }
+    setEmbedBusy(true);
+    setEmbedProgress({ phase: "Preparing" });
+    const controller = new AbortController();
+    embedAbortRef.current = controller;
+    try {
+      const tracks = await extractEmbeddedSubtitles(src, {
+        signal: controller.signal,
+        onProgress: (p) => setEmbedProgress(p),
+      });
+      setEmbedTracks(tracks);
+      applyEmbedTrack(tracks[0]);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      toast.error("Couldn't extract embedded subtitles", {
+        description: msg,
+        action: src
+          ? { label: "Use AI (STT)", onClick: () => void runTranscribe() }
+          : undefined,
+      });
+    } finally {
+      setEmbedBusy(false);
+      setEmbedProgress(null);
+      embedAbortRef.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src, embedBusy, applyEmbedTrack]);
+
+  // Reset detected tracks when the source changes.
+  useEffect(() => {
+    setEmbedTracks([]);
+  }, [src]);
+
+
+
 
   // -------- Generate AI captions from current media (STT) --------
   const runTranscribe = useCallback(async () => {
@@ -1515,6 +1588,60 @@ export function PlayerContainer({
                 </div>
               )}
             </div>
+
+            {/* Detect + extract embedded subtitle tracks from the current media */}
+            <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-white/90">
+                  <Wand2 className="h-3.5 w-3.5" />
+                  Embedded subtitles (MKV / MP4 / MOV)
+                </div>
+                <button
+                  onClick={() => void runDetectEmbedded()}
+                  disabled={embedBusy || !src}
+                  className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-black transition hover:bg-white/90 disabled:opacity-40"
+                >
+                  {embedBusy ? "Extracting…" : "Detect tracks"}
+                </button>
+              </div>
+              <div className="text-[11px] text-white/50">
+                Reads text subtitle streams already inside the file — no STT credits used. First run downloads the extractor (~30 MB, cached).
+              </div>
+              {embedBusy && embedProgress && (
+                <div className="mt-2">
+                  <div className="mb-1 flex items-center justify-between text-[10px] text-white/60">
+                    <span>{embedProgress.phase}</span>
+                    {typeof embedProgress.ratio === "number" && (
+                      <span>{Math.round(embedProgress.ratio * 100)}%</span>
+                    )}
+                  </div>
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full bg-white/70 transition-all"
+                      style={{ width: `${Math.round((embedProgress.ratio ?? 0.1) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              {embedTracks.length > 0 && (
+                <div className="mt-2 flex flex-col gap-1">
+                  {embedTracks.map((t) => (
+                    <button
+                      key={`${t.index}-${t.lang}`}
+                      onClick={() => applyEmbedTrack(t)}
+                      className="flex items-center justify-between rounded-md border border-white/10 bg-white/[0.04] px-2 py-1.5 text-left text-[11px] text-white/85 transition hover:bg-white/10"
+                    >
+                      <span className="truncate">
+                        {t.title || `Track #${t.index}`}{" "}
+                        <span className="text-white/40">· {t.lang} · {t.codec}</span>
+                      </span>
+                      <span className="ml-2 shrink-0 text-white/50">{t.cues.length} cues</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
 
             {/* Glossary — pinned translations for the current target language */}
             {glossaryLang && glossaryLang !== "off" && glossaryLang !== "en" && (
