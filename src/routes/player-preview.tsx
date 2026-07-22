@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, AlertTriangle } from "lucide-react";
-import { useEffect } from "react";
+import { ArrowLeft, AlertTriangle, FileVideo, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PlayerContainer } from "@/components/player/PlayerContainer";
 import { Logo } from "@/components/landing/Logo";
@@ -8,6 +8,7 @@ import {
   validateSubtitleStyleParams,
   type SubtitleStyleParams,
 } from "@/components/player/subtitleStyleParams";
+import { clearLocalMedia, getLocalMedia, setLocalMedia, type LocalMedia } from "@/lib/localMedia";
 
 export const Route = createFileRoute("/player-preview")({
   validateSearch: (search: Record<string, unknown>): SubtitleStyleParams => ({
