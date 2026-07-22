@@ -2,8 +2,22 @@ import { AnimatePresence, motion } from "framer-motion";
 import { MessageSquare, X, Send, Mic } from "lucide-react";
 import { useState } from "react";
 
-export function ChatOverlay({ onSeek }: { onSeek: (t: string) => void }) {
-  const [open, setOpen] = useState(false);
+export function ChatOverlay({
+  onSeek,
+  open,
+  onOpenChange,
+}: {
+  onSeek: (t: string) => void;
+  open?: boolean;
+  onOpenChange?: (v: boolean) => void;
+}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = open !== undefined;
+  const isOpen = isControlled ? open : internalOpen;
+  const setOpen = (v: boolean) => {
+    if (!isControlled) setInternalOpen(v);
+    onOpenChange?.(v);
+  };
   const [listening, setListening] = useState(false);
   const [msg, setMsg] = useState("");
   const [messages, setMessages] = useState<
