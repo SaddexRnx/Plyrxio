@@ -77,26 +77,59 @@ export function PlayerContainer({
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (src) return; // real video drives its own time via events
     if (!playing) return;
     const id = setInterval(() => {
-      setTime((t) => (t + 0.5 >= DURATION ? 0 : t + 0.5));
+      setTime((t) => (t + 0.5 >= duration ? 0 : t + 0.5));
     }, 500);
     return () => clearInterval(id);
-  }, [playing]);
+  }, [playing, src, duration]);
 
-  const seekPct = useCallback((p: number) => setTime((p / 100) * DURATION), []);
+  // Sync volume/muted to real <video>
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.volume = Math.max(0, Math.min(1, volume / 100));
+    v.muted = muted;
+  }, [volume, muted]);
+
+  const seekPct = useCallback(
+    (p: number) => {
+      const t = (p / 100) * duration;
+      setTime(t);
+      const v = videoRef.current;
+      if (v) v.currentTime = t;
+    },
+    [duration],
+  );
   const seekTime = useCallback((mmss: string) => {
     const [m, s] = mmss.split(":").map(Number);
-    setTime(m * 60 + s);
+    const t = m * 60 + s;
+    setTime(t);
+    const v = videoRef.current;
+    if (v) v.currentTime = t;
   }, []);
-  const seekBy = useCallback((d: number) => {
-    setTime((t) => Math.max(0, Math.min(DURATION, t + d)));
-  }, []);
+  const seekBy = useCallback(
+    (d: number) => {
+      setTime((t) => {
+        const next = Math.max(0, Math.min(duration, t + d));
+        const v = videoRef.current;
+        if (v) v.currentTime = next;
+        return next;
+      });
+    },
+    [duration],
+  );
 
   const togglePlay = useCallback(() => {
     setPlaying((p) => {
       setBurstIcon(p ? "pause" : "play");
       setBurstKey((k) => k + 1);
+      const v = videoRef.current;
+      if (v) {
+        if (p) v.pause();
+        else void v.play().catch(() => {});
+      }
       return !p;
     });
   }, []);
