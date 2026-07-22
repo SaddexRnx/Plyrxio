@@ -157,24 +157,32 @@ export function SubtitleStyleControls({
 
       <div className="mt-4">
         <div className="mb-1.5 text-xs text-white/60">Translation language</div>
-        <div className="grid grid-cols-4 gap-1.5">
-          {LANGS.map((l) => {
-            const active = style.secondaryLang === l;
-            return (
-              <button
-                key={l}
-                onClick={() => set("secondaryLang", l)}
-                className={`rounded-md border px-2 py-1.5 text-[11px] transition ${
-                  active
-                    ? "border-white/40 bg-white/10 text-white"
-                    : "border-white/10 bg-white/[0.03] text-white/70 hover:bg-white/[0.06]"
-                }`}
-              >
+        <Select
+          value={style.secondaryLang}
+          onValueChange={(v) => set("secondaryLang", v as SubtitleLang)}
+        >
+          <SelectTrigger className="h-9 border-white/10 bg-white/[0.04] text-xs text-white hover:bg-white/[0.08]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="border-white/10 bg-black/90 text-white backdrop-blur-xl">
+            {LANGS.map((l) => (
+              <SelectItem key={l} value={l} className="text-xs">
                 {LANG_LABELS[l]}
-              </button>
-            );
-          })}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between rounded-md border border-white/10 bg-white/[0.03] px-3 py-2">
+        <div>
+          <div className="text-xs font-medium text-white">Background blur</div>
+          <div className="text-[10px] text-white/50">Frosted glass behind captions</div>
         </div>
+        <Switch
+          checked={style.bgBlur}
+          onCheckedChange={(v) => set("bgBlur", v)}
+        />
       </div>
     </div>
   );
