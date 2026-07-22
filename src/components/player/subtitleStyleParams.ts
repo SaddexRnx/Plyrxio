@@ -43,25 +43,110 @@ const toNum = (v: unknown): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
+export type SubtitleStyleIssue = {
+  param: "ccSize" | "ccTheme" | "ccBg" | "ccPos";
+  received: unknown;
+  reason: string;
+  fallback: string | number;
+};
+
+export type SubtitleStyleParseResult = {
+  style: SubtitleStyle;
+  issues: SubtitleStyleIssue[];
+};
+
+export function validateSubtitleStyleParams(
+  params: SubtitleStyleParams | Record<string, unknown> | undefined | null,
+): SubtitleStyleParseResult {
+  const p = (params ?? {}) as SubtitleStyleParams;
+  const style: SubtitleStyle = { ...DEFAULT_SUBTITLE_STYLE };
+  const issues: SubtitleStyleIssue[] = [];
+
+  const rawSize = p.ccSize ?? p.fontSize;
+  if (rawSize !== undefined && rawSize !== null && rawSize !== "") {
+    const n = toNum(rawSize);
+    if (n === null) {
+      issues.push({
+        param: "ccSize",
+        received: rawSize,
+        reason: "Not a valid number",
+        fallback: style.fontSize,
+      });
+    } else {
+      const rounded = Math.round(n);
+      const clamped = clamp(rounded, 12, 28);
+      if (clamped !== rounded) {
+        issues.push({
+          param: "ccSize",
+          received: rawSize,
+          reason: "Out of range (must be 12–28)",
+          fallback: clamped,
+        });
+      }
+      style.fontSize = clamped;
+    }
+  }
+
+  const rawBg = p.ccBg ?? p.bgOpacity;
+  if (rawBg !== undefined && rawBg !== null && rawBg !== "") {
+    const n = toNum(rawBg);
+    if (n === null) {
+      issues.push({
+        param: "ccBg",
+        received: rawBg,
+        reason: "Not a valid number",
+        fallback: style.bgOpacity,
+      });
+    } else {
+      const rounded = Math.round(n);
+      const clamped = clamp(rounded, 0, 100);
+      if (clamped !== rounded) {
+        issues.push({
+          param: "ccBg",
+          received: rawBg,
+          reason: "Out of range (must be 0–100)",
+          fallback: clamped,
+        });
+      }
+      style.bgOpacity = clamped;
+    }
+  }
+
+  const rawTheme = p.ccTheme ?? p.theme;
+  if (rawTheme !== undefined && rawTheme !== null && rawTheme !== "") {
+    if (VALID_THEMES.includes(rawTheme as SubtitleTheme)) {
+      style.theme = rawTheme as SubtitleTheme;
+    } else {
+      issues.push({
+        param: "ccTheme",
+        received: rawTheme,
+        reason: `Unknown theme (allowed: ${VALID_THEMES.join(", ")})`,
+        fallback: style.theme,
+      });
+    }
+  }
+
+  const rawPos = p.ccPos ?? p.position;
+  if (rawPos !== undefined && rawPos !== null && rawPos !== "") {
+    if (VALID_POSITIONS.includes(rawPos as SubtitlePosition)) {
+      style.position = rawPos as SubtitlePosition;
+    } else {
+      issues.push({
+        param: "ccPos",
+        received: rawPos,
+        reason: `Unknown position (allowed: ${VALID_POSITIONS.join(", ")})`,
+        fallback: style.position,
+      });
+    }
+  }
+
+  return { style, issues };
+}
+
 export function parseSubtitleStyleParams(
   params: SubtitleStyleParams | Record<string, unknown> | undefined | null,
 ): SubtitleStyle {
-  const p = (params ?? {}) as SubtitleStyleParams;
-  const style: SubtitleStyle = { ...DEFAULT_SUBTITLE_STYLE };
-
-  const size = toNum(p.ccSize ?? p.fontSize);
-  if (size !== null) style.fontSize = clamp(Math.round(size), 12, 28);
-
-  const bg = toNum(p.ccBg ?? p.bgOpacity);
-  if (bg !== null) style.bgOpacity = clamp(Math.round(bg), 0, 100);
-
-  const theme = (p.ccTheme ?? p.theme) as SubtitleTheme | undefined;
-  if (theme && VALID_THEMES.includes(theme)) style.theme = theme;
-
-  const pos = (p.ccPos ?? p.position) as SubtitlePosition | undefined;
-  if (pos && VALID_POSITIONS.includes(pos)) style.position = pos;
-
-  return style;
+  return validateSubtitleStyleParams(params).style;
 }
 
 export function serializeSubtitleStyleParams(
