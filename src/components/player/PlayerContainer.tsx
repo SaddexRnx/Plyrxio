@@ -842,6 +842,32 @@ export function PlayerContainer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [extractUrl, src]);
 
+  // -------- Upload .srt / .vtt subtitles (skip STT, translate straight away) --------
+  const subFileRef = useRef<HTMLInputElement | null>(null);
+  const onUploadSubs = useCallback(async (file: File | undefined) => {
+    if (!file) return;
+    const name = file.name || "subtitles";
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Subtitle file too large", { description: "Max 2 MB." });
+      return;
+    }
+    try {
+      const text = await file.text();
+      const cues = parseSubtitleFile(text, name);
+      if (cues.length === 0) throw new Error("Couldn't parse cues — must be a valid .srt or .vtt file.");
+      setExtractedCues(cues);
+      setExtractLang("uploaded");
+      setExtractName(name);
+      setCueSource("extracted");
+      toast.success(`Loaded ${cues.length} cues from ${name}`, {
+        description: "Pick a Secondary language to translate — no STT needed.",
+      });
+    } catch (err) {
+      toast.error("Upload failed", { description: err instanceof Error ? err.message : String(err) });
+    }
+  }, []);
+
+
   // -------- Generate AI captions from current media (STT) --------
   const runTranscribe = useCallback(async () => {
     if (!src) {
