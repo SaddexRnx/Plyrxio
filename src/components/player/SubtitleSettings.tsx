@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import {
+  LANG_LABELS,
+  type SubtitleLang,
   type SubtitleStyle,
   type SubtitlePosition,
   type SubtitleTheme,
@@ -15,25 +17,28 @@ const POSITIONS: { value: SubtitlePosition; label: string }[] = [
   { value: "bottom", label: "Bottom" },
 ];
 
+const LANGS: SubtitleLang[] = ["off", "es", "fr", "de", "ja", "ar", "zh", "pt"];
+
 export function SubtitleSettings({
   style,
   onChange,
+  open,
+  onOpenChange,
 }: {
   style: SubtitleStyle;
   onChange: (s: SubtitleStyle) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const set = <K extends keyof SubtitleStyle>(k: K, v: SubtitleStyle[K]) =>
-    onChange({ ...style, [k]: v });
-
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <motion.button
           whileHover={{ scale: 1.06 }}
           whileTap={{ scale: 0.94 }}
           aria-label="Caption style"
           title="Caption style"
-          className="grid h-9 w-9 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white"
+          className="grid h-9 w-9 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white data-[state=open]:bg-white/15 data-[state=open]:text-white"
         >
           <Type className="h-4 w-4" />
         </motion.button>
