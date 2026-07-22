@@ -1,9 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, AlertTriangle, FileVideo, Link2, Play, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, AlertTriangle, FileVideo, Link2, Play, Sparkles, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PlayerContainer } from "@/components/player/PlayerContainer";
 import { Logo } from "@/components/landing/Logo";
+import { CustomAiDialog } from "@/components/player/CustomAiDialog";
+import { isCustomAiActive } from "@/lib/customAi";
+import { pickRandomDemo } from "@/lib/demoVideos";
 import {
   validateSubtitleStyleParams,
   type SubtitleStyleParams,
@@ -42,8 +45,7 @@ export const Route = createFileRoute("/player-preview")({
   component: PlayerPreview,
 });
 
-const DEMO_SRC = "https://archive.org/download/nasa_eclips_100909/NASA41_Launchpad_Venus_Transit.ia.mp4";
-const DEMO_TITLE = "NASA Launchpad — Venus Transit (narrated)";
+// Rotated per page load — see pickRandomDemo().
 
 function PlayerPreview() {
   const search = Route.useSearch();
