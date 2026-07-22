@@ -39,6 +39,7 @@ import {
   parseYouTubeJson3,
 } from "@/lib/captions";
 import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
+import { loadSummary, makeVideoKey, saveSummary } from "@/lib/videoAiCache";
 
 const DEMO_VIDEO_ID = "vid_q3_earnings";
 const DURATION = 254;
@@ -519,7 +520,14 @@ export function PlayerContainer({
     return findActiveCueIdx(activeCues, time);
   }, [activeCues, time]);
 
-  // -------- AI summary from transcript --------
+  // Stable per-video cache key (src + transcript fingerprint) — reused by
+  // summary and chat persistence so reloading the same video is instant.
+  const videoKey = useMemo(
+    () => makeVideoKey(src, activeCues),
+    [src, activeCues],
+  );
+
+  // -------- AI summary from transcript (localStorage-cached) --------
   useEffect(() => {
     if (activeCues.length === 0) {
       summarizedKeyRef.current = "";
@@ -527,9 +535,18 @@ export function PlayerContainer({
       setSummaryError(null);
       return;
     }
-    const key = `${effectiveSource}:${activeCues.length}:${activeCues[0]?.text.slice(0, 40)}`;
-    if (summarizedKeyRef.current === key) return;
-    summarizedKeyRef.current = key;
+    if (summarizedKeyRef.current === videoKey) return;
+    summarizedKeyRef.current = videoKey;
+
+    // Cache hit: reuse instantly, skip the API call.
+    const cached = loadSummary(videoKey);
+    if (cached) {
+      setSummary(cached);
+      setSummaryError(null);
+      setSummaryLoading(false);
+      return;
+    }
+
     let cancelled = false;
     setSummaryLoading(true);
     setSummaryError(null);
@@ -543,6 +560,7 @@ export function PlayerContainer({
       .then((res) => {
         if (cancelled) return;
         setSummary(res);
+        saveSummary(videoKey, res);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -556,7 +574,7 @@ export function PlayerContainer({
     return () => {
       cancelled = true;
     };
-  }, [activeCues, effectiveSource, summarizeFn, title, duration]);
+  }, [videoKey, activeCues, summarizeFn, title, duration]);
 
   // -------- Progress bar highlights from AI chapters (fall back to demo) --------
   const derivedHighlights: Highlight[] = useMemo(() => {
@@ -1257,6 +1275,16 @@ export function PlayerContainer({
         onRegenerate={() => {
           summarizedKeyRef.current = "";
           setSummary(null);
+          if (videoKey) saveSummary(videoKey, { tldr: "", chapters: [], actionItems: [] });
+          // clearing the entry is enough — effect will re-run with cache miss
+          try {
+            const raw = localStorage.getItem("omniplayer:videoai:v1");
+            if (raw) {
+              const all = JSON.parse(raw) as Record<string, unknown>;
+              delete all[`sum::${videoKey}`];
+              localStorage.setItem("omniplayer:videoai:v1", JSON.stringify(all));
+            }
+          } catch { /* noop */ }
         }}
         transcript={activeCues}
         hasTranscript={activeCues.length > 0}
@@ -1268,6 +1296,7 @@ export function PlayerContainer({
         onSeekSeconds={seekSeconds}
         transcript={activeCues}
         title={title}
+        videoKey={videoKey}
       />
     </div>
   );

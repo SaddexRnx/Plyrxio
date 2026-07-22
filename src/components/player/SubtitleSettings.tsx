@@ -64,16 +64,22 @@ export function SubtitleSettings({
         <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-white/50">
           Caption style
         </div>
+        <div className="mb-2 text-[10px] uppercase tracking-wider text-white/40">Display</div>
         <div className="mb-4 grid grid-cols-2 gap-1 rounded-md bg-white/5 p-1">
-          {(["single", "double"] as const).map((mode) => (
+          {(
+            [
+              { value: "single", label: "Translation only" },
+              { value: "double", label: "Both languages" },
+            ] as const
+          ).map((mode) => (
             <button
-              key={mode}
-              onClick={() => onSubtitleModeChange(mode)}
-              className={`rounded px-2 py-1.5 text-xs capitalize transition ${
-                subtitleMode === mode ? "bg-white text-black" : "text-white/60 hover:text-white"
+              key={mode.value}
+              onClick={() => onSubtitleModeChange(mode.value)}
+              className={`rounded px-2 py-1.5 text-xs transition ${
+                subtitleMode === mode.value ? "bg-white text-black" : "text-white/60 hover:text-white"
               }`}
             >
-              {mode} subtitles
+              {mode.label}
             </button>
           ))}
         </div>
