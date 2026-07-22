@@ -11,13 +11,13 @@ import { Footer } from "@/components/landing/Footer";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "OmniPlayer AI — The Last Media Player You'll Ever Need" },
+      { title: "Plyrxio — The Last Media Player You'll Ever Need" },
       {
         name: "description",
         content:
           "Universal web media player with real-time AI translation, auto-summaries, and edge inference. Embed anywhere in one line.",
       },
-      { property: "og:title", content: "OmniPlayer AI — Edge-AI Video Everywhere" },
+      { property: "og:title", content: "Plyrxio — Edge-AI Video Everywhere" },
       {
         property: "og:description",
         content:

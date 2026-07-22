@@ -1370,12 +1370,12 @@ export function PlayerContainer({
           if (videoKey) saveSummary(videoKey, { tldr: "", chapters: [], actionItems: [] });
           // clearing the entry is enough — effect will re-run with cache miss
           try {
-            const raw = localStorage.getItem("omniplayer:videoai:v1");
+            const raw = localStorage.getItem("plyrxio:videoai:v1");
             if (raw) {
               const all = JSON.parse(raw) as Record<string, unknown>;
               delete all[`sum::${videoKey}`];
               delete all[`spk::${videoKey}`];
-              localStorage.setItem("omniplayer:videoai:v1", JSON.stringify(all));
+              localStorage.setItem("plyrxio:videoai:v1", JSON.stringify(all));
             }
           } catch { /* noop */ }
         }}

@@ -78,13 +78,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "OmniPlayer AI — The Last Media Player You'll Ever Need" },
+      { title: "Plyrxio — The Last Media Player You'll Ever Need" },
       {
         name: "description",
         content:
           "Universal web media player with real-time AI translation in 100+ languages, auto-summaries, and zero-cost edge processing. Embed anywhere in one line.",
       },
-      { property: "og:title", content: "OmniPlayer AI — Edge-AI Video Everywhere" },
+      { property: "og:title", content: "Plyrxio — Edge-AI Video Everywhere" },
       {
         property: "og:description",
         content:

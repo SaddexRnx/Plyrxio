@@ -137,7 +137,7 @@ export function UploadModal({
                     }
                     try {
                       sessionStorage.setItem(
-                        "omniplayer:localMedia",
+                        "plyrxio:localMedia",
                         JSON.stringify({
                           url: trimmed,
                           name: decodeURIComponent(

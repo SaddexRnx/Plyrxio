@@ -1,6 +1,6 @@
 import { DEFAULT_SUBTITLE_STYLE, type SubtitleStyle } from "./subtitleStyle";
 
-const KEY = "omniplayer:subtitle-style:";
+const KEY = "plyrxio:subtitle-style:";
 
 export function loadSubtitleStyle(videoId: string): SubtitleStyle {
   if (typeof window === "undefined") return DEFAULT_SUBTITLE_STYLE;
