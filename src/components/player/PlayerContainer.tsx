@@ -695,7 +695,7 @@ export function PlayerContainer({
     const controller = new AbortController();
     sttAbortRef.current = controller;
 
-    setStt({ ...DEFAULT_STT, active: true, phase: "uploading" });
+    setStt({ ...DEFAULT_STT, active: true, phase: "uploading", startedAt: Date.now() });
 
     let blob: Blob;
     try {
