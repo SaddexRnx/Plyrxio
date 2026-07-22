@@ -1011,8 +1011,15 @@ export function PlayerContainer({
                   {stt.phase === "uploading"
                     ? "Uploading audio…"
                     : `Transcribing… ${stt.segments > 0 ? `~${stt.segments} segments` : ""}`}
-                  <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-white/60" />
-                </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      cancelTranscribe();
+                    }}
+                    className="pointer-events-auto ml-auto rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/80 transition hover:bg-white/15"
+                  >
+                    Cancel
+                  </button>
                 <div className="mb-2 h-1 overflow-hidden rounded-full bg-white/10">
                   <motion.div
                     animate={{ width: `${stt.progress}%` }}
