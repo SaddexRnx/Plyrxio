@@ -104,7 +104,7 @@ export function PlayerControls({
       onClick={stop}
       onPointerDown={stop}
       onDoubleClick={stop}
-      className="absolute inset-x-0 bottom-0 z-50 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2 pb-2 pt-10 sm:px-4 sm:pb-3 md:px-5"
+      className="absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2 pb-2 pt-10 sm:px-4 sm:pb-3 md:px-5"
     >
       {/* Progress bar */}
       <TooltipProvider delayDuration={100}>
