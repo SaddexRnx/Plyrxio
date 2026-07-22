@@ -361,9 +361,22 @@ export function PlayerContainer({
           targetLang: lang,
           targetLabel: label,
           sourceLang: "en",
+          glossary: getEntries(glossary, lang),
         });
         if (cancelled) return;
         if ("error" in r && r.error) {
+          const rateLimited = /429|rate.?limit|too many/i.test(r.error);
+          if (rateLimited) {
+            // Extract "Retry in Xs" hint if present, else default to 20s.
+            const m = r.error.match(/(\d{1,3})\s*(?:s|sec|seconds?)/i);
+            const wait = Math.min(120, Math.max(5, m ? Number(m[1]) : 20));
+            failed = true;
+            cancelled = true;
+            delete translationStatus.current[cacheKey];
+            setTranslateRetryAfter(wait);
+            toast.warning("Rate limited — will auto-retry", { description: `Retrying in ${wait}s` });
+            return;
+          }
           toast.error("AI translation paused", { description: r.error });
           failed = true;
           cancelled = true;
@@ -382,7 +395,19 @@ export function PlayerContainer({
         });
       } catch (err) {
         if (cancelled) return;
-        toast.error("AI translation failed", { description: friendlyAiMessage(err) });
+        const msg = friendlyAiMessage(err);
+        const status = (err as { status?: number }).status;
+        if (status === 429 || /429|rate.?limit|too many/i.test(msg)) {
+          const m = msg.match(/(\d{1,3})\s*(?:s|sec|seconds?)/i);
+          const wait = Math.min(120, Math.max(5, m ? Number(m[1]) : 20));
+          failed = true;
+          cancelled = true;
+          delete translationStatus.current[cacheKey];
+          setTranslateRetryAfter(wait);
+          toast.warning("Rate limited — will auto-retry", { description: `Retrying in ${wait}s` });
+          return;
+        }
+        toast.error("AI translation failed", { description: msg });
         failed = true;
         cancelled = true;
         delete translationStatus.current[cacheKey];
@@ -430,9 +455,28 @@ export function PlayerContainer({
     effectiveSource,
     activeCues,
     translateFn,
+    glossary,
+    translateRetryTick,
   ]);
 
+  // Retry-After countdown: ticks the visible timer and re-triggers translation.
+  useEffect(() => {
+    if (translateRetryAfter <= 0) return;
+    const id = setInterval(() => {
+      setTranslateRetryAfter((s) => {
+        if (s <= 1) {
+          clearInterval(id);
+          setTranslateRetryTick((t) => t + 1); // re-fire translation effect
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [translateRetryAfter]);
+
   const cancelTranslation = useCallback(() => {
+    setTranslateRetryAfter(0);
     cancelTranslationRef.current?.();
   }, []);
 
