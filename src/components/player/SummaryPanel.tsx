@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { X, FileText, Download, Loader2, RefreshCw, AlignLeft } from "lucide-react";
-import { useMemo, useState } from "react";
+import { X, FileText, Download, Loader2, RefreshCw, AlignLeft, Users } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Cue } from "@/lib/captions";
+import type { SpeakerData } from "@/lib/videoAiCache";
 
 export type Chapter = { seconds: number; label: string };
 export type SummaryData = {
@@ -25,7 +26,10 @@ export function SummaryPanel({
   onSeekSeconds,
   summary,
   loading,
+  loadingStartedAt = 0,
   error,
+  speakers,
+  speakersLoading = false,
   onRegenerate,
   transcript,
   hasTranscript,
@@ -35,13 +39,24 @@ export function SummaryPanel({
   onSeekSeconds: (s: number) => void;
   summary: SummaryData | null;
   loading: boolean;
+  loadingStartedAt?: number;
   error?: string | null;
+  speakers?: SpeakerData | null;
+  speakersLoading?: boolean;
   onRegenerate: () => void;
   transcript: Cue[];
   hasTranscript: boolean;
 }) {
   const isMobile = useIsMobile();
   const [tab, setTab] = useState<"summary" | "transcript">("summary");
+  // Ticking readout while the summary is being generated.
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    if (!loading) return;
+    const id = window.setInterval(() => setNowTick(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [loading]);
+  const elapsedSec = loading && loadingStartedAt ? Math.max(0, Math.round((nowTick - loadingStartedAt) / 1000)) : 0;
 
   const mobileMotion = {
     initial: { y: "100%", opacity: 0 },
@@ -139,7 +154,14 @@ export function SummaryPanel({
                   )}
 
                   <section>
-                    <div className="text-xs uppercase tracking-wider text-white/40">TL;DR</div>
+                    <div className="flex items-center justify-between text-xs uppercase tracking-wider text-white/40">
+                      <span>TL;DR</span>
+                      {loading && elapsedSec > 0 && (
+                        <span className="normal-case tracking-normal text-white/50 tabular-nums">
+                          {elapsedSec}s elapsed…
+                        </span>
+                      )}
+                    </div>
                     {loading ? (
                       <div className="mt-2 space-y-2">
                         <div className="h-3 w-full animate-pulse rounded bg-white/10" />
@@ -216,6 +238,16 @@ export function SummaryPanel({
                       <div className="mb-3 flex items-center justify-between">
                         <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-white/40">
                           <AlignLeft className="h-3 w-3" /> {transcript.length} lines
+                          {speakers && speakers.speakerCount > 1 && (
+                            <span className="ml-1 inline-flex items-center gap-1 rounded bg-white/10 px-1.5 py-0.5 normal-case tracking-normal text-white/80">
+                              <Users className="h-3 w-3" /> {speakers.speakerCount} speakers
+                            </span>
+                          )}
+                          {speakersLoading && (
+                            <span className="ml-1 inline-flex items-center gap-1 text-white/50 normal-case tracking-normal">
+                              <Loader2 className="h-3 w-3 animate-spin" /> detecting speakers…
+                            </span>
+                          )}
                         </div>
                         <button
                           onClick={copyTranscript}
@@ -225,19 +257,30 @@ export function SummaryPanel({
                         </button>
                       </div>
                       <ol className="space-y-1">
-                        {transcript.map((c, i) => (
-                          <li key={i}>
-                            <button
-                              onClick={() => onSeekSeconds(c.start)}
-                              className="group flex w-full items-start gap-3 rounded-md px-2 py-1.5 text-left transition hover:bg-white/5"
-                            >
-                              <span className="mt-0.5 shrink-0 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/70">
-                                {fmtSec(c.start)}
-                              </span>
-                              <span className="text-sm leading-snug text-white/85 group-hover:text-white">{c.text}</span>
-                            </button>
-                          </li>
-                        ))}
+                        {transcript.map((c, i) => {
+                          const spkIdx = speakers?.assignments[i];
+                          const prevSpkIdx = i > 0 ? speakers?.assignments[i - 1] : undefined;
+                          const spkChanged = speakers && spkIdx !== prevSpkIdx;
+                          const spkLabel = speakers && spkIdx != null ? speakers.labels[spkIdx] ?? `Speaker ${spkIdx + 1}` : null;
+                          return (
+                            <li key={i}>
+                              {spkChanged && spkLabel && (
+                                <div className="mt-2 mb-0.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-white/50">
+                                  {spkLabel}
+                                </div>
+                              )}
+                              <button
+                                onClick={() => onSeekSeconds(c.start)}
+                                className="group flex w-full items-start gap-3 rounded-md px-2 py-1.5 text-left transition hover:bg-white/5"
+                              >
+                                <span className="mt-0.5 shrink-0 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/70">
+                                  {fmtSec(c.start)}
+                                </span>
+                                <span className="text-sm leading-snug text-white/85 group-hover:text-white">{c.text}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
                       </ol>
                     </>
                   )}

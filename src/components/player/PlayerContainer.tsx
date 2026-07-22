@@ -27,7 +27,7 @@ import {
 import { loadSubtitleStyle } from "./subtitleStorage";
 import { loadPlayerPrefs, savePlayerPrefs } from "@/lib/playerPrefs";
 import { translateLines } from "@/lib/translate.functions";
-import { summarizeVideo } from "@/lib/videoAi.functions";
+import { summarizeVideo, inferSpeakers } from "@/lib/videoAi.functions";
 import type { SummaryData } from "./SummaryPanel";
 import { splitMediaIntoAudioChunks } from "@/lib/audioChunks";
 import {
@@ -39,10 +39,30 @@ import {
   parseYouTubeJson3,
 } from "@/lib/captions";
 import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
-import { loadSummary, makeVideoKey, saveSummary } from "@/lib/videoAiCache";
+import {
+  loadSummary,
+  makeVideoKey,
+  saveSummary,
+  loadSpeakers,
+  saveSpeakers,
+  type SpeakerData,
+} from "@/lib/videoAiCache";
 
 const DEMO_VIDEO_ID = "vid_q3_earnings";
 const DURATION = 254;
+
+// Human-friendly ETA readout for a progress bar. `startedAt` is ms epoch.
+function fmtEta(startedAt: number, progress: number) {
+  if (!startedAt || progress <= 0) return "estimating…";
+  const elapsedMs = Date.now() - startedAt;
+  const totalMs = elapsedMs / Math.max(progress, 1) * 100;
+  const remainingMs = Math.max(0, totalMs - elapsedMs);
+  const s = Math.round(remainingMs / 1000);
+  if (s < 60) return `${s}s remaining`;
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}m ${String(r).padStart(2, "0")}s remaining`;
+}
 
 const DEMO_HIGHLIGHTS: Highlight[] = [
   { pct: 9, label: "Introduction & agenda", time: "00:24" },
@@ -94,6 +114,7 @@ type SttState = {
   phase: "uploading" | "streaming" | "done" | "error";
   partial: string;
   segments: number;
+  startedAt: number; // ms epoch — for elapsed/ETA readout
   error?: string;
 };
 
@@ -103,6 +124,7 @@ const DEFAULT_STT: SttState = {
   phase: "uploading",
   partial: "",
   segments: 0,
+  startedAt: 0,
 };
 
 export function PlayerContainer({
@@ -193,12 +215,20 @@ export function PlayerContainer({
   const translationStatus = useRef<Record<string, "pending" | "done">>({});
   const translateFn = useServerFn(translateLines);
   const summarizeFn = useServerFn(summarizeVideo);
+  const inferSpeakersFn = useServerFn(inferSpeakers);
 
   // AI summary state (TL;DR + chapters + action items) derived from the transcript.
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryStartedAt, setSummaryStartedAt] = useState(0);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const summarizedKeyRef = useRef<string>("");
+
+  // Inferred speaker labels + per-cue assignments (from a second AI pass).
+  const [speakers, setSpeakers] = useState<SpeakerData | null>(null);
+  const [speakersLoading, setSpeakersLoading] = useState(false);
+  const speakersKeyRef = useRef<string>("");
+
   const [autoTranscribeAttempted, setAutoTranscribeAttempted] = useState(false);
 
   const anyOverlayOpen =
@@ -387,6 +417,8 @@ export function PlayerContainer({
     setSummary(null);
     setSummaryError(null);
     summarizedKeyRef.current = "";
+    setSpeakers(null);
+    speakersKeyRef.current = "";
     setAutoTranscribeAttempted(false);
     sttAbortRef.current?.abort();
     sttAbortRef.current = null;
@@ -549,6 +581,7 @@ export function PlayerContainer({
 
     let cancelled = false;
     setSummaryLoading(true);
+    setSummaryStartedAt(Date.now());
     setSummaryError(null);
     summarizeFn({
       data: {
@@ -575,6 +608,54 @@ export function PlayerContainer({
       cancelled = true;
     };
   }, [videoKey, activeCues, summarizeFn, title, duration]);
+
+  // -------- Inferred speaker labels (second AI pass, cached) --------
+  useEffect(() => {
+    if (activeCues.length < 2) {
+      speakersKeyRef.current = "";
+      setSpeakers(null);
+      return;
+    }
+    if (speakersKeyRef.current === videoKey) return;
+    speakersKeyRef.current = videoKey;
+
+    const cached = loadSpeakers(videoKey);
+    if (cached) {
+      setSpeakers(cached);
+      setSpeakersLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSpeakersLoading(true);
+    // Cap the payload — inference is a hint, not a full re-analysis.
+    const trimmed = activeCues.slice(0, 800).map((c) => ({
+      start: c.start,
+      end: c.end,
+      text: c.text,
+    }));
+    inferSpeakersFn({ data: { title, cues: trimmed } })
+      .then((res) => {
+        if (cancelled) return;
+        // Pad assignments to the full cue count (unmapped tail → last speaker).
+        const assignments = res.assignments.slice(0, activeCues.length);
+        const fill = assignments[assignments.length - 1] ?? 0;
+        while (assignments.length < activeCues.length) assignments.push(fill);
+        const data: SpeakerData = { ...res, assignments };
+        setSpeakers(data);
+        saveSpeakers(videoKey, data);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        speakersKeyRef.current = ""; // allow retry on next transcript
+      })
+      .finally(() => {
+        if (!cancelled) setSpeakersLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [videoKey, activeCues, inferSpeakersFn, title]);
 
   // -------- Progress bar highlights from AI chapters (fall back to demo) --------
   const derivedHighlights: Highlight[] = useMemo(() => {
@@ -686,7 +767,7 @@ export function PlayerContainer({
     const controller = new AbortController();
     sttAbortRef.current = controller;
 
-    setStt({ ...DEFAULT_STT, active: true, phase: "uploading" });
+    setStt({ ...DEFAULT_STT, active: true, phase: "uploading", startedAt: Date.now() });
 
     let blob: Blob;
     try {
@@ -730,25 +811,27 @@ export function PlayerContainer({
         setCueSource("ai");
         setStt((s) => ({ ...s, progress: Math.round(((index + 1) / chunks.length) * 100), segments: completeCues.length }));
       }
-      setStt({
+      setStt((s) => ({
+        ...s,
         active: false,
         progress: 100,
         phase: "done",
         partial: "",
         segments: completeCues.length,
-      });
+      }));
       toast.success(`Generated ${completeCues.length} AI captions`);
       setTimeout(() => setStt((s) => ({ ...s, progress: 0 })), 800);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      setStt({
+      setStt((s) => ({
+        ...s,
         active: false,
         progress: 0,
         phase: "error",
         partial: "",
         segments: 0,
         error: msg,
-      });
+      }));
       if (!controller.signal.aborted) {
         toast.error("Transcription failed", { description: msg });
       }
@@ -1132,12 +1215,16 @@ export function PlayerContainer({
                     Cancel
                   </button>
                 </div>
-                <div className="mb-2 h-1 overflow-hidden rounded-full bg-white/10">
+                <div className="mb-1.5 h-1 overflow-hidden rounded-full bg-white/10">
                   <motion.div
                     animate={{ width: `${stt.progress}%` }}
                     transition={{ duration: 0.25 }}
                     className="h-full rounded-full bg-white shadow-[0_0_16px_rgba(255,255,255,0.6)]"
                   />
+                </div>
+                <div className="mb-1.5 flex justify-between text-[10px] font-medium tabular-nums text-white/60">
+                  <span>{stt.progress}%</span>
+                  <span>{fmtEta(stt.startedAt, stt.progress)}</span>
                 </div>
                 {stt.partial && (
                   <div className="line-clamp-2 text-[11px] italic text-white/60">
@@ -1271,10 +1358,15 @@ export function PlayerContainer({
         onSeekSeconds={seekSeconds}
         summary={summary}
         loading={summaryLoading}
+        loadingStartedAt={summaryStartedAt}
         error={summaryError}
+        speakers={speakers}
+        speakersLoading={speakersLoading}
         onRegenerate={() => {
           summarizedKeyRef.current = "";
+          speakersKeyRef.current = "";
           setSummary(null);
+          setSpeakers(null);
           if (videoKey) saveSummary(videoKey, { tldr: "", chapters: [], actionItems: [] });
           // clearing the entry is enough — effect will re-run with cache miss
           try {
@@ -1282,6 +1374,7 @@ export function PlayerContainer({
             if (raw) {
               const all = JSON.parse(raw) as Record<string, unknown>;
               delete all[`sum::${videoKey}`];
+              delete all[`spk::${videoKey}`];
               localStorage.setItem("omniplayer:videoai:v1", JSON.stringify(all));
             }
           } catch { /* noop */ }
