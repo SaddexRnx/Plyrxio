@@ -1821,33 +1821,93 @@ export function PlayerContainer({
               {embedTracks.length > 0 && (
                 <div className="mt-2 flex flex-col gap-1">
                   {embedTracks.map((t) => {
+                    const key = trackKey(t);
                     const active =
                       cueSource === "extracted" &&
                       extractName === (t.title || `Track #${t.index} (${t.codec})`);
+                    const checked = selectedEmbedKeys.has(key);
                     return (
-                      <button
-                        key={`${t.index}-${t.lang}`}
-                        onClick={() => applyEmbedTrack(t)}
-                        className={`flex items-center justify-between rounded-md border px-2 py-1.5 text-left text-[11px] transition ${
+                      <div
+                        key={key}
+                        className={`flex items-center gap-2 rounded-md border px-2 py-1.5 text-[11px] transition ${
                           active
                             ? "border-white/30 bg-white/10 text-white"
                             : "border-white/10 bg-white/[0.04] text-white/85 hover:bg-white/10"
                         }`}
                       >
-                        <span className="flex min-w-0 items-center gap-1.5 truncate">
-                          {active && <Check className="h-3 w-3 shrink-0 text-emerald-300" />}
-                          <span className="truncate">{t.title || `Track #${t.index}`}</span>
-                          <span className="shrink-0 rounded bg-white/10 px-1 py-[1px] text-[9px] uppercase text-white/70">
-                            {t.lang}
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            setSelectedEmbedKeys((prev) => {
+                              const next = new Set(prev);
+                              if (e.target.checked) next.add(key);
+                              else next.delete(key);
+                              return next;
+                            });
+                          }}
+                          className="h-3 w-3 shrink-0 accent-white"
+                          aria-label={`Select ${t.lang} track for batch translation`}
+                        />
+                        <button
+                          onClick={() => applyEmbedTrack(t)}
+                          className="flex flex-1 items-center justify-between gap-2 text-left"
+                        >
+                          <span className="flex min-w-0 items-center gap-1.5 truncate">
+                            {active && <Check className="h-3 w-3 shrink-0 text-emerald-300" />}
+                            <span className="truncate">{t.title || `Track #${t.index}`}</span>
+                            <span className="shrink-0 rounded bg-white/10 px-1 py-[1px] text-[9px] uppercase text-white/70">
+                              {t.lang}
+                            </span>
+                            <span className="shrink-0 rounded bg-white/5 px-1 py-[1px] text-[9px] text-white/50">
+                              {t.codec}
+                            </span>
                           </span>
-                          <span className="shrink-0 rounded bg-white/5 px-1 py-[1px] text-[9px] text-white/50">
-                            {t.codec}
-                          </span>
-                        </span>
-                        <span className="ml-2 shrink-0 text-white/50">{t.cues.length} cues</span>
-                      </button>
+                          <span className="ml-2 shrink-0 text-white/50">{t.cues.length} cues</span>
+                        </button>
+                      </div>
                     );
                   })}
+
+                  {/* Batch translation for selected tracks */}
+                  {embedTracks.length > 1 && (
+                    <div className="mt-1 flex items-center justify-between gap-2 rounded-md bg-white/[0.03] px-2 py-1.5 text-[10px] text-white/70">
+                      <span>
+                        {selectedEmbedKeys.size} selected ·{" "}
+                        {subtitleStyle.secondaryLang && subtitleStyle.secondaryLang !== "off"
+                          ? `→ ${LANG_LABELS[subtitleStyle.secondaryLang] ?? subtitleStyle.secondaryLang}`
+                          : "pick Secondary language first"}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() =>
+                            setSelectedEmbedKeys(
+                              selectedEmbedKeys.size === embedTracks.length
+                                ? new Set()
+                                : new Set(embedTracks.map(trackKey)),
+                            )
+                          }
+                          className="rounded border border-white/10 px-2 py-0.5 text-white/70 transition hover:bg-white/10"
+                        >
+                          {selectedEmbedKeys.size === embedTracks.length ? "Clear" : "All"}
+                        </button>
+                        <button
+                          disabled={
+                            !!batchBusy ||
+                            selectedEmbedKeys.size === 0 ||
+                            !subtitleStyle.secondaryLang ||
+                            subtitleStyle.secondaryLang === "off"
+                          }
+                          onClick={() => void runTranslateSelectedTracks()}
+                          className="rounded bg-white px-2 py-0.5 font-medium text-black transition hover:bg-white/90 disabled:opacity-40"
+                        >
+                          {batchBusy
+                            ? `Translating ${batchBusy.done + 1}/${batchBusy.total}…`
+                            : "Translate selected"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1877,10 +1937,32 @@ export function PlayerContainer({
                 </div>
               )}
 
-              {/* Detected-but-empty state */}
+              {/* Detected-but-empty — no text or bitmap streams. Most common
+                  cause is that the captions are burned into the video frames,
+                  which browsers can't read. Offer STT / upload as the fix. */}
               {!embedBusy && embedDetected && embedTracks.length === 0 && bitmapTracks.length === 0 && (
-                <div className="mt-2 text-[10px] italic text-white/40">
-                  No embedded subtitle tracks in this file.
+                <div className="mt-2 rounded-lg border border-white/10 bg-white/[0.04] p-2">
+                  <div className="mb-1 text-[11px] font-medium text-white/85">
+                    No subtitle streams found
+                  </div>
+                  <div className="mb-2 text-[10px] leading-snug text-white/60">
+                    Captions may be burned into the video frames (no separate stream to read).
+                    Generate them with AI speech-to-text, or upload a matching .srt/.vtt file.
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      onClick={() => void runTranscribe()}
+                      className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-black transition hover:bg-white/90"
+                    >
+                      Generate with AI (STT)
+                    </button>
+                    <button
+                      onClick={() => subFileRef.current?.click()}
+                      className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/85 transition hover:bg-white/10"
+                    >
+                      Upload .srt / .vtt
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
