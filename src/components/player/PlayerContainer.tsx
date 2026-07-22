@@ -1140,6 +1140,8 @@ export function PlayerContainer({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
+            setCcStyleOpen(false);
+            setQualityOpen(false);
             setSourcesOpen((v) => !v);
           }}
           onPointerDown={(e) => e.stopPropagation()}
