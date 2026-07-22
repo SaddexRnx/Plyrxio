@@ -986,7 +986,7 @@ export function PlayerContainer({
         if (playing && !anyOverlayOpen) setUiVisible(false);
       }}
       onDoubleClick={fs}
-      className="group/player relative w-full min-h-[260px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] sm:min-h-0"
+      className="group/player relative w-full min-h-[360px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] sm:min-h-0"
       style={{ aspectRatio: "16/9", cursor: controlsHidden ? "none" : "default" }}
     >
       {src ? (
