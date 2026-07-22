@@ -39,9 +39,8 @@ export const Route = createFileRoute("/player-preview")({
   component: PlayerPreview,
 });
 
-const DEMO_SRC =
-  "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4";
-const DEMO_TITLE = "Big Buck Bunny — Demo";
+const DEMO_SRC = "https://vjs.zencdn.net/v/oceans.mp4";
+const DEMO_TITLE = "Oceans — Demo (46s)";
 
 function PlayerPreview() {
   const search = Route.useSearch();
