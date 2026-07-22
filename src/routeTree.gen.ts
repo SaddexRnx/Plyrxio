@@ -18,6 +18,8 @@ import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppLibraryRouteImport } from './routes/app.library'
 import { Route as AppKeysRouteImport } from './routes/app.keys'
 import { Route as AppIntegrationsRouteImport } from './routes/app.integrations'
+import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
+import { Route as ApiEmbedCaptionsRouteImport } from './routes/api/embed-captions'
 
 const PlayerPreviewRoute = PlayerPreviewRouteImport.update({
   id: '/player-preview',
@@ -64,11 +66,23 @@ const AppIntegrationsRoute = AppIntegrationsRouteImport.update({
   path: '/integrations',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
+  id: '/api/transcribe',
+  path: '/api/transcribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEmbedCaptionsRoute = ApiEmbedCaptionsRouteImport.update({
+  id: '/api/embed-captions',
+  path: '/api/embed-captions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/player-preview': typeof PlayerPreviewRoute
+  '/api/embed-captions': typeof ApiEmbedCaptionsRoute
+  '/api/transcribe': typeof ApiTranscribeRoute
   '/app/integrations': typeof AppIntegrationsRoute
   '/app/keys': typeof AppKeysRoute
   '/app/library': typeof AppLibraryRoute
@@ -79,6 +93,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/player-preview': typeof PlayerPreviewRoute
+  '/api/embed-captions': typeof ApiEmbedCaptionsRoute
+  '/api/transcribe': typeof ApiTranscribeRoute
   '/app/integrations': typeof AppIntegrationsRoute
   '/app/keys': typeof AppKeysRoute
   '/app/library': typeof AppLibraryRoute
@@ -91,6 +107,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/app': typeof AppRouteWithChildren
   '/player-preview': typeof PlayerPreviewRoute
+  '/api/embed-captions': typeof ApiEmbedCaptionsRoute
+  '/api/transcribe': typeof ApiTranscribeRoute
   '/app/integrations': typeof AppIntegrationsRoute
   '/app/keys': typeof AppKeysRoute
   '/app/library': typeof AppLibraryRoute
@@ -104,6 +122,8 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/player-preview'
+    | '/api/embed-captions'
+    | '/api/transcribe'
     | '/app/integrations'
     | '/app/keys'
     | '/app/library'
@@ -114,6 +134,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/player-preview'
+    | '/api/embed-captions'
+    | '/api/transcribe'
     | '/app/integrations'
     | '/app/keys'
     | '/app/library'
@@ -125,6 +147,8 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/player-preview'
+    | '/api/embed-captions'
+    | '/api/transcribe'
     | '/app/integrations'
     | '/app/keys'
     | '/app/library'
@@ -137,6 +161,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   PlayerPreviewRoute: typeof PlayerPreviewRoute
+  ApiEmbedCaptionsRoute: typeof ApiEmbedCaptionsRoute
+  ApiTranscribeRoute: typeof ApiTranscribeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -204,6 +230,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIntegrationsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/transcribe': {
+      id: '/api/transcribe'
+      path: '/api/transcribe'
+      fullPath: '/api/transcribe'
+      preLoaderRoute: typeof ApiTranscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/embed-captions': {
+      id: '/api/embed-captions'
+      path: '/api/embed-captions'
+      fullPath: '/api/embed-captions'
+      preLoaderRoute: typeof ApiEmbedCaptionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -231,6 +271,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   PlayerPreviewRoute: PlayerPreviewRoute,
+  ApiEmbedCaptionsRoute: ApiEmbedCaptionsRoute,
+  ApiTranscribeRoute: ApiTranscribeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

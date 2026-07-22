@@ -6,7 +6,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 const MAX_BYTES = 20 * 1024 * 1024; // 20 MiB — matches gateway limit safely.
 
-export const Route = createFileRoute("/api/public/transcribe")({
+export const Route = createFileRoute("/api/transcribe")({
   server: {
     handlers: {
       POST: async ({ request }) => {
