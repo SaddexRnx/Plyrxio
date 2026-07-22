@@ -95,13 +95,11 @@ export function ChatOverlay({
     setMessages(nextMessages);
     setBusy(true);
     try {
-      const res = await chatFn({
-        data: {
-          title,
-          cues: transcript.map((c) => ({ start: c.start, end: c.end, text: c.text })),
-          history,
-          question: text,
-        },
+      const res = await runChat(chatFn, {
+        title,
+        cues: transcript.map((c) => ({ start: c.start, end: c.end, text: c.text })),
+        history,
+        question: text,
       });
       if ("error" in res && res.error) {
         toast.error("AI chat unavailable", { description: res.reply });
