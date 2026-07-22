@@ -6,6 +6,16 @@ import { videos, type Video } from "@/components/app/mockData";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/app/studio")({
+  head: () => ({
+    meta: [
+      { title: "AI Studio — Plyrxio" },
+      { name: "description", content: "Tune Plyrxio AI captions, summaries, chapters, and video chat behavior." },
+      { property: "og:title", content: "Plyrxio AI Studio" },
+      { property: "og:description", content: "Tune AI captions, summaries, chapters, and video chat behavior." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: AIStudio,
 });
 

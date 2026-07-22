@@ -8,6 +8,16 @@ import { AIConfigPanel } from "@/components/app/AIConfigPanel";
 import { videos, type Video } from "@/components/app/mockData";
 
 export const Route = createFileRoute("/app/library")({
+  head: () => ({
+    meta: [
+      { title: "Media Library — Plyrxio" },
+      { name: "description", content: "Browse, upload, and manage videos prepared for Plyrxio AI playback." },
+      { property: "og:title", content: "Plyrxio Media Library" },
+      { property: "og:description", content: "Browse, upload, and manage videos prepared for AI playback." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: MediaLibrary,
 });
 

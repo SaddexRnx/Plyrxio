@@ -6,6 +6,16 @@ import { ActivityFeed } from "@/components/app/ActivityFeed";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/app/")({
+  head: () => ({
+    meta: [
+      { title: "Workspace Overview — Plyrxio" },
+      { name: "description", content: "Monitor Plyrxio videos, embeds, translations, and workspace activity." },
+      { property: "og:title", content: "Plyrxio Workspace Overview" },
+      { property: "og:description", content: "Monitor videos, embeds, translations, and workspace activity." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: DashboardHome,
 });
 

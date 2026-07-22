@@ -1,12 +1,15 @@
 import { motion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
-import { pickRandomDemo } from "@/lib/demoVideos";
+import { DEFAULT_DEMO, pickRandomDemo } from "@/lib/demoVideos";
 
 export function HeroMockup() {
-  const demo = useMemo(() => pickRandomDemo(), []);
+  const [demo, setDemo] = useState(DEFAULT_DEMO);
   const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+  useEffect(() => {
+    setOrigin(window.location.origin);
+    setDemo(pickRandomDemo());
+  }, []);
   const src = origin
     ? `${origin}/player-preview?embed=1&src=${encodeURIComponent(demo.url)}&title=${encodeURIComponent("Plyrxio · " + demo.title)}`
     : "";

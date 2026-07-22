@@ -23,6 +23,11 @@ export type SpeakerResult = {
   assignments: number[];
 };
 
+export type TranslateResult = {
+  lines: string[];
+  error?: string;
+};
+
 function formatTranscriptForPrompt(cues: Cue[]): string {
   return cues
     .map((c) => {
@@ -32,6 +37,40 @@ function formatTranscriptForPrompt(cues: Cue[]): string {
       return `${ts} ${c.text.replace(/\s+/g, " ").trim()}`;
     })
     .join("\n");
+}
+
+export async function runTranslate(
+  serverFn: (args: {
+    data: { lines: string[]; targetLang: string; targetLabel: string; sourceLang?: string };
+  }) => Promise<TranslateResult>,
+  args: { lines: string[]; targetLang: string; targetLabel: string; sourceLang?: string },
+): Promise<TranslateResult> {
+  const cfg = loadCustomAi();
+  if (!isCustomAiActive(cfg)) return serverFn({ data: args });
+
+  const system =
+    "You are a professional subtitle translator. Return ONLY valid JSON and keep the exact same number and order of lines.";
+  const prompt = `Translate every subtitle line to ${args.targetLabel} (${args.targetLang}). Preserve meaning, tone, brevity, and line order. Source language: ${args.sourceLang ?? "auto"}.
+
+Return JSON: { "lines": string[] } with exactly ${args.lines.length} lines.
+
+Lines:
+${JSON.stringify(args.lines)}`;
+  try {
+    const out = await callCustomAiJson<TranslateResult>(cfg, [
+      { role: "system", content: system },
+      { role: "user", content: prompt },
+    ]);
+    const lines = Array.isArray(out.lines) ? out.lines.map(String) : [];
+    while (lines.length < args.lines.length) lines.push(args.lines[lines.length]);
+    lines.length = args.lines.length;
+    return { lines };
+  } catch (err) {
+    return {
+      lines: args.lines,
+      error: err instanceof Error ? err.message : "Custom AI translation failed.",
+    };
+  }
 }
 
 // -------- Summary ----------------------------------------------------------

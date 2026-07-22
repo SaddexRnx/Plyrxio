@@ -1,13 +1,12 @@
 // Client-side "bring your own AI" support.
 //
 // When a user configures an OpenAI-compatible endpoint (base URL + API key +
-// model), all AI calls (summary, chat, speaker inference) are made directly
-// from the browser to that endpoint instead of going through Lovable's AI
-// Gateway. This means the user pays their own provider and never hits the
-// workspace credit ceiling.
+// model), AI calls are relayed through our same-origin server route instead of
+// going directly from the browser. This avoids provider CORS blocks (OpenRouter,
+// OpenAI, Groq, Together, etc.) while keeping the key browser-stored only.
 //
 // The endpoint must implement POST {baseUrl}/chat/completions with the OpenAI
-// schema (messages, response_format json_object).
+// chat-completions schema.
 
 const KEY = "plyrxio:custom-ai:v1";
 
@@ -56,29 +55,25 @@ export async function callCustomAiJson<T = unknown>(
   cfg: CustomAiConfig,
   messages: ChatMsg[],
 ): Promise<T> {
-  const base = cfg.baseUrl.replace(/\/+$/, "");
-  const url = `${base}/chat/completions`;
-  const res = await fetch(url, {
+  const res = await fetch("/api/public/custom-ai", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${cfg.apiKey}`,
     },
     body: JSON.stringify({
+      baseUrl: cfg.baseUrl,
+      apiKey: cfg.apiKey,
       model: cfg.model,
       messages,
-      response_format: { type: "json_object" },
-      temperature: 0.4,
+      json: true,
     }),
   });
   if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Custom AI ${res.status}: ${text.slice(0, 200) || res.statusText}`);
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || `Custom AI ${res.status}: ${res.statusText}`);
   }
-  const json = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const content = json.choices?.[0]?.message?.content ?? "";
+  const json = (await res.json()) as { content?: string };
+  const content = json.content ?? "";
   try {
     return JSON.parse(content) as T;
   } catch {

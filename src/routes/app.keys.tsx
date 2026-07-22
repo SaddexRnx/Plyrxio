@@ -5,6 +5,16 @@ import { Button } from "@/components/ui/button";
 import { apiKeys } from "@/components/app/mockData";
 
 export const Route = createFileRoute("/app/keys")({
+  head: () => ({
+    meta: [
+      { title: "API Keys — Plyrxio" },
+      { name: "description", content: "Manage Plyrxio API keys for media ingestion and embed automation." },
+      { property: "og:title", content: "Plyrxio API Keys" },
+      { property: "og:description", content: "Manage API keys for media ingestion and embed automation." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: ApiKeys,
 });
 

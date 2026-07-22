@@ -6,7 +6,7 @@ import { PlayerContainer } from "@/components/player/PlayerContainer";
 import { Logo } from "@/components/landing/Logo";
 import { CustomAiDialog } from "@/components/player/CustomAiDialog";
 import { isCustomAiActive } from "@/lib/customAi";
-import { pickRandomDemo } from "@/lib/demoVideos";
+import { DEFAULT_DEMO, pickRandomDemo } from "@/lib/demoVideos";
 import {
   validateSubtitleStyleParams,
   type SubtitleStyleParams,
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/player-preview")({
     position: search.position as string | undefined,
     src: typeof search.src === "string" ? search.src : undefined,
     title: typeof search.title === "string" ? search.title : undefined,
-    embed: search.embed != null ? String(search.embed) : undefined,
+    embed: search.embed != null ? String(search.embed).replace(/^"|"$/g, "") : undefined,
   }),
   head: () => ({
     meta: [
@@ -40,6 +40,8 @@ export const Route = createFileRoute("/player-preview")({
         property: "og:description",
         content: "Real-time translation, chapter highlights, and voice Q&A in one player.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: PlayerPreview,
@@ -57,9 +59,13 @@ function PlayerPreview() {
   const [aiDialogOpen, setAiDialogOpen] = useState(false);
   const [customAiOn, setCustomAiOn] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  // Rotate demo per page load unless the caller pinned one via ?src=.
-  const demo = useMemo(() => pickRandomDemo(), []);
+  // Rotate demo after hydration unless the caller pinned one via ?src=.
+  const [demo, setDemo] = useState(DEFAULT_DEMO);
   useEffect(() => { setCustomAiOn(isCustomAiActive()); }, [aiDialogOpen]);
+
+  useEffect(() => {
+    if (!search.src) setDemo(pickRandomDemo());
+  }, [search.src]);
 
   useEffect(() => {
     setMedia(getLocalMedia());

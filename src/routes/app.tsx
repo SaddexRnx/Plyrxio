@@ -10,6 +10,8 @@ export const Route = createFileRoute("/app")({
       { name: "description", content: "Manage your media library, AI settings, and embeds." },
       { property: "og:title", content: "Plyrxio Dashboard" },
       { property: "og:description", content: "Manage your media library, AI settings, and embeds." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AppLayout,

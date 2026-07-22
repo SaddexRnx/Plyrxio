@@ -29,7 +29,7 @@ import { loadSubtitleStyle } from "./subtitleStorage";
 import { loadPlayerPrefs, savePlayerPrefs } from "@/lib/playerPrefs";
 import { translateLines } from "@/lib/translate.functions";
 import { summarizeVideo, inferSpeakers } from "@/lib/videoAi.functions";
-import { runSummarize, runInferSpeakers } from "@/lib/aiClient";
+import { runSummarize, runInferSpeakers, runTranslate } from "@/lib/aiClient";
 import type { SummaryData } from "./SummaryPanel";
 import { splitMediaIntoAudioChunks } from "@/lib/audioChunks";
 import {
@@ -332,13 +332,11 @@ export function PlayerContainer({
       if (idx >= chunks.length) return;
       const c = chunks[idx];
       try {
-        const r = await translateFn({
-          data: {
-            lines: c.lines,
-            targetLang: lang,
-            targetLabel: label,
-            sourceLang: "en",
-          },
+        const r = await runTranslate(translateFn, {
+          lines: c.lines,
+          targetLang: lang,
+          targetLabel: label,
+          sourceLang: "en",
         });
         if (cancelled) return;
         if ("error" in r && r.error) {
