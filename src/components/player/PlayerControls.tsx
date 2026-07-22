@@ -257,6 +257,11 @@ export function PlayerControls({
             </DropdownMenuContent>
           </DropdownMenu>
 
+          {onPip && (
+            <ControlButton onClick={onPip} label="Picture in Picture">
+              <PictureInPicture2 className="h-4 w-4" />
+            </ControlButton>
+          )}
           <ControlButton onClick={onFullscreen} label="Fullscreen">
             <Maximize2 className="h-4 w-4" />
           </ControlButton>
