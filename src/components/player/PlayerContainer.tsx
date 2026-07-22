@@ -520,7 +520,14 @@ export function PlayerContainer({
     return findActiveCueIdx(activeCues, time);
   }, [activeCues, time]);
 
-  // -------- AI summary from transcript --------
+  // Stable per-video cache key (src + transcript fingerprint) — reused by
+  // summary and chat persistence so reloading the same video is instant.
+  const videoKey = useMemo(
+    () => makeVideoKey(src, activeCues),
+    [src, activeCues],
+  );
+
+  // -------- AI summary from transcript (localStorage-cached) --------
   useEffect(() => {
     if (activeCues.length === 0) {
       summarizedKeyRef.current = "";
@@ -528,9 +535,18 @@ export function PlayerContainer({
       setSummaryError(null);
       return;
     }
-    const key = `${effectiveSource}:${activeCues.length}:${activeCues[0]?.text.slice(0, 40)}`;
-    if (summarizedKeyRef.current === key) return;
-    summarizedKeyRef.current = key;
+    if (summarizedKeyRef.current === videoKey) return;
+    summarizedKeyRef.current = videoKey;
+
+    // Cache hit: reuse instantly, skip the API call.
+    const cached = loadSummary(videoKey);
+    if (cached) {
+      setSummary(cached);
+      setSummaryError(null);
+      setSummaryLoading(false);
+      return;
+    }
+
     let cancelled = false;
     setSummaryLoading(true);
     setSummaryError(null);
@@ -544,6 +560,7 @@ export function PlayerContainer({
       .then((res) => {
         if (cancelled) return;
         setSummary(res);
+        saveSummary(videoKey, res);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -557,7 +574,7 @@ export function PlayerContainer({
     return () => {
       cancelled = true;
     };
-  }, [activeCues, effectiveSource, summarizeFn, title, duration]);
+  }, [videoKey, activeCues, summarizeFn, title, duration]);
 
   // -------- Progress bar highlights from AI chapters (fall back to demo) --------
   const derivedHighlights: Highlight[] = useMemo(() => {
