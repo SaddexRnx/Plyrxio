@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Play, Pause, Keyboard } from "lucide-react";
+import { toast } from "sonner";
 import { PlayerControls, type Highlight } from "./PlayerControls";
 import { SubtitleOverlay } from "./SubtitleOverlay";
 import { SummaryPanel } from "./SummaryPanel";
