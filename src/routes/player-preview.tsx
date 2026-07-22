@@ -185,6 +185,18 @@ function PlayerPreview() {
                   }}
                 />
                 <button
+                  onClick={() => setAiDialogOpen(true)}
+                  className={`inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm transition ${
+                    customAiOn
+                      ? "bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                      : "bg-white/5 text-white/80 hover:bg-white/10 hover:text-white"
+                  }`}
+                  title="Bring your own AI (OpenAI-compatible endpoint)"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {customAiOn ? "Custom AI on" : "Custom AI"}
+                </button>
+                <button
                   onClick={() => fileRef.current?.click()}
                   className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white text-black px-3 py-2 text-sm font-medium transition hover:bg-white/90"
                 >
