@@ -346,6 +346,8 @@ export function PlayerContainer({
           onSubtitleStyleChange={setSubtitleStyle}
           onToggleSummary={() => setSummaryOpen((s) => !s)}
           summaryOpen={summaryOpen}
+          onToggleChat={() => setChatOpen((c) => !c)}
+          chatOpen={chatOpen}
           onFullscreen={fs}
         />
       </motion.div>
@@ -356,7 +358,7 @@ export function PlayerContainer({
         onSeek={seekTime}
       />
 
-      <ChatOverlay onSeek={seekTime} />
+      <ChatOverlay open={chatOpen} onOpenChange={setChatOpen} onSeek={seekTime} />
     </div>
   );
 }
