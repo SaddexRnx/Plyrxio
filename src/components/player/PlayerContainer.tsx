@@ -262,7 +262,7 @@ export function PlayerContainer({
           className="absolute inset-0 h-full w-full bg-black object-contain"
         />
       ) : (
-        <div className="absolute inset-0" onClick={togglePlay}>
+        <div className="absolute inset-0" onClick={smartVideoClick}>
           <motion.div
             animate={{
               background: [
