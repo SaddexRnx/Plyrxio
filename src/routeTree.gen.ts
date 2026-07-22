@@ -9,7 +9,11 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as EmbedRouteImport } from './routes/embed'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as ApiPublicTranscribeRouteImport } from './routes/api/public/transcribe'
 import { Route as ApiPublicResolveMediaRouteImport } from './routes/api/public/resolve-media'
 import { Route as ApiPublicMediaProxyRouteImport } from './routes/api/public/media-proxy'
@@ -17,10 +21,29 @@ import { Route as ApiPublicEmbedResolveRouteImport } from './routes/api/public/e
 import { Route as ApiPublicEmbedCaptionsRouteImport } from './routes/api/public/embed-captions'
 import { Route as ApiPublicCustomAiRouteImport } from './routes/api/public/custom-ai'
 
+const EmbedRoute = EmbedRouteImport.update({
+  id: '/embed',
+  path: '/embed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiPublicTranscribeRoute = ApiPublicTranscribeRouteImport.update({
   id: '/api/public/transcribe',
@@ -55,6 +78,9 @@ const ApiPublicCustomAiRoute = ApiPublicCustomAiRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/embed': typeof EmbedRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
   '/api/public/embed-resolve': typeof ApiPublicEmbedResolveRoute
@@ -64,6 +90,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/embed': typeof EmbedRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
   '/api/public/embed-resolve': typeof ApiPublicEmbedResolveRoute
@@ -74,6 +103,10 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/embed': typeof EmbedRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
   '/api/public/embed-resolve': typeof ApiPublicEmbedResolveRoute
@@ -85,6 +118,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
+    | '/embed'
+    | '/dashboard'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
     | '/api/public/embed-resolve'
@@ -94,6 +130,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth'
+    | '/embed'
+    | '/dashboard'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
     | '/api/public/embed-resolve'
@@ -103,6 +142,10 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/embed'
+    | '/_authenticated/dashboard'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
     | '/api/public/embed-resolve'
@@ -113,6 +156,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  EmbedRoute: typeof EmbedRoute
   ApiPublicCustomAiRoute: typeof ApiPublicCustomAiRoute
   ApiPublicEmbedCaptionsRoute: typeof ApiPublicEmbedCaptionsRoute
   ApiPublicEmbedResolveRoute: typeof ApiPublicEmbedResolveRoute
@@ -123,12 +169,40 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/embed': {
+      id: '/embed'
+      path: '/embed'
+      fullPath: '/embed'
+      preLoaderRoute: typeof EmbedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/transcribe': {
       id: '/api/public/transcribe'
@@ -175,8 +249,22 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  EmbedRoute: EmbedRoute,
   ApiPublicCustomAiRoute: ApiPublicCustomAiRoute,
   ApiPublicEmbedCaptionsRoute: ApiPublicEmbedCaptionsRoute,
   ApiPublicEmbedResolveRoute: ApiPublicEmbedResolveRoute,
