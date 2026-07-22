@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 
-const DEMO_VIDEO = "https://vjs.zencdn.net/v/oceans.mp4";
+const DEMO_VIDEO = "https://archive.org/download/DuckandC1951/DuckandC1951.ia.mp4";
 
 export function HeroMockup() {
   const [origin, setOrigin] = useState("");

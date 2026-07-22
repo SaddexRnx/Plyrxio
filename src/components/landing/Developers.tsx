@@ -3,7 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Reveal } from "./motion-primitives";
 import { Check, Copy } from "lucide-react";
 
-const DEMO_VIDEO = "https://vjs.zencdn.net/v/oceans.mp4";
+const DEMO_VIDEO = "https://archive.org/download/DuckandC1951/DuckandC1951.ia.mp4";
 
 function highlight(code: string) {
   const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
