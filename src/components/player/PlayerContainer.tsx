@@ -11,6 +11,7 @@ import {
   Youtube,
   X,
   Check,
+  Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -35,6 +36,7 @@ import {
   findActiveCueIdx,
   parseYouTubeJson3,
 } from "@/lib/captions";
+import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
 
 const DEMO_VIDEO_ID = "vid_q3_earnings";
 const DURATION = 254;
@@ -141,6 +143,7 @@ export function PlayerContainer({
   const [stt, setStt] = useState<SttState>(DEFAULT_STT);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const sttAbortRef = useRef<AbortController | null>(null);
+  const cancelTranslationRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (initialSubtitleStyle) {
