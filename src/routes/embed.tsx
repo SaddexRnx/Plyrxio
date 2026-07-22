@@ -24,12 +24,13 @@ export const Route = createFileRoute("/embed")({
   }),
   head: () => ({
     meta: [
-      { title: "Plyrxio Player" },
+      { title: "Plyrxio" },
       { name: "description", content: "Embedded Plyrxio AI media player." },
-      { property: "og:title", content: "Plyrxio Player" },
+      { property: "og:title", content: "Plyrxio" },
       { property: "og:description", content: "Embedded Plyrxio AI media player." },
       { name: "robots", content: "noindex" },
     ],
+    links: [{ rel: "icon", href: "/favicon.ico", type: "image/x-icon" }],
   }),
   component: EmbedPage,
 });
@@ -55,15 +56,20 @@ function EmbedPage() {
           setStatus(r.status === 403 ? "expired" : "invalid");
           return;
         }
-        // Wire the player's Custom AI to route through this embed key.
-        saveCustomAi({
-          enabled: b.ai.enabled,
-          baseUrl: b.ai.baseUrl,
-          apiKey: search.k ? `__embed:${search.k}` : "",
-          model: b.ai.defaultModel,
-          models: b.ai.models,
-          backupModels: b.ai.backupModels,
-        });
+        // Only route AI calls through the owner's stored key when the owner has actually
+        // configured one. Otherwise leave any locally-entered key alone so viewers can
+        // bring their own key inside the embed.
+        const ownerHasKey = !!(b.ai?.enabled);
+        if (ownerHasKey && search.k) {
+          saveCustomAi({
+            enabled: true,
+            baseUrl: b.ai.baseUrl,
+            apiKey: `__embed:${search.k}`,
+            model: b.ai.defaultModel,
+            models: b.ai.models,
+            backupModels: b.ai.backupModels,
+          });
+        }
         setStatus("ok");
       })
       .catch(() => setStatus("invalid"));

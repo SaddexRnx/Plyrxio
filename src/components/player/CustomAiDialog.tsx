@@ -58,9 +58,10 @@ export function CustomAiDialog({
 }) {
   const [cfg, setCfg] = useState<CustomAiConfig>(DEFAULT_CUSTOM_AI);
   const [testing, setTesting] = useState<AiFeature | null>(null);
+  const [testResult, setTestResult] = useState<Partial<Record<AiFeature, { ok: boolean; msg: string }>>>({});
 
   useEffect(() => {
-    if (open) setCfg(loadCustomAi());
+    if (open) { setCfg(loadCustomAi()); setTestResult({}); }
   }, [open]);
 
   if (!open) return null;
@@ -83,20 +84,17 @@ export function CustomAiDialog({
 
   const runTest = async (f: AiFeature) => {
     if (!cfg.apiKey.trim()) {
-      toast.error("Add an API key first.");
+      setTestResult((r) => ({ ...r, [f]: { ok: false, msg: "Add an API key first." } }));
       return;
     }
     setTesting(f);
-    const t = toast.loading(`Testing ${FEATURE_LABELS[f]}…`);
+    setTestResult((r) => ({ ...r, [f]: undefined as never }));
     const res = await testCustomAi({ ...cfg, enabled: true }, f);
-    toast.dismiss(t);
     setTesting(null);
     if (res.ok) {
-      toast.success(`${FEATURE_LABELS[f]} works`, {
-        description: `${res.model} → ${res.reply || "(empty reply)"}`,
-      });
+      setTestResult((r) => ({ ...r, [f]: { ok: true, msg: `${res.model} → ${(res.reply || "(empty)").slice(0, 80)}` } }));
     } else {
-      toast.error(`${FEATURE_LABELS[f]} failed`, { description: res.error });
+      setTestResult((r) => ({ ...r, [f]: { ok: false, msg: res.error } }));
     }
   };
 
@@ -195,23 +193,42 @@ export function CustomAiDialog({
         </p>
 
         <div className="space-y-3">
-          {CONFIGURABLE_FEATURES.map((f) => (
+          {CONFIGURABLE_FEATURES.map((f) => {
+            const r = testResult[f];
+            return (
             <div key={f} className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5">
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <div className="text-[11px] font-medium text-white/80">{FEATURE_LABELS[f]}</div>
                 <button
                   onClick={() => runTest(f)}
                   disabled={testing !== null}
-                  className="flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-white/70 transition hover:bg-white/15 hover:text-white disabled:opacity-50"
+                  className={`flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] transition disabled:opacity-50 ${
+                    r?.ok === true
+                      ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/20"
+                      : r?.ok === false
+                        ? "border-red-400/40 bg-red-400/10 text-red-200 hover:bg-red-400/20"
+                        : "border-white/10 bg-white/5 text-white/70 hover:bg-white/15 hover:text-white"
+                  }`}
                 >
                   {testing === f ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : (
                     <Beaker className="h-3 w-3" />
                   )}
-                  Test AI
+                  {r?.ok === true ? "Passed" : r?.ok === false ? "Failed" : "Test AI"}
                 </button>
               </div>
+              {r && (
+                <div
+                  className={`mb-2 rounded border px-2 py-1 text-[10px] leading-snug ${
+                    r.ok
+                      ? "border-emerald-400/30 bg-emerald-400/5 text-emerald-100/90"
+                      : "border-red-400/30 bg-red-400/5 text-red-100/90"
+                  }`}
+                >
+                  {r.msg}
+                </div>
+              )}
               <ModelPicker
                 label="Primary"
                 value={cfg.models?.[f] ?? ""}
@@ -230,7 +247,8 @@ export function CustomAiDialog({
                 fallback={cfg.model}
               />
             </div>
-          ))}
+            );
+          })}
         </div>
 
         <p className="mt-4 text-[11px] text-white/40">
