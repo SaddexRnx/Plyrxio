@@ -262,8 +262,6 @@ export function PlayerContainer({
   const [glossaryDraft, setGlossaryDraft] = useState<{ source: string; target: string }>({ source: "", target: "" });
   const [previewOpen, setPreviewOpen] = useState(false);
   useEffect(() => { saveGlossary(glossary); }, [glossary]);
-  const summarizeFn = useServerFn(summarizeVideo);
-  const inferSpeakersFn = useServerFn(inferSpeakers);
 
   // AI summary state (TL;DR + chapters + action items) derived from the transcript.
   const [summary, setSummary] = useState<SummaryData | null>(null);
