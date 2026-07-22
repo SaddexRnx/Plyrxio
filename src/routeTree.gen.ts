@@ -22,6 +22,7 @@ import { Route as ApiPublicTranscribeRouteImport } from './routes/api/public/tra
 import { Route as ApiPublicResolveMediaRouteImport } from './routes/api/public/resolve-media'
 import { Route as ApiPublicMediaProxyRouteImport } from './routes/api/public/media-proxy'
 import { Route as ApiPublicEmbedCaptionsRouteImport } from './routes/api/public/embed-captions'
+import { Route as ApiPublicCustomAiRouteImport } from './routes/api/public/custom-ai'
 
 const PlayerPreviewRoute = PlayerPreviewRouteImport.update({
   id: '/player-preview',
@@ -88,6 +89,11 @@ const ApiPublicEmbedCaptionsRoute = ApiPublicEmbedCaptionsRouteImport.update({
   path: '/api/public/embed-captions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCustomAiRoute = ApiPublicCustomAiRouteImport.update({
+  id: '/api/public/custom-ai',
+  path: '/api/public/custom-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -99,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/app/settings': typeof AppSettingsRoute
   '/app/studio': typeof AppStudioRoute
   '/app/': typeof AppIndexRoute
+  '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
@@ -113,6 +120,7 @@ export interface FileRoutesByTo {
   '/app/settings': typeof AppSettingsRoute
   '/app/studio': typeof AppStudioRoute
   '/app': typeof AppIndexRoute
+  '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
@@ -129,6 +137,7 @@ export interface FileRoutesById {
   '/app/settings': typeof AppSettingsRoute
   '/app/studio': typeof AppStudioRoute
   '/app/': typeof AppIndexRoute
+  '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
@@ -146,6 +155,7 @@ export interface FileRouteTypes {
     | '/app/settings'
     | '/app/studio'
     | '/app/'
+    | '/api/public/custom-ai'
     | '/api/public/embed-captions'
     | '/api/public/media-proxy'
     | '/api/public/resolve-media'
@@ -160,6 +170,7 @@ export interface FileRouteTypes {
     | '/app/settings'
     | '/app/studio'
     | '/app'
+    | '/api/public/custom-ai'
     | '/api/public/embed-captions'
     | '/api/public/media-proxy'
     | '/api/public/resolve-media'
@@ -175,6 +186,7 @@ export interface FileRouteTypes {
     | '/app/settings'
     | '/app/studio'
     | '/app/'
+    | '/api/public/custom-ai'
     | '/api/public/embed-captions'
     | '/api/public/media-proxy'
     | '/api/public/resolve-media'
@@ -185,6 +197,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   PlayerPreviewRoute: typeof PlayerPreviewRoute
+  ApiPublicCustomAiRoute: typeof ApiPublicCustomAiRoute
   ApiPublicEmbedCaptionsRoute: typeof ApiPublicEmbedCaptionsRoute
   ApiPublicMediaProxyRoute: typeof ApiPublicMediaProxyRoute
   ApiPublicResolveMediaRoute: typeof ApiPublicResolveMediaRoute
@@ -284,6 +297,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicEmbedCaptionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/custom-ai': {
+      id: '/api/public/custom-ai'
+      path: '/api/public/custom-ai'
+      fullPath: '/api/public/custom-ai'
+      preLoaderRoute: typeof ApiPublicCustomAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -311,6 +331,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   PlayerPreviewRoute: PlayerPreviewRoute,
+  ApiPublicCustomAiRoute: ApiPublicCustomAiRoute,
   ApiPublicEmbedCaptionsRoute: ApiPublicEmbedCaptionsRoute,
   ApiPublicMediaProxyRoute: ApiPublicMediaProxyRoute,
   ApiPublicResolveMediaRoute: ApiPublicResolveMediaRoute,
