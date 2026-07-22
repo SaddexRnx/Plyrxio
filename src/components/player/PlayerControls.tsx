@@ -251,8 +251,8 @@ export function PlayerControls({
   );
 }
 
-function formatPct(p: number) {
-  const total = 254;
+function formatPct(p: number, totalSec: number) {
+  const total = totalSec > 0 ? totalSec : 0;
   const t = Math.max(0, Math.min(total, (p / 100) * total));
   const m = Math.floor(t / 60);
   const s = Math.floor(t % 60);
