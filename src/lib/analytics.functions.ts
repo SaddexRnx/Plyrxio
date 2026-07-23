@@ -13,7 +13,7 @@ export const getMyAnalytics = createServerFn({ method: "GET" })
     const since = new Date(Date.now() - data.days * 86_400_000).toISOString();
     const { data: events, error } = await context.supabase
       .from("usage_events")
-      .select("event_type, quantity, metadata, created_at, embed_project_id, video_fingerprint")
+      .select("event_type, quantity, metadata, created_at, embed_project_id")
       .eq("user_id", context.userId)
       .gte("created_at", since);
     if (error) throw new Error(error.message);
@@ -29,18 +29,19 @@ export const getMyAnalytics = createServerFn({ method: "GET" })
     const byDay = new Map<string, { views: number; translations: number; credits: number }>();
 
     for (const r of rows) {
-      const meta = (r.metadata ?? {}) as { target?: string; credits?: number };
+      const meta = (r.metadata ?? {}) as { target?: string; credits?: number; fingerprint?: string };
       const day = String(r.created_at ?? "").slice(0, 10);
       const bucket = byDay.get(day) ?? { views: 0, translations: 0, credits: 0 };
       credits += Number(meta.credits ?? 0);
       bucket.credits += Number(meta.credits ?? 0);
-      if (r.video_fingerprint) fingerprints.add(r.video_fingerprint);
+      if (meta.fingerprint) fingerprints.add(meta.fingerprint);
       switch (r.event_type) {
         case "embed_load":
+        case "video_play":
           playerViews += Number(r.quantity ?? 1);
           bucket.views += Number(r.quantity ?? 1);
           break;
-        case "translation_request":
+        case "translation":
           translationRequests += Number(r.quantity ?? 1);
           bucket.translations += Number(r.quantity ?? 1);
           if (meta.target) languages.set(meta.target, (languages.get(meta.target) ?? 0) + 1);
@@ -48,7 +49,8 @@ export const getMyAnalytics = createServerFn({ method: "GET" })
         case "stt_minute":
           sttMinutes += Number(r.quantity ?? 0);
           break;
-        case "ai_chat_request":
+        case "ai_chat":
+        case "ai_summary":
           aiChatRequests += Number(r.quantity ?? 1);
           break;
       }

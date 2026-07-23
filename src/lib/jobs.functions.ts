@@ -78,16 +78,18 @@ export const listMyJobs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({
     limit: z.number().int().min(1).max(100).default(20),
+    offset: z.number().int().min(0).max(10_000).default(0),
     status: z.enum(["queued", "running", "done", "failed", "dead"]).optional(),
   }).parse(data))
   .handler(async ({ data, context }) => {
     let q = context.supabase
-      .from("jobs").select("id, type, status, attempts, created_at, updated_at, error")
-      .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(data.limit);
+      .from("jobs").select("id, type, status, attempts, created_at, updated_at, error", { count: "exact" })
+      .eq("user_id", context.userId).order("created_at", { ascending: false })
+      .range(data.offset, data.offset + data.limit - 1);
     if (data.status) q = q.eq("status", data.status);
-    const { data: rows, error } = await q;
+    const { data: rows, error, count } = await q;
     if (error) throw new Error(error.message);
-    return rows ?? [];
+    return { rows: rows ?? [], total: count ?? 0, offset: data.offset, limit: data.limit };
   });
 
 // Note: `assertQuota` server helper lives in commit 2 alongside the wiring

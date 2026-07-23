@@ -120,7 +120,7 @@ async function runJob(
         await Promise.all([
           admin.rpc("increment_quota", { _user_id: userId, _translation_requests: 1 }),
           admin.from("usage_events").insert({
-            user_id: userId, event_type: "translation_request", quantity: 1, origin: "worker",
+            user_id: userId, event_type: "translation", quantity: 1, origin: "worker",
             metadata: { provider: "lovable-gemini", tokens_in: tokensIn, tokens_out: tokensOut, credits, target: input.targetLang },
           }),
         ]);
@@ -136,7 +136,7 @@ async function runJob(
       const credits = (tokensIn / 1000) * 0.0000075 + (tokensOut / 1000) * 0.00003;
       if (userId) {
         await admin.from("usage_events").insert({
-          user_id: userId, event_type: "ai_chat_request", quantity: 1, origin: "worker",
+          user_id: userId, event_type: "ai_summary", quantity: 1, origin: "worker",
           metadata: { provider: "lovable-gemini", kind: "summary", tokens_in: tokensIn, tokens_out: tokensOut, credits },
         });
       }
