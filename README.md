@@ -15,7 +15,17 @@ Plyrxio lets creators and website owners embed a modern AI video player into any
 - 🔒 Encrypted embed keys, per-project domain whitelisting, plan quotas
 - 🧩 One-line `<iframe>` embed, works on desktop, tablet, mobile
 
-> **Screenshots / demo:** _placeholder — add GIFs of the player, dashboard, and embed flow._
+## 📸 Screenshots
+
+| Landing | Docs |
+| --- | --- |
+| ![Landing](./docs/screenshots/landing.png) | ![Docs](./docs/screenshots/docs.png) |
+
+| Auth | Embed player |
+| --- | --- |
+| ![Auth](./docs/screenshots/auth.png) | ![Embed](./docs/screenshots/embed.png) |
+
+Full embedding + REST API quickstarts live at [`/docs`](https://play-fluent-ai.lovable.app/docs).
 
 ---
 
