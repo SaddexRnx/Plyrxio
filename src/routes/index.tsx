@@ -21,9 +21,14 @@ function Landing() {
     <div className="min-h-screen bg-[oklch(0.11_0_0)] text-white">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-6">
         <Logo />
-        <Link to="/auth" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80 hover:bg-white/10">
-          Sign in
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link to="/docs" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80 hover:bg-white/10">
+            Docs
+          </Link>
+          <Link to="/auth" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80 hover:bg-white/10">
+            Sign in
+          </Link>
+        </div>
       </header>
 
       <main className="mx-auto max-w-4xl px-5 pt-16 pb-24 text-center sm:pt-24">
