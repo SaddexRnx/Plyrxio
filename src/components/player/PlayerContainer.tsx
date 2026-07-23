@@ -702,10 +702,12 @@ export function PlayerContainer({
     return () => window.removeEventListener("keydown", onKey);
   }, [togglePlay, seekBy, fs, wake, anyOverlayOpen, closeAllOverlays]);
 
-  // -------- Active cue --------
+  // -------- Active cue (with user delay offset applied) --------
   const activeIdx = useMemo(() => {
-    return findActiveCueIdx(activeCues, time);
-  }, [activeCues, time]);
+    const shifted = time - (subtitleStyle.delayMs ?? 0) / 1000;
+    return findActiveCueIdx(activeCues, shifted);
+  }, [activeCues, time, subtitleStyle.delayMs]);
+
 
   // Stable per-video cache key (src + transcript fingerprint) — reused by
   // summary and chat persistence so reloading the same video is instant.
