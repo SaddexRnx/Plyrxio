@@ -17,6 +17,16 @@ Plyrxio lets creators and website owners embed a modern AI video player into any
 
 ## 📸 Screenshots
 
+### Player
+
+| Player (ready state) | Player controls |
+| --- | --- |
+| ![Player](./docs/screenshots/player.png) | ![Player controls](./docs/screenshots/player-controls.png) |
+
+The player exposes (left → right on the controls row): captions on/off, subtitle styling, transcript panel, Talk-to-Video chat, AI summary, quality selector (up to Original / 4K), picture-in-picture, and fullscreen.
+
+### App
+
 | Landing | Docs |
 | --- | --- |
 | ![Landing](./docs/screenshots/landing.png) | ![Docs](./docs/screenshots/docs.png) |
