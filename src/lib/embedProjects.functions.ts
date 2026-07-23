@@ -78,7 +78,7 @@ export const updateEmbedProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => UpdateSchema.parse(input))
   .handler(async ({ context, data }) => {
-    const patch: Record<string, unknown> = {};
+    const patch: { name?: string; status?: "active" | "disabled"; allowed_domains?: string[] } = {};
     if (data.name !== undefined) patch.name = data.name;
     if (data.status !== undefined) patch.status = data.status;
     if (data.allowedDomains !== undefined) {
