@@ -2,7 +2,7 @@
 // LLM only rewrites the .text field; mismatched batches fall back to per-cue calls.
 import type { SubtitleCue } from "@/lib/captions";
 import type { Glossary } from "@/lib/glossary";
-import { translateCues as gatewayTranslateCues } from "@/lib/translate.functions";
+import { translateLines } from "@/lib/translate.functions";
 
 export type TranslationProviderId = "lovable-gemini" | "custom-openrouter";
 
