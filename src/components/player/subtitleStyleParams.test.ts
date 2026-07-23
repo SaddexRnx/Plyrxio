@@ -128,6 +128,7 @@ describe("validateSubtitleStyleParams — alias mapping", () => {
       position: "top",
       secondaryLang: "es",
       bgBlur: true,
+      delayMs: 0,
     });
     expect(issues).toEqual([]);
   });
@@ -150,6 +151,7 @@ describe("validateSubtitleStyleParams — alias mapping", () => {
       position: "top",
       secondaryLang: "es",
       bgBlur: true,
+      delayMs: 0,
     });
   });
 
