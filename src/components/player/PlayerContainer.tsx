@@ -956,6 +956,11 @@ export function PlayerContainer({
     Map<string, { tracks: EmbeddedTrack[]; bitmap: BitmapTrack[] }>
   >(new Map());
 
+  // Server-side cache handles (per-user, syncs across devices). Falls back
+  // silently to local cache when the user isn't signed in or the network fails.
+  const fetchServerTracks = useServerFn(getMyEmbedTracks);
+  const pushServerTracks = useServerFn(saveMyEmbedTracks);
+
   useEffect(() => {
     embedCacheRef.current = loadPersistedEmbedCache();
   }, []);
@@ -963,6 +968,24 @@ export function PlayerContainer({
   const trackKey = useCallback(
     (t: EmbeddedTrack) => `${t.index}-${t.lang}-${t.codec}`,
     [],
+  );
+
+  // Persist a detection result to both local + (if signed-in) server cache.
+  const persistExtractResult = useCallback(
+    async (key: string, value: { tracks: EmbeddedTrack[]; bitmap: BitmapTrack[] }) => {
+      embedCacheRef.current.set(key, value);
+      persistEmbedCacheEntry(key, value);
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) return;
+        await pushServerTracks({
+          data: { sourceKey: key, tracks: value.tracks, bitmap: value.bitmap },
+        });
+      } catch {
+        /* server cache is best-effort */
+      }
+    },
+    [pushServerTracks],
   );
 
   const applyEmbedTrack = useCallback((t: EmbeddedTrack) => {
