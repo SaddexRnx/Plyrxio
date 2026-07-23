@@ -13,8 +13,10 @@ export const Route = createFileRoute("/docs")({
       { property: "og:title", content: "Plyrxio Docs — Embed & Developer API" },
       { property: "og:description", content: "Everything you need to embed Plyrxio and call the developer API." },
       { property: "og:type", content: "article" },
+      { property: "og:url", content: "https://play-fluent-ai.lovable.app/docs" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://play-fluent-ai.lovable.app/docs" }],
   }),
   component: DocsPage,
 });

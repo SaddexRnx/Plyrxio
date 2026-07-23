@@ -25,13 +25,17 @@ export const Route = createFileRoute("/embed")({
   }),
   head: () => ({
     meta: [
-      { title: "Plyrxio" },
-      { name: "description", content: "Embedded Plyrxio AI media player." },
-      { property: "og:title", content: "Plyrxio" },
-      { property: "og:description", content: "Embedded Plyrxio AI media player." },
+      { title: "Plyrxio — AI Media Player" },
+      { name: "description", content: "Embedded Plyrxio AI media player with real-time subtitle extraction, translation, and voice chat." },
+      { property: "og:title", content: "Plyrxio — AI Media Player" },
+      { property: "og:description", content: "Embedded Plyrxio AI media player with real-time subtitle extraction, translation, and voice chat." },
+      { property: "og:url", content: "https://play-fluent-ai.lovable.app/embed" },
       { name: "robots", content: "noindex" },
     ],
-    links: [{ rel: "icon", href: "/favicon.ico", type: "image/x-icon" }],
+    links: [
+      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "canonical", href: "https://play-fluent-ai.lovable.app/embed" },
+    ],
   }),
   component: EmbedPage,
 });

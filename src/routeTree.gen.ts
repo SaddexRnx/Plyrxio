@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as EmbedRouteImport } from './routes/embed'
 import { Route as DocsRouteImport } from './routes/docs'
@@ -29,6 +30,11 @@ import { Route as ApiPublicV1TranslateRouteImport } from './routes/api/public/v1
 import { Route as ApiPublicHooksWorkerTickRouteImport } from './routes/api/public/hooks/worker-tick'
 import { Route as ApiPublicV1JobsIdRouteImport } from './routes/api/public/v1/jobs.$id'
 
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LegalRoute = LegalRouteImport.update({
   id: '/legal',
   path: '/legal',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRoute
   '/embed': typeof EmbedRoute
   '/legal': typeof LegalRouteWithChildren
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/legal/dmca': typeof LegalDmcaRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/embed': typeof EmbedRoute
   '/legal': typeof LegalRouteWithChildren
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/legal/dmca': typeof LegalDmcaRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/docs': typeof DocsRoute
   '/embed': typeof EmbedRoute
   '/legal': typeof LegalRouteWithChildren
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/legal/dmca': typeof LegalDmcaRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/embed'
     | '/legal'
+    | '/sitemap.xml'
     | '/dashboard'
     | '/legal/dmca'
     | '/legal/privacy'
@@ -215,6 +225,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/embed'
     | '/legal'
+    | '/sitemap.xml'
     | '/dashboard'
     | '/legal/dmca'
     | '/legal/privacy'
@@ -236,6 +247,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/embed'
     | '/legal'
+    | '/sitemap.xml'
     | '/_authenticated/dashboard'
     | '/legal/dmca'
     | '/legal/privacy'
@@ -258,6 +270,7 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRoute
   EmbedRoute: typeof EmbedRoute
   LegalRoute: typeof LegalRouteWithChildren
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiPublicCustomAiRoute: typeof ApiPublicCustomAiRoute
   ApiPublicEmbedCaptionsRoute: typeof ApiPublicEmbedCaptionsRoute
   ApiPublicEmbedResolveRoute: typeof ApiPublicEmbedResolveRoute
@@ -271,6 +284,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/legal': {
       id: '/legal'
       path: '/legal'
@@ -439,6 +459,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRoute,
   EmbedRoute: EmbedRoute,
   LegalRoute: LegalRouteWithChildren,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiPublicCustomAiRoute: ApiPublicCustomAiRoute,
   ApiPublicEmbedCaptionsRoute: ApiPublicEmbedCaptionsRoute,
   ApiPublicEmbedResolveRoute: ApiPublicEmbedResolveRoute,
@@ -452,13 +473,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
