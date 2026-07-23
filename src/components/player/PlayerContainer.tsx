@@ -1993,67 +1993,127 @@ export function PlayerContainer({
 
                   {/* Batch translation for selected tracks */}
                   {embedTracks.length > 1 && (
-                    <div className="mt-1 flex items-center justify-between gap-2 rounded-md bg-white/[0.03] px-2 py-1.5 text-[10px] text-white/70">
-                      <span>
-                        {selectedEmbedKeys.size} selected ·{" "}
-                        {subtitleStyle.secondaryLang && subtitleStyle.secondaryLang !== "off"
-                          ? `→ ${LANG_LABELS[subtitleStyle.secondaryLang] ?? subtitleStyle.secondaryLang}`
-                          : "pick Secondary language first"}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={() =>
-                            setSelectedEmbedKeys(
-                              selectedEmbedKeys.size === embedTracks.length
-                                ? new Set()
-                                : new Set(embedTracks.map(trackKey)),
-                            )
-                          }
-                          className="rounded border border-white/10 px-2 py-0.5 text-white/70 transition hover:bg-white/10"
-                        >
-                          {selectedEmbedKeys.size === embedTracks.length ? "Clear" : "All"}
-                        </button>
-                        <button
-                          disabled={
-                            !!batchBusy ||
-                            selectedEmbedKeys.size === 0 ||
-                            !subtitleStyle.secondaryLang ||
-                            subtitleStyle.secondaryLang === "off"
-                          }
-                          onClick={() => void runTranslateSelectedTracks()}
-                          className="rounded bg-white px-2 py-0.5 font-medium text-black transition hover:bg-white/90 disabled:opacity-40"
-                        >
-                          {batchBusy
-                            ? `Translating ${batchBusy.done + 1}/${batchBusy.total}…`
-                            : "Translate selected"}
-                        </button>
+                    <div className="mt-1 flex flex-col gap-1.5 rounded-md bg-white/[0.03] px-2 py-1.5 text-[10px] text-white/70">
+                      <div className="flex items-center justify-between gap-2">
+                        <span>
+                          {selectedEmbedKeys.size} selected ·{" "}
+                          {subtitleStyle.secondaryLang && subtitleStyle.secondaryLang !== "off"
+                            ? `→ ${LANG_LABELS[subtitleStyle.secondaryLang] ?? subtitleStyle.secondaryLang}`
+                            : "pick Secondary language first"}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() =>
+                              setSelectedEmbedKeys(
+                                selectedEmbedKeys.size === embedTracks.length
+                                  ? new Set()
+                                  : new Set(embedTracks.map(trackKey)),
+                              )
+                            }
+                            className="rounded border border-white/10 px-2 py-0.5 text-white/70 transition hover:bg-white/10"
+                          >
+                            {selectedEmbedKeys.size === embedTracks.length ? "Clear" : "All"}
+                          </button>
+                          <button
+                            disabled={
+                              !!batchBusy ||
+                              selectedEmbedKeys.size === 0 ||
+                              !subtitleStyle.secondaryLang ||
+                              subtitleStyle.secondaryLang === "off"
+                            }
+                            onClick={() => void runTranslateSelectedTracks()}
+                            className="rounded bg-white px-2 py-0.5 font-medium text-black transition hover:bg-white/90 disabled:opacity-40"
+                          >
+                            {batchBusy
+                              ? `${bilingualMode ? "Merging" : "Translating"} ${batchBusy.done + 1}/${batchBusy.total}…`
+                              : bilingualMode
+                                ? "Translate + merge"
+                                : "Translate selected"}
+                          </button>
+                        </div>
                       </div>
+                      <label className="flex cursor-pointer select-none items-center gap-1.5 text-white/55">
+                        <input
+                          type="checkbox"
+                          checked={bilingualMode}
+                          onChange={(e) => setBilingualMode(e.target.checked)}
+                          className="h-3 w-3 accent-white"
+                        />
+                        <span>
+                          Merge as bilingual VTT (original + translation stacked in one file)
+                        </span>
+                      </label>
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Bitmap-only fallback — offer STT or subtitle-file upload */}
+              {/* Bitmap-only fallback — OCR pipeline, STT, or file upload */}
               {!embedBusy && embedTracks.length === 0 && bitmapTracks.length > 0 && (
                 <div className="mt-2 rounded-lg border border-amber-400/25 bg-amber-400/[0.06] p-2">
                   <div className="mb-1 text-[11px] font-medium text-amber-100">
-                    Only bitmap subtitles found ({bitmapTracks.map((b) => `${b.lang} · ${b.codec}`).join(", ")})
+                    Bitmap subtitle tracks found
                   </div>
                   <div className="mb-2 text-[10px] leading-snug text-amber-100/70">
-                    Image-based streams (PGS/VobSub) need OCR, which isn't available in-browser. Pick a fallback:
+                    PGS/VobSub streams are images. Run OCR per track to convert them to text — best on Latin-script languages. Long files can take a few minutes.
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-col gap-1.5">
+                    {bitmapTracks.map((b) => {
+                      const busy = ocrBusy?.index === b.index;
+                      return (
+                        <div
+                          key={`${b.index}-${b.codec}`}
+                          className="flex items-center justify-between gap-2 rounded-md border border-white/10 bg-black/30 px-2 py-1.5"
+                        >
+                          <div className="min-w-0 truncate text-[11px] text-white/85">
+                            <span className="mr-1 rounded bg-white/10 px-1 py-[1px] text-[9px] uppercase text-white/70">
+                              {b.lang || "und"}
+                            </span>
+                            <span className="mr-1 rounded bg-white/5 px-1 py-[1px] text-[9px] text-white/50">
+                              {b.codec}
+                            </span>
+                            <span className="text-white/60">{b.title || `Track #${b.index}`}</span>
+                            {busy && ocrBusy && (
+                              <span className="ml-2 text-[10px] text-white/50">
+                                {ocrBusy.phase}
+                                {typeof ocrBusy.ratio === "number"
+                                  ? ` · ${Math.round(ocrBusy.ratio * 100)}%`
+                                  : ""}
+                              </span>
+                            )}
+                          </div>
+                          {busy ? (
+                            <button
+                              onClick={cancelOcr}
+                              className="shrink-0 rounded-md border border-white/20 bg-white/10 px-2 py-0.5 text-[11px] text-white/85 transition hover:bg-white/20"
+                            >
+                              Cancel
+                            </button>
+                          ) : (
+                            <button
+                              disabled={!!ocrBusy}
+                              onClick={() => void runOcrBitmapTrack(b)}
+                              className="shrink-0 rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-black transition hover:bg-white/90 disabled:opacity-40"
+                            >
+                              Run OCR
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
                     <button
                       onClick={() => void runTranscribe()}
-                      className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-black transition hover:bg-white/90"
+                      className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/85 transition hover:bg-white/10"
                     >
-                      Generate with AI (STT credits)
+                      Or generate with AI (STT credits)
                     </button>
                     <button
                       onClick={() => subFileRef.current?.click()}
                       className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/85 transition hover:bg-white/10"
                     >
-                      Upload .srt / .vtt
+                      Or upload .srt / .vtt
                     </button>
                   </div>
                 </div>
