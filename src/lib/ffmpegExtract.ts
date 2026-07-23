@@ -281,36 +281,30 @@ export function readHtml5TextTracks(video: HTMLVideoElement): EmbeddedTrack[] {
 
 export type OcrProgress = (info: { phase: string; ratio?: number; note?: string }) => void;
 
-let tesseractWorkerPromise: Promise<{
-  recognize: (img: Uint8Array | Blob) => Promise<{ data: { text: string } }>;
-  terminate: () => Promise<void>;
-  reinitialize: (lang: string) => Promise<void>;
-}> | null = null;
+type TessWorker = Awaited<ReturnType<typeof import("tesseract.js").createWorker>>;
+
+let tesseractWorkerPromise: Promise<TessWorker> | null = null;
 let tesseractLang = "";
 
-async function getTesseract(lang: string) {
+async function getTesseract(lang: string): Promise<TessWorker> {
   if (tesseractWorkerPromise && tesseractLang === lang) return tesseractWorkerPromise;
   if (tesseractWorkerPromise) {
-    try { (await tesseractWorkerPromise).terminate(); } catch { /* noop */ }
+    try { await (await tesseractWorkerPromise).terminate(); } catch { /* noop */ }
     tesseractWorkerPromise = null;
   }
   tesseractLang = lang;
-  tesseractWorkerPromise = (async () => {
+  const p = (async () => {
     const { createWorker } = await import("tesseract.js");
-    const w = await createWorker(lang);
-    return {
-      recognize: (img: Uint8Array | Blob) => w.recognize(img as unknown as ImageLike),
-      terminate: () => w.terminate(),
-      reinitialize: (l: string) => w.reinitialize(l),
-    };
-  })().catch((e) => {
+    return await createWorker(lang);
+  })();
+  tesseractWorkerPromise = p;
+  try {
+    return await p;
+  } catch (e) {
     tesseractWorkerPromise = null;
     throw e;
-  });
-  return tesseractWorkerPromise;
+  }
 }
-
-type ImageLike = Parameters<Awaited<ReturnType<typeof import("tesseract.js").createWorker>>["recognize"]>[0];
 
 // Map ISO-639-1 codes we see in track metadata to tesseract's 3-letter codes.
 const TESSERACT_LANG: Record<string, string> = {
