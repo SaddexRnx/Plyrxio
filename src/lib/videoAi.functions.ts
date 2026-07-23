@@ -30,8 +30,7 @@ const SummarizeInput = z.object({
 export const summarizeVideo = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => SummarizeInput.parse(data))
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
+    const key = assertBuiltinAiAllowed();
     const gateway = createLovableAiGatewayProvider(key);
     const transcript = formatTranscript(data.cues);
     const schema = z.object({
@@ -96,8 +95,7 @@ const ChatInput = z.object({
 export const chatWithVideo = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => ChatInput.parse(data))
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
+    const key = assertBuiltinAiAllowed();
     const gateway = createLovableAiGatewayProvider(key);
     const transcript = formatTranscript(data.cues);
     const schema = z.object({
@@ -152,8 +150,7 @@ const SpeakerInput = z.object({
 export const inferSpeakers = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => SpeakerInput.parse(data))
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
+    const key = assertBuiltinAiAllowed();
     const gateway = createLovableAiGatewayProvider(key);
     const transcript = data.cues
       .map((c, i) => `${i}: ${c.text.replace(/\s+/g, " ").trim()}`)
