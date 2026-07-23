@@ -1,14 +1,15 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Copy, LogOut, Sparkles, Clock, Check, Eye, EyeOff, ExternalLink } from "lucide-react";
+import { LogOut, Clock, Eye, EyeOff, Boxes, Settings2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/landing/Logo";
 import { getMyTrial } from "@/lib/trial.functions";
 import { getMyAiSettings, saveMyAiSettings } from "@/lib/aiSettings.functions";
 import { OPENROUTER_FREE_MODELS, OPENROUTER_DEFAULTS, FEATURE_LABELS, type AiFeature } from "@/lib/customAi";
+import { EmbedsTab } from "@/components/dashboard/EmbedsTab";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -51,19 +52,9 @@ function Dashboard() {
   const { data: settings } = useQuery({ queryKey: ["ai-settings"], queryFn: () => getSettings() });
 
   const countdown = useCountdown(trial?.trialExpiresAt);
-
   const origin = typeof window !== "undefined" ? window.location.origin : "https://play-fluent-ai.lovable.app";
-  const embedUrl = trial ? `${origin}/embed?k=${encodeURIComponent(trial.embedKey)}` : "";
-  const iframeSnippet = `<iframe src="${embedUrl}" width="100%" height="480" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="border:0;border-radius:12px"></iframe>`;
 
-  const [copied, setCopied] = useState<"url" | "iframe" | null>(null);
-  const copy = async (v: string, which: "url" | "iframe") => {
-    try {
-      await navigator.clipboard.writeText(v);
-      setCopied(which);
-      setTimeout(() => setCopied(null), 1500);
-    } catch { toast.error("Copy failed"); }
-  };
+  const [tab, setTab] = useState<"embeds" | "ai">("embeds");
 
   const signOut = async () => {
     await qc.cancelQueries();
@@ -87,55 +78,32 @@ function Dashboard() {
       </header>
 
       <main className="mx-auto max-w-6xl px-5 py-8">
-        <div className="grid gap-6 lg:grid-cols-3">
-          {/* Trial status */}
-          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-            <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-white/50"><Clock className="h-3.5 w-3.5" /> Trial</div>
-            <div className={`mt-3 text-3xl font-bold ${trial?.trialActive ? "text-emerald-300" : "text-red-300"}`}>{countdown}</div>
-            <p className="mt-1 text-xs text-white/50">{trial?.trialActive ? "remaining on your free trial" : "your trial has expired"}</p>
-            <div className="mt-4 text-xs text-white/60">
-              Signed in as <span className="text-white">{trial?.email}</span>
-            </div>
-          </section>
+        <section className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-white/50"><Clock className="h-3.5 w-3.5" /> Trial</div>
+          <div className={`mt-2 text-3xl font-bold ${trial?.trialActive ? "text-emerald-300" : "text-red-300"}`}>{countdown}</div>
+          <p className="mt-1 text-xs text-white/50">{trial?.trialActive ? "remaining on your free trial" : "your trial has expired"}</p>
+        </section>
 
-          {/* Embed */}
-          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 lg:col-span-2">
-            <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-white/50"><Sparkles className="h-3.5 w-3.5" /> Your embed link</div>
-            <p className="mt-1 text-xs text-white/50">Encrypted & tied to your trial. Anyone with this link can load your player.</p>
-
-            <div className="mt-4">
-              <label className="text-xs text-white/60">Direct URL</label>
-              <div className="mt-1 flex gap-2">
-                <input readOnly value={embedUrl} className="flex-1 truncate rounded-md border border-white/10 bg-black/40 px-3 py-2 text-xs font-mono" onFocus={(e) => e.currentTarget.select()} />
-                <button onClick={() => copy(embedUrl, "url")} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-3 py-2 text-xs hover:bg-white/10">
-                  {copied === "url" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copied === "url" ? "Copied" : "Copy"}
-                </button>
-                <a href={embedUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-3 py-2 text-xs hover:bg-white/10">
-                  <ExternalLink className="h-3.5 w-3.5" /> Open
-                </a>
-              </div>
-            </div>
-
-            <div className="mt-4">
-              <label className="text-xs text-white/60">Iframe snippet (paste into any site)</label>
-              <div className="mt-1 flex gap-2">
-                <textarea readOnly value={iframeSnippet} rows={3} className="flex-1 rounded-md border border-white/10 bg-black/40 px-3 py-2 text-xs font-mono" onFocus={(e) => e.currentTarget.select()} />
-                <button onClick={() => copy(iframeSnippet, "iframe")} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-3 py-2 text-xs hover:bg-white/10 self-start">
-                  {copied === "iframe" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copied === "iframe" ? "Copied" : "Copy"}
-                </button>
-              </div>
-            </div>
-          </section>
+        <div className="mb-5 flex gap-1 rounded-lg border border-white/10 bg-white/[0.03] p-1 text-sm">
+          <button onClick={() => setTab("embeds")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "embeds" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
+            <Boxes className="h-4 w-4" /> Embeds & Usage
+          </button>
+          <button onClick={() => setTab("ai")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "ai" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
+            <Settings2 className="h-4 w-4" /> AI provider
+          </button>
         </div>
 
-        {/* AI settings */}
-        <AiSettingsCard settings={settings} onSave={async (payload) => {
-          await saveSettings({ data: payload });
-          await qc.invalidateQueries({ queryKey: ["ai-settings"] });
-          toast.success("AI settings saved");
-        }} />
-
-        <OpenRouterGuide />
+        {tab === "embeds" && <EmbedsTab origin={origin} />}
+        {tab === "ai" && (
+          <>
+            <AiSettingsCard settings={settings} onSave={async (payload) => {
+              await saveSettings({ data: payload });
+              await qc.invalidateQueries({ queryKey: ["ai-settings"] });
+              toast.success("AI settings saved");
+            }} />
+            <OpenRouterGuide />
+          </>
+        )}
       </main>
     </div>
   );

@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      embed_projects: {
+        Row: {
+          allowed_domains: string[]
+          created_at: string
+          id: string
+          name: string
+          plan: string
+          public_embed_id: string
+          secret_key_hash: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          allowed_domains?: string[]
+          created_at?: string
+          id?: string
+          name?: string
+          plan?: string
+          public_embed_id: string
+          secret_key_hash: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          allowed_domains?: string[]
+          created_at?: string
+          id?: string
+          name?: string
+          plan?: string
+          public_embed_id?: string
+          secret_key_hash?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -41,6 +80,83 @@ export type Database = {
           trial_expires_at?: string
           trial_started_at?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      usage_events: {
+        Row: {
+          created_at: string
+          embed_project_id: string | null
+          event_type: string
+          id: number
+          metadata: Json
+          origin: string | null
+          quantity: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          embed_project_id?: string | null
+          event_type: string
+          id?: number
+          metadata?: Json
+          origin?: string | null
+          quantity?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          embed_project_id?: string | null
+          event_type?: string
+          id?: number
+          metadata?: Json
+          origin?: string | null
+          quantity?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usage_events_embed_project_id_fkey"
+            columns: ["embed_project_id"]
+            isOneToOne: false
+            referencedRelation: "embed_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      usage_quotas: {
+        Row: {
+          ai_chat_requests: number
+          created_at: string
+          embed_loads: number
+          id: string
+          period_start: string
+          stt_minutes: number
+          translation_requests: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ai_chat_requests?: number
+          created_at?: string
+          embed_loads?: number
+          id?: string
+          period_start: string
+          stt_minutes?: number
+          translation_requests?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_chat_requests?: number
+          created_at?: string
+          embed_loads?: number
+          id?: string
+          period_start?: string
+          stt_minutes?: number
+          translation_requests?: number
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -115,7 +231,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      increment_quota: {
+        Args: {
+          _ai_chat_requests?: number
+          _embed_loads?: number
+          _stt_minutes?: number
+          _translation_requests?: number
+          _user_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

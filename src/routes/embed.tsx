@@ -9,7 +9,7 @@ import { getLocalMedia, setLocalMedia, type LocalMedia } from "@/lib/localMedia"
 import { FileVideo, Link2, Play } from "lucide-react";
 
 export const Route = createFileRoute("/embed")({
-  validateSearch: (s: Record<string, unknown>): SubtitleStyleParams & { k?: string; src?: string; title?: string } => ({
+  validateSearch: (s: Record<string, unknown>): SubtitleStyleParams & { k?: string; id?: string; src?: string; title?: string } => ({
     ccSize: s.ccSize as SubtitleStyleParams["ccSize"],
     ccTheme: s.ccTheme as string | undefined,
     ccBg: s.ccBg as SubtitleStyleParams["ccBg"],
@@ -19,6 +19,7 @@ export const Route = createFileRoute("/embed")({
     bgOpacity: s.bgOpacity as SubtitleStyleParams["bgOpacity"],
     position: s.position as string | undefined,
     k: typeof s.k === "string" ? s.k : undefined,
+    id: typeof s.id === "string" ? s.id : undefined,
     src: typeof s.src === "string" ? s.src : undefined,
     title: typeof s.title === "string" ? s.title : undefined,
   }),
@@ -48,23 +49,24 @@ function EmbedPage() {
   useEffect(() => { setMedia(getLocalMedia()); if (!search.src) setDemo(pickRandomDemo()); }, [search.src]);
 
   useEffect(() => {
-    if (!search.k) { setStatus("invalid"); return; }
-    fetch(`/api/public/embed-resolve?k=${encodeURIComponent(search.k)}`)
+    const token = search.id ?? search.k;
+    if (!token) { setStatus("invalid"); return; }
+    const qs = search.id ? `id=${encodeURIComponent(search.id)}` : `k=${encodeURIComponent(search.k!)}`;
+    fetch(`/api/public/embed-resolve?${qs}`)
       .then(async (r) => {
         const b = await r.json().catch(() => ({}));
         if (!r.ok || !b.ok) {
           setStatus(r.status === 403 ? "expired" : "invalid");
           return;
         }
-        // Only route AI calls through the owner's stored key when the owner has actually
-        // configured one. Otherwise leave any locally-entered key alone so viewers can
-        // bring their own key inside the embed.
         const ownerHasKey = !!(b.ai?.enabled);
-        if (ownerHasKey && search.k) {
+        if (ownerHasKey) {
+          // Route AI calls through owner's key, attributed to this embed project.
+          const proxyKey = search.id ? `__embed_id:${search.id}` : `__embed:${search.k}`;
           saveCustomAi({
             enabled: true,
             baseUrl: b.ai.baseUrl,
-            apiKey: `__embed:${search.k}`,
+            apiKey: proxyKey,
             model: b.ai.defaultModel,
             models: b.ai.models,
             backupModels: b.ai.backupModels,
@@ -73,7 +75,7 @@ function EmbedPage() {
         setStatus("ok");
       })
       .catch(() => setStatus("invalid"));
-  }, [search.k]);
+  }, [search.k, search.id]);
 
   const playUrl = async (raw: string) => {
     const url = raw.trim(); if (!url) return;
