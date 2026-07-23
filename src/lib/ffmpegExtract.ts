@@ -43,9 +43,29 @@ export class ExtractError extends Error {
 }
 
 const CORE_VERSION = "0.12.10";
-const CORE_BASE = `https://unpkg.com/@ffmpeg/core@${CORE_VERSION}/dist/umd`;
+const FFMPEG_VERSION = "0.12.15";
+const CDN_BASES = [
+  `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${CORE_VERSION}/dist/umd`,
+  `https://unpkg.com/@ffmpeg/core@${CORE_VERSION}/dist/umd`,
+];
+const WORKER_URLS = [
+  `https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@${FFMPEG_VERSION}/dist/umd/814.ffmpeg.js`,
+  `https://unpkg.com/@ffmpeg/ffmpeg@${FFMPEG_VERSION}/dist/umd/814.ffmpeg.js`,
+];
 
 let ffmpegPromise: Promise<FFmpeg> | null = null;
+
+async function fetchBlobURL(urls: string[], mime: string, toBlobURL: (u: string, m: string) => Promise<string>) {
+  let lastErr: unknown;
+  for (const u of urls) {
+    try {
+      return await toBlobURL(u, mime);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("Failed to fetch asset");
+}
 
 async function getFFmpeg(): Promise<FFmpeg> {
   if (!ffmpegPromise) {
@@ -53,11 +73,18 @@ async function getFFmpeg(): Promise<FFmpeg> {
       const { FFmpeg } = await import("@ffmpeg/ffmpeg");
       const { toBlobURL } = await import("@ffmpeg/util");
       const ff = new FFmpeg();
-      const [coreURL, wasmURL] = await Promise.all([
-        toBlobURL(`${CORE_BASE}/ffmpeg-core.js`, "text/javascript"),
-        toBlobURL(`${CORE_BASE}/ffmpeg-core.wasm`, "application/wasm"),
+      const [coreURL, wasmURL, classWorkerURL] = await Promise.all([
+        fetchBlobURL(CDN_BASES.map((b) => `${b}/ffmpeg-core.js`), "text/javascript", toBlobURL),
+        fetchBlobURL(CDN_BASES.map((b) => `${b}/ffmpeg-core.wasm`), "application/wasm", toBlobURL),
+        fetchBlobURL(WORKER_URLS, "text/javascript", toBlobURL),
       ]);
-      await ff.load({ coreURL, wasmURL });
+      try {
+        await ff.load({ coreURL, wasmURL, classWorkerURL });
+      } catch (e) {
+        throw new Error(
+          `Failed to load ffmpeg-core. Check your internet connection or try again. (${e instanceof Error ? e.message : String(e)})`,
+        );
+      }
       return ff;
     })().catch((e) => {
       ffmpegPromise = null;
