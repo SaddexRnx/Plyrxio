@@ -98,6 +98,7 @@ const ChatInput = z.object({
 export const chatWithVideo = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => ChatInput.parse(data))
   .handler(async ({ data }) => {
+    await assertPublicAiRateLimit("chat", { limit: 20, windowMs: 60_000 });
     const key = assertBuiltinAiAllowed();
     const gateway = createLovableAiGatewayProvider(key);
     const transcript = formatTranscript(data.cues);
