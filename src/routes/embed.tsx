@@ -49,23 +49,24 @@ function EmbedPage() {
   useEffect(() => { setMedia(getLocalMedia()); if (!search.src) setDemo(pickRandomDemo()); }, [search.src]);
 
   useEffect(() => {
-    if (!search.k) { setStatus("invalid"); return; }
-    fetch(`/api/public/embed-resolve?k=${encodeURIComponent(search.k)}`)
+    const token = search.id ?? search.k;
+    if (!token) { setStatus("invalid"); return; }
+    const qs = search.id ? `id=${encodeURIComponent(search.id)}` : `k=${encodeURIComponent(search.k!)}`;
+    fetch(`/api/public/embed-resolve?${qs}`)
       .then(async (r) => {
         const b = await r.json().catch(() => ({}));
         if (!r.ok || !b.ok) {
           setStatus(r.status === 403 ? "expired" : "invalid");
           return;
         }
-        // Only route AI calls through the owner's stored key when the owner has actually
-        // configured one. Otherwise leave any locally-entered key alone so viewers can
-        // bring their own key inside the embed.
         const ownerHasKey = !!(b.ai?.enabled);
-        if (ownerHasKey && search.k) {
+        if (ownerHasKey) {
+          // Route AI calls through owner's key, attributed to this embed project.
+          const proxyKey = search.id ? `__embed_id:${search.id}` : `__embed:${search.k}`;
           saveCustomAi({
             enabled: true,
             baseUrl: b.ai.baseUrl,
-            apiKey: `__embed:${search.k}`,
+            apiKey: proxyKey,
             model: b.ai.defaultModel,
             models: b.ai.models,
             backupModels: b.ai.backupModels,
@@ -74,7 +75,7 @@ function EmbedPage() {
         setStatus("ok");
       })
       .catch(() => setStatus("invalid"));
-  }, [search.k]);
+  }, [search.k, search.id]);
 
   const playUrl = async (raw: string) => {
     const url = raw.trim(); if (!url) return;
