@@ -952,6 +952,32 @@ export function PlayerContainer({
   const [embedDetected, setEmbedDetected] = useState(false); // set once per src, success or fail
   const [selectedEmbedKeys, setSelectedEmbedKeys] = useState<Set<string>>(new Set());
   const embedAbortRef = useRef<AbortController | null>(null);
+
+  // ffmpeg self-check / CDN diagnostics + last-op replay for the Retry button.
+  const [ffDiag, setFfDiag] = useState<FFmpegDiagnostics | null>(null);
+  const [ffRetrying, setFfRetrying] = useState(false);
+  const lastFfmpegOpRef = useRef<null | (() => void)>(null);
+  useEffect(() => subscribeFFmpegDiagnostics(setFfDiag), []);
+  const retryFfmpeg = useCallback(async () => {
+    if (ffRetrying) return;
+    setFfRetrying(true);
+    try {
+      const diag = await retryFFmpegLoad();
+      if (diag.status === "ready") {
+        toast.success("ffmpeg re-initialised", {
+          description: `Core: ${diag.coreCdn} · Wasm: ${diag.wasmCdn} · Worker: ${diag.workerCdn}`,
+        });
+        const op = lastFfmpegOpRef.current;
+        if (op) op();
+      } else {
+        toast.error("ffmpeg still failing", {
+          description: diag.lastError?.hint ?? diag.lastError?.message ?? "Unknown error",
+        });
+      }
+    } finally {
+      setFfRetrying(false);
+    }
+  }, [ffRetrying]);
   // Session + persisted cache of extracted results keyed by src. Rehydrated
   // from localStorage on mount so URL-based sources skip ffmpeg across
   // sessions; blob: URLs are intentionally not persisted.
