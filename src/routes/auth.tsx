@@ -6,7 +6,7 @@ import { lovable } from "@/integrations/lovable/index";
 import { Logo } from "@/components/landing/Logo";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>) => ({ mode: (s.mode as string) === "signup" ? "signup" : "signin" as "signup" | "signin" }),
+  validateSearch: (s: Record<string, unknown>): { mode?: "signin" | "signup" } => ({ mode: (s.mode as string) === "signup" ? "signup" : "signin" }),
   head: () => ({
     meta: [
       { title: "Sign in — Plyrxio" },
