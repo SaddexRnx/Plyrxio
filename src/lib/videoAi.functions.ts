@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateText, Output, NoObjectGeneratedError } from "ai";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
-import { assertBuiltinAiAllowed } from "./aiBudget.server";
+import { assertBuiltinAiAllowed, assertPublicAiRateLimit } from "./aiBudget.server";
 import { formatTranscript } from "./videoAiFormat.server";
 
 function aiErrorMessage(error: unknown) {
