@@ -124,6 +124,30 @@ export function SubtitleStyleControls({
         />
       </Row>
 
+      <Row
+        label="Delay"
+        value={`${(style.delayMs / 1000).toFixed(1)}s`}
+      >
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => set("delayMs", 0)}
+            className="rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-white/70 hover:bg-white/10"
+            aria-label="Reset delay"
+          >
+            Reset
+          </button>
+          <Slider
+            min={-10000}
+            max={10000}
+            step={100}
+            value={[style.delayMs]}
+            onValueChange={(v) => set("delayMs", v[0])}
+          />
+        </div>
+      </Row>
+
+
       <div className="mb-4">
         <div className="mb-1.5 text-xs text-white/60">Theme</div>
         <div className="grid grid-cols-2 gap-1.5">
