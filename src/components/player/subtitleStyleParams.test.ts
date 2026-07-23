@@ -128,6 +128,7 @@ describe("validateSubtitleStyleParams — alias mapping", () => {
       position: "top",
       secondaryLang: "es",
       bgBlur: true,
+      delayMs: 0,
     });
     expect(issues).toEqual([]);
   });
@@ -150,6 +151,7 @@ describe("validateSubtitleStyleParams — alias mapping", () => {
       position: "top",
       secondaryLang: "es",
       bgBlur: true,
+      delayMs: 0,
     });
   });
 
@@ -189,7 +191,7 @@ describe("aggregation and helpers", () => {
   });
 
   it("serializeSubtitleStyleParams round-trips through validate", () => {
-    const original = { fontSize: 22, theme: "mono", bgOpacity: 30, position: "top", secondaryLang: "es", bgBlur: true } as const;
+    const original = { fontSize: 22, theme: "mono", bgOpacity: 30, position: "top", secondaryLang: "es", bgBlur: true, delayMs: 0 } as const;
     const serialized = serializeSubtitleStyleParams(original);
     expect(serialized).toEqual({
       ccSize: 22,

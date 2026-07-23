@@ -4,6 +4,59 @@ export type Cue = { start: number; end: number; text: string };
 
 export type CueSource = "builtin" | "extracted" | "ai";
 
+// -------- Phase 2: unified subtitle cue -----------------------------------
+// Extended cue schema used by the universal pipeline. `Cue` (start/end/text)
+// stays as the lightweight rendering type; `SubtitleCue` carries the extra
+// metadata pipelines need (source, language, confidence). All parsers accept
+// and emit `Cue`; `toSubtitleCues()` promotes them to the unified shape.
+export type SubtitleCueSource =
+  | "html_track"
+  | "embedded_subtitle"
+  | "uploaded_file"
+  | "whisper"
+  | "browser_ai";
+
+export type SubtitleCue = {
+  id: string;
+  startTime: number;
+  endTime: number;
+  text: string;
+  language: string;     // ISO code or "und"
+  source: SubtitleCueSource;
+  confidence?: number;  // 0..1 (OCR / STT); omit for text-native tracks.
+};
+
+export function toSubtitleCues(
+  cues: Cue[],
+  meta: { language?: string; source: SubtitleCueSource; confidence?: number; idPrefix?: string },
+): SubtitleCue[] {
+  const prefix = meta.idPrefix ?? meta.source;
+  const language = meta.language || "und";
+  return cues.map((c, i) => ({
+    id: `${prefix}-${i}`,
+    startTime: c.start,
+    endTime: c.end,
+    text: c.text,
+    language,
+    source: meta.source,
+    confidence: meta.confidence,
+  }));
+}
+
+// RTL script detection — Arabic, Hebrew, Persian/Urdu, Syriac, Thaana, N'Ko.
+// Used by the overlay to switch text-align + direction so captions render
+// correctly for Arabic. Purely visual; parsing is unaffected.
+const RTL_RE = /[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u07C0-\u07FF\u08A0-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+
+export function isRtlText(text: string): boolean {
+  return RTL_RE.test(text);
+}
+
+const RTL_LANGS = new Set(["ar", "he", "fa", "ur", "ps", "sd", "ku", "yi", "dv"]);
+export function isRtlLang(code: string): boolean {
+  return RTL_LANGS.has(code.toLowerCase().split("-")[0]);
+}
+
 export function findActiveCueIdx(cues: Cue[], time: number): number {
   if (cues.length === 0) return -1;
   for (let i = 0; i < cues.length; i++) {
@@ -12,6 +65,7 @@ export function findActiveCueIdx(cues: Cue[], time: number): number {
   }
   return -1;
 }
+
 
 // Split a plain-text transcript into balanced subtitle-length chunks and
 // distribute them evenly across the media duration. Used when the STT model
