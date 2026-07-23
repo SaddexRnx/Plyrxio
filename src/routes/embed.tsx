@@ -25,13 +25,17 @@ export const Route = createFileRoute("/embed")({
   }),
   head: () => ({
     meta: [
-      { title: "Plyrxio" },
-      { name: "description", content: "Embedded Plyrxio AI media player." },
-      { property: "og:title", content: "Plyrxio" },
-      { property: "og:description", content: "Embedded Plyrxio AI media player." },
+      { title: "Plyrxio — AI Media Player" },
+      { name: "description", content: "Embedded Plyrxio AI media player with real-time subtitle extraction, translation, and voice chat." },
+      { property: "og:title", content: "Plyrxio — AI Media Player" },
+      { property: "og:description", content: "Embedded Plyrxio AI media player with real-time subtitle extraction, translation, and voice chat." },
+      { property: "og:url", content: "https://play-fluent-ai.lovable.app/embed" },
       { name: "robots", content: "noindex" },
     ],
-    links: [{ rel: "icon", href: "/favicon.ico", type: "image/x-icon" }],
+    links: [
+      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "canonical", href: "https://play-fluent-ai.lovable.app/embed" },
+    ],
   }),
   component: EmbedPage,
 });
@@ -114,6 +118,7 @@ function EmbedPage() {
 
   return (
     <div className="min-h-screen bg-black">
+      <h1 className="sr-only">Plyrxio AI Media Player</h1>
       <div className="mx-auto flex max-w-5xl flex-col gap-2 p-2 sm:p-3">
         <PlayerContainer key={activeSrc} initialSubtitleStyle={style} src={activeSrc} title={activeTitle} isDemo={!media && !search.src} sources={media?.sources} poster={media?.poster} />
         <div className="flex flex-col gap-2 rounded-lg border border-white/10 bg-white/[0.03] p-2 text-xs sm:flex-row sm:items-center">

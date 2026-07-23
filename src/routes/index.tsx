@@ -10,8 +10,10 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Plyrxio — Embed the AI media player" },
       { property: "og:description", content: "Sign up for a free 24-hour trial and get a personal encrypted embed link for the Plyrxio AI player." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://play-fluent-ai.lovable.app/" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://play-fluent-ai.lovable.app/" }],
   }),
   component: Landing,
 });
@@ -65,14 +67,14 @@ function Landing() {
           ].map((f) => (
             <div key={f.title} className="rounded-xl border border-white/10 bg-white/[0.03] p-5 text-left">
               <f.icon className="h-5 w-5 text-white/80" />
-              <div className="mt-3 text-sm font-semibold">{f.title}</div>
-              <p className="mt-1 text-sm text-white/60">{f.body}</p>
+              <h2 className="mt-3 text-sm font-semibold">{f.title}</h2>
+              <p className="mt-1 text-sm text-white/70">{f.body}</p>
             </div>
           ))}
         </div>
       </main>
 
-      <footer className="border-t border-white/5 py-6 text-center text-xs text-white/40">
+      <footer className="border-t border-white/5 py-6 text-center text-xs text-white/70">
         <div>© {new Date().getFullYear()} Plyrxio · Public Beta</div>
         <nav className="mt-2 flex justify-center gap-4">
           <Link to="/legal/terms" className="hover:text-white/70">Terms</Link>

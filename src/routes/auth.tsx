@@ -9,12 +9,14 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { mode?: "signin" | "signup" } => ({ mode: (s.mode as string) === "signup" ? "signup" : "signin" }),
   head: () => ({
     meta: [
-      { title: "Sign in — Plyrxio" },
-      { name: "description", content: "Sign in or start a free 24-hour Plyrxio trial." },
-      { property: "og:title", content: "Sign in — Plyrxio" },
-      { property: "og:description", content: "Sign in or start a free 24-hour Plyrxio trial." },
+      { title: "Sign in — Plyrxio AI Media Player" },
+      { name: "description", content: "Sign in to Plyrxio or start a free 24-hour trial to get your personal encrypted embed link for the AI media player." },
+      { property: "og:title", content: "Sign in — Plyrxio AI Media Player" },
+      { property: "og:description", content: "Sign in to Plyrxio or start a free 24-hour trial to get your personal encrypted embed link." },
+      { property: "og:url", content: "https://play-fluent-ai.lovable.app/auth" },
       { name: "robots", content: "noindex" },
     ],
+    links: [{ rel: "canonical", href: "https://play-fluent-ai.lovable.app/auth" }],
   }),
   component: AuthPage,
 });

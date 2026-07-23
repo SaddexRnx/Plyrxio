@@ -1,0 +1,13 @@
+# Plyrxio
+
+> Embeddable AI media player with real-time subtitle extraction, OCR, and multilingual translation. Cheapest-source-first pipeline with BYOK OpenRouter/OpenAI keys.
+
+Plyrxio lets website owners embed a universal AI video player in one line of HTML. Users bring their own AI keys; the player extracts existing subtitles when possible and only falls back to speech recognition when needed.
+
+## Pages
+
+- [Home](/): Overview, features, and free trial signup.
+- [Docs](/docs): Embed snippets and REST API quickstarts for /v1/translate and /v1/jobs.
+- [Terms](/legal/terms): Beta terms of service.
+- [Privacy](/legal/privacy): Privacy policy.
+- [DMCA](/legal/dmca): Copyright takedown policy.

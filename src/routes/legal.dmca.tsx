@@ -8,7 +8,9 @@ export const Route = createFileRoute("/legal/dmca")({
       { name: "description", content: "How to report copyright infringement and submit a counter-notice for Plyrxio embeds." },
       { property: "og:title", content: "Plyrxio — DMCA Policy" },
       { property: "og:description", content: "Copyright takedown procedure for Plyrxio." },
+      { property: "og:url", content: "https://play-fluent-ai.lovable.app/legal/dmca" },
     ],
+    links: [{ rel: "canonical", href: "https://play-fluent-ai.lovable.app/legal/dmca" }],
   }),
   component: Dmca,
 });
