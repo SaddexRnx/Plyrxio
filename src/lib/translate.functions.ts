@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateText, Output, NoObjectGeneratedError } from "ai";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
-import { assertBuiltinAiAllowed } from "./aiBudget.server";
+import { assertBuiltinAiAllowed, assertPublicAiRateLimit } from "./aiBudget.server";
 
 function aiErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
@@ -25,6 +25,7 @@ const Input = z.object({
 export const translateLines = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => Input.parse(data))
   .handler(async ({ data }) => {
+    await assertPublicAiRateLimit("translate", { limit: 30, windowMs: 60_000 });
     const key = assertBuiltinAiAllowed();
 
     const gateway = createLovableAiGatewayProvider(key);

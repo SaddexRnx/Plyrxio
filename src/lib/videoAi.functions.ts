@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateText, Output, NoObjectGeneratedError } from "ai";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
-import { assertBuiltinAiAllowed } from "./aiBudget.server";
+import { assertBuiltinAiAllowed, assertPublicAiRateLimit } from "./aiBudget.server";
 import { formatTranscript } from "./videoAiFormat.server";
 
 function aiErrorMessage(error: unknown) {
@@ -32,6 +32,7 @@ const SummarizeInput = z.object({
 export const summarizeVideo = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => SummarizeInput.parse(data))
   .handler(async ({ data }) => {
+    await assertPublicAiRateLimit("summarize", { limit: 10, windowMs: 60_000 });
     const key = assertBuiltinAiAllowed();
     const gateway = createLovableAiGatewayProvider(key);
     const transcript = formatTranscript(data.cues);
@@ -97,6 +98,7 @@ const ChatInput = z.object({
 export const chatWithVideo = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => ChatInput.parse(data))
   .handler(async ({ data }) => {
+    await assertPublicAiRateLimit("chat", { limit: 20, windowMs: 60_000 });
     const key = assertBuiltinAiAllowed();
     const gateway = createLovableAiGatewayProvider(key);
     const transcript = formatTranscript(data.cues);
@@ -152,6 +154,7 @@ const SpeakerInput = z.object({
 export const inferSpeakers = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => SpeakerInput.parse(data))
   .handler(async ({ data }) => {
+    await assertPublicAiRateLimit("speakers", { limit: 10, windowMs: 60_000 });
     const key = assertBuiltinAiAllowed();
     const gateway = createLovableAiGatewayProvider(key);
     const transcript = data.cues
