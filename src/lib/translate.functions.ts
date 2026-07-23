@@ -1,7 +1,9 @@
+// SPDX-License-Identifier: MIT
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateText, Output, NoObjectGeneratedError } from "ai";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { assertBuiltinAiAllowed } from "./aiBudget.server";
 
 function aiErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
