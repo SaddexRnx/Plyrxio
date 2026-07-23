@@ -33,7 +33,8 @@ function Landing() {
 
       <main className="mx-auto max-w-4xl px-5 pt-16 pb-24 text-center sm:pt-24">
         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/70">
-          <Sparkles className="h-3.5 w-3.5" /> 24-hour free trial · no card
+          <span className="rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">Beta</span>
+          <Sparkles className="h-3.5 w-3.5" /> 24-hour free trial · no card · bring your own AI key
         </span>
 
         <h1 className="mt-6 text-4xl font-extrabold tracking-tight sm:text-6xl">
@@ -72,7 +73,13 @@ function Landing() {
       </main>
 
       <footer className="border-t border-white/5 py-6 text-center text-xs text-white/40">
-        © {new Date().getFullYear()} Plyrxio
+        <div>© {new Date().getFullYear()} Plyrxio · Public Beta</div>
+        <nav className="mt-2 flex justify-center gap-4">
+          <Link to="/legal/terms" className="hover:text-white/70">Terms</Link>
+          <Link to="/legal/privacy" className="hover:text-white/70">Privacy</Link>
+          <Link to="/legal/dmca" className="hover:text-white/70">DMCA</Link>
+          <Link to="/docs" className="hover:text-white/70">Docs</Link>
+        </nav>
       </footer>
     </div>
   );

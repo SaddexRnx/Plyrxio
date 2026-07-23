@@ -1,7 +1,9 @@
+// SPDX-License-Identifier: MIT
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateText, Output, NoObjectGeneratedError } from "ai";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { assertBuiltinAiAllowed } from "./aiBudget.server";
 
 function aiErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
@@ -23,8 +25,7 @@ const Input = z.object({
 export const translateLines = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => Input.parse(data))
   .handler(async ({ data }) => {
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
+    const key = assertBuiltinAiAllowed();
 
     const gateway = createLovableAiGatewayProvider(key);
     const schema = z.object({ lines: z.array(z.string()) });
