@@ -74,7 +74,7 @@ function Landing() {
         </div>
       </main>
 
-      <footer className="border-t border-white/5 py-6 text-center text-xs text-white/40">
+      <footer className="border-t border-white/5 py-6 text-center text-xs text-white/70">
         <div>© {new Date().getFullYear()} Plyrxio · Public Beta</div>
         <nav className="mt-2 flex justify-center gap-4">
           <Link to="/legal/terms" className="hover:text-white/70">Terms</Link>
