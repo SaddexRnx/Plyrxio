@@ -86,7 +86,7 @@ export const Route = createFileRoute("/api/public/custom-ai")({
           json({ ok: false, error: message, upstreamStatus });
 
         let input: z.infer<typeof InputSchema>;
-        let usageMeta: { userId: string; embedProjectId: string | null; plan: "free" | "pro" | "business" } | null = null;
+        // usageMeta placeholder removed — logging happens inline.
         try {
           input = InputSchema.parse(await request.json());
           // Two proxied modes:
