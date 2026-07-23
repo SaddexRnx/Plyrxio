@@ -154,6 +154,7 @@ const SpeakerInput = z.object({
 export const inferSpeakers = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => SpeakerInput.parse(data))
   .handler(async ({ data }) => {
+    await assertPublicAiRateLimit("speakers", { limit: 10, windowMs: 60_000 });
     const key = assertBuiltinAiAllowed();
     const gateway = createLovableAiGatewayProvider(key);
     const transcript = data.cues
