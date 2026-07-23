@@ -50,7 +50,7 @@ export const enqueueJob = createServerFn({ method: "POST" })
     const { data: inserted, error } = await context.supabase
       .from("jobs").insert({
         type: data.type,
-        payload: data.payload,
+        payload: data.payload as never,
         video_fingerprint: data.videoFingerprint ?? null,
         embed_project_id: data.embedProjectId ?? null,
         dedupe_key: data.dedupeKey ?? null,
@@ -60,6 +60,7 @@ export const enqueueJob = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { id: inserted.id as string, deduped: false, status: "queued" };
   });
+
 
 export const getJobStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -89,32 +90,7 @@ export const listMyJobs = createServerFn({ method: "GET" })
     return rows ?? [];
   });
 
-/** Server-only: check quota. Throws with a 402-friendly message when exceeded. */
-export async function assertQuotaWithSupabase(
-  supabase: ReturnType<typeof getSupabasePlaceholder>,
-  userId: string,
-  feature: QuotaFeature,
-  amount: number,
-): Promise<void> {
-  const period = new Date(); period.setUTCDate(1); period.setUTCHours(0, 0, 0, 0);
-  const [{ data: profile }, { data: quota }] = await Promise.all([
-    supabase.from("profiles").select("plan").eq("id", userId).maybeSingle(),
-    supabase.from("usage_quotas")
-      .select("stt_minutes, translation_requests, ai_chat_requests, embed_loads")
-      .eq("user_id", userId).eq("period_start", period.toISOString().slice(0, 10)).maybeSingle(),
-  ]);
-  const plan = (profile?.plan ?? "free") as AppPlan;
-  const limit = limitForFeature(plan, feature);
-  if (!Number.isFinite(limit)) return;
-  const current =
-    feature === "stt_minutes" ? Number(quota?.stt_minutes ?? 0) :
-    feature === "translation_requests" ? Number(quota?.translation_requests ?? 0) :
-    feature === "ai_chat_requests" ? Number(quota?.ai_chat_requests ?? 0) :
-    Number(quota?.embed_loads ?? 0);
-  if (current + amount > limit) {
-    throw new Error(`Plan quota exceeded: ${feature} (${current}/${limit} on ${plan}). Upgrade to continue.`);
-  }
-}
+// Note: `assertQuota` server helper lives in commit 2 alongside the wiring
+// that decrements quotas at job completion. Keeping this file focused on the
+// enqueue/status surface.
 
-// Placeholder so TS knows the shape without importing the auth-middleware supabase type here.
-function getSupabasePlaceholder(): never { throw new Error("compile-time only"); }

@@ -34,8 +34,9 @@ export const Route = createFileRoute("/api/public/hooks/worker-tick")({
           try {
             const result = await runJob(job.type, job.payload);
             await supabaseAdmin.from("jobs").update({
-              status: "done", result, locked_at: null, locked_by: null, error: null,
+              status: "done", result: result as never, locked_at: null, locked_by: null, error: null,
             }).eq("id", job.id);
+
             await supabaseAdmin.from("job_events").insert({
               job_id: job.id, event: "completed", meta: { worker: workerId },
             });
