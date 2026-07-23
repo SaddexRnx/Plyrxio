@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { LogOut, Clock, Eye, EyeOff, Boxes, Settings2, Coins } from "lucide-react";
+import { LogOut, Clock, Eye, EyeOff, Boxes, Settings2, Coins, BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/landing/Logo";
 import { getMyTrial } from "@/lib/trial.functions";
@@ -11,6 +11,7 @@ import { getMyAiSettings, saveMyAiSettings } from "@/lib/aiSettings.functions";
 import { OPENROUTER_FREE_MODELS, OPENROUTER_DEFAULTS, FEATURE_LABELS, type AiFeature } from "@/lib/customAi";
 import { EmbedsTab } from "@/components/dashboard/EmbedsTab";
 import { CostsTab } from "@/components/dashboard/CostsTab";
+import { AnalyticsTab } from "@/components/dashboard/AnalyticsTab";
 
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -56,7 +57,7 @@ function Dashboard() {
   const countdown = useCountdown(trial?.trialExpiresAt);
   const origin = typeof window !== "undefined" ? window.location.origin : "https://play-fluent-ai.lovable.app";
 
-  const [tab, setTab] = useState<"embeds" | "ai" | "costs">("embeds");
+  const [tab, setTab] = useState<"embeds" | "analytics" | "costs" | "ai">("embeds");
 
   const signOut = async () => {
     await qc.cancelQueries();
