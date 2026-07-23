@@ -1,4 +1,6 @@
+// SPDX-License-Identifier: MIT
 import { createFileRoute } from "@tanstack/react-router";
+import { assertBuiltinAiAllowed, BYOK_MESSAGE } from "@/lib/aiBudget.server";
 
 // Speech-to-text proxy. Accepts multipart/form-data with a `file` field
 // (audio or short video) and streams the Lovable AI Gateway SSE response
@@ -10,10 +12,9 @@ export const Route = createFileRoute("/api/public/transcribe")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const key = process.env.LOVABLE_API_KEY;
-        if (!key) {
-          return new Response("Missing LOVABLE_API_KEY", { status: 500 });
-        }
+        let key: string;
+        try { key = assertBuiltinAiAllowed(); }
+        catch { return new Response(BYOK_MESSAGE, { status: 402 }); }
 
         let form: FormData;
         try {
