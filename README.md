@@ -320,7 +320,7 @@ Please open an issue first for large refactors so we can align on scope.
 
 ## 📄 License
 
-_No LICENSE file is currently present in the repository._ Add one before public release (MIT / Apache-2.0 recommended for open source).
+Released under the [MIT License](./LICENSE). You are free to use, modify, and distribute Plyrxio in commercial and non-commercial projects, provided the copyright notice is retained.
 
 ---
 
