@@ -62,7 +62,9 @@ export const DEFAULT_SUBTITLE_STYLE: SubtitleStyle = {
   position: "bottom",
   secondaryLang: "es",
   bgBlur: true,
+  delayMs: 0,
 };
+
 
 export const THEME_COLORS: Record<
   SubtitleTheme,
