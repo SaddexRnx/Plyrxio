@@ -87,9 +87,12 @@ function Dashboard() {
           <p className="mt-1 text-xs text-white/50">{trial?.trialActive ? "remaining on your free trial" : "your trial has expired"}</p>
         </section>
 
-        <div className="mb-5 flex gap-1 rounded-lg border border-white/10 bg-white/[0.03] p-1 text-sm">
+        <div className="mb-5 flex gap-1 rounded-lg border border-white/10 bg-white/[0.03] p-1 text-sm overflow-x-auto">
           <button onClick={() => setTab("embeds")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "embeds" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
-            <Boxes className="h-4 w-4" /> Embeds & Usage
+            <Boxes className="h-4 w-4" /> Embeds
+          </button>
+          <button onClick={() => setTab("analytics")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "analytics" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
+            <BarChart3 className="h-4 w-4" /> Analytics
           </button>
           <button onClick={() => setTab("costs")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "costs" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
             <Coins className="h-4 w-4" /> Costs
@@ -100,6 +103,7 @@ function Dashboard() {
         </div>
 
         {tab === "embeds" && <EmbedsTab origin={origin} />}
+        {tab === "analytics" && <AnalyticsTab />}
         {tab === "costs" && <CostsTab />}
         {tab === "ai" && (
           <>
