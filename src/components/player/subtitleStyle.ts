@@ -9,7 +9,9 @@ export type SubtitleStyle = {
   position: SubtitlePosition;
   secondaryLang: SubtitleLang;
   bgBlur: boolean;
+  delayMs: number; // -10000..+10000 subtitle time offset in ms; +ve = later
 };
+
 
 export const LANG_OPTIONS: { code: SubtitleLang; label: string }[] = [
   { code: "off", label: "Off" },
