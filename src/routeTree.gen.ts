@@ -20,7 +20,9 @@ import { Route as ApiPublicMediaProxyRouteImport } from './routes/api/public/med
 import { Route as ApiPublicEmbedResolveRouteImport } from './routes/api/public/embed-resolve'
 import { Route as ApiPublicEmbedCaptionsRouteImport } from './routes/api/public/embed-captions'
 import { Route as ApiPublicCustomAiRouteImport } from './routes/api/public/custom-ai'
+import { Route as ApiPublicV1TranslateRouteImport } from './routes/api/public/v1/translate'
 import { Route as ApiPublicHooksWorkerTickRouteImport } from './routes/api/public/hooks/worker-tick'
+import { Route as ApiPublicV1JobsIdRouteImport } from './routes/api/public/v1/jobs.$id'
 
 const EmbedRoute = EmbedRouteImport.update({
   id: '/embed',
@@ -76,12 +78,22 @@ const ApiPublicCustomAiRoute = ApiPublicCustomAiRouteImport.update({
   path: '/api/public/custom-ai',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicV1TranslateRoute = ApiPublicV1TranslateRouteImport.update({
+  id: '/api/public/v1/translate',
+  path: '/api/public/v1/translate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksWorkerTickRoute =
   ApiPublicHooksWorkerTickRouteImport.update({
     id: '/api/public/hooks/worker-tick',
     path: '/api/public/hooks/worker-tick',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1JobsIdRoute = ApiPublicV1JobsIdRouteImport.update({
+  id: '/api/public/v1/jobs/$id',
+  path: '/api/public/v1/jobs/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -95,6 +107,8 @@ export interface FileRoutesByFullPath {
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
   '/api/public/hooks/worker-tick': typeof ApiPublicHooksWorkerTickRoute
+  '/api/public/v1/translate': typeof ApiPublicV1TranslateRoute
+  '/api/public/v1/jobs/$id': typeof ApiPublicV1JobsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -108,6 +122,8 @@ export interface FileRoutesByTo {
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
   '/api/public/hooks/worker-tick': typeof ApiPublicHooksWorkerTickRoute
+  '/api/public/v1/translate': typeof ApiPublicV1TranslateRoute
+  '/api/public/v1/jobs/$id': typeof ApiPublicV1JobsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -123,6 +139,8 @@ export interface FileRoutesById {
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
   '/api/public/hooks/worker-tick': typeof ApiPublicHooksWorkerTickRoute
+  '/api/public/v1/translate': typeof ApiPublicV1TranslateRoute
+  '/api/public/v1/jobs/$id': typeof ApiPublicV1JobsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -138,6 +156,8 @@ export interface FileRouteTypes {
     | '/api/public/resolve-media'
     | '/api/public/transcribe'
     | '/api/public/hooks/worker-tick'
+    | '/api/public/v1/translate'
+    | '/api/public/v1/jobs/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -151,6 +171,8 @@ export interface FileRouteTypes {
     | '/api/public/resolve-media'
     | '/api/public/transcribe'
     | '/api/public/hooks/worker-tick'
+    | '/api/public/v1/translate'
+    | '/api/public/v1/jobs/$id'
   id:
     | '__root__'
     | '/'
@@ -165,6 +187,8 @@ export interface FileRouteTypes {
     | '/api/public/resolve-media'
     | '/api/public/transcribe'
     | '/api/public/hooks/worker-tick'
+    | '/api/public/v1/translate'
+    | '/api/public/v1/jobs/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -179,6 +203,8 @@ export interface RootRouteChildren {
   ApiPublicResolveMediaRoute: typeof ApiPublicResolveMediaRoute
   ApiPublicTranscribeRoute: typeof ApiPublicTranscribeRoute
   ApiPublicHooksWorkerTickRoute: typeof ApiPublicHooksWorkerTickRoute
+  ApiPublicV1TranslateRoute: typeof ApiPublicV1TranslateRoute
+  ApiPublicV1JobsIdRoute: typeof ApiPublicV1JobsIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -260,11 +286,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCustomAiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/translate': {
+      id: '/api/public/v1/translate'
+      path: '/api/public/v1/translate'
+      fullPath: '/api/public/v1/translate'
+      preLoaderRoute: typeof ApiPublicV1TranslateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/worker-tick': {
       id: '/api/public/hooks/worker-tick'
       path: '/api/public/hooks/worker-tick'
       fullPath: '/api/public/hooks/worker-tick'
       preLoaderRoute: typeof ApiPublicHooksWorkerTickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/jobs/$id': {
+      id: '/api/public/v1/jobs/$id'
+      path: '/api/public/v1/jobs/$id'
+      fullPath: '/api/public/v1/jobs/$id'
+      preLoaderRoute: typeof ApiPublicV1JobsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -293,6 +333,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicResolveMediaRoute: ApiPublicResolveMediaRoute,
   ApiPublicTranscribeRoute: ApiPublicTranscribeRoute,
   ApiPublicHooksWorkerTickRoute: ApiPublicHooksWorkerTickRoute,
+  ApiPublicV1TranslateRoute: ApiPublicV1TranslateRoute,
+  ApiPublicV1JobsIdRoute: ApiPublicV1JobsIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
