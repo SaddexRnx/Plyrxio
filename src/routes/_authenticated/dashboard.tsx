@@ -1,14 +1,15 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Copy, LogOut, Sparkles, Clock, Check, Eye, EyeOff, ExternalLink } from "lucide-react";
+import { LogOut, Sparkles, Clock, Eye, EyeOff, Boxes, Settings2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/landing/Logo";
 import { getMyTrial } from "@/lib/trial.functions";
 import { getMyAiSettings, saveMyAiSettings } from "@/lib/aiSettings.functions";
 import { OPENROUTER_FREE_MODELS, OPENROUTER_DEFAULTS, FEATURE_LABELS, type AiFeature } from "@/lib/customAi";
+import { EmbedsTab } from "@/components/dashboard/EmbedsTab";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
