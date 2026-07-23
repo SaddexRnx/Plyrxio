@@ -17,6 +17,16 @@ Plyrxio lets creators and website owners embed a modern AI video player into any
 
 ## 📸 Screenshots
 
+### Player
+
+| Player (ready state) | Player controls |
+| --- | --- |
+| ![Player](./docs/screenshots/player.png) | ![Player controls](./docs/screenshots/player-controls.png) |
+
+The player exposes (left → right on the controls row): captions on/off, subtitle styling, transcript panel, Talk-to-Video chat, AI summary, quality selector (up to Original / 4K), picture-in-picture, and fullscreen.
+
+### App
+
 | Landing | Docs |
 | --- | --- |
 | ![Landing](./docs/screenshots/landing.png) | ![Docs](./docs/screenshots/docs.png) |
@@ -182,6 +192,11 @@ Do **not** commit secrets. The Lovable Cloud secret store injects them into serv
 **Storage / cache** — `localStorage` (chat threads, extracted tracks, prefs), Supabase (`user_embed_tracks`, `user_ai_settings`, `embed_projects`, `api_keys`, `jobs`, `job_events`, `usage_events`).
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{
+  'primaryColor':'#1e293b','primaryTextColor':'#f8fafc','primaryBorderColor':'#38bdf8',
+  'lineColor':'#94a3b8','secondaryColor':'#0f172a','tertiaryColor':'#334155',
+  'fontSize':'16px'
+}}}%%
 flowchart TD
   U[Website Visitor] --> E[Plyrxio Embed iframe]
   E --> P[Player Container]
@@ -197,6 +212,13 @@ flowchart TD
   T --> C[(Cache: local + Supabase)]
   C --> D
 ```
+
+**Text fallback (if the diagram is hard to read):**
+
+1. Visitor loads the `<iframe>` → Player Container mounts.
+2. Subtitle Resolver checks: existing `<track>` cues → embedded tracks (ffmpeg.wasm) → user uploads → OCR (bitmap) → STT (last resort).
+3. Any track → optional AI Translation → rendered in the overlay.
+4. Results cached in `localStorage` and Supabase for reuse across sessions/devices.
 
 ---
 
@@ -298,7 +320,7 @@ Please open an issue first for large refactors so we can align on scope.
 
 ## 📄 License
 
-_No LICENSE file is currently present in the repository._ Add one before public release (MIT / Apache-2.0 recommended for open source).
+Released under the [MIT License](./LICENSE). You are free to use, modify, and distribute Plyrxio in commercial and non-commercial projects, provided the copyright notice is retained.
 
 ---
 
