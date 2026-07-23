@@ -7,6 +7,15 @@
 
 import type { FFmpeg } from "@ffmpeg/ffmpeg";
 import { parseSubtitleFile, type Cue } from "@/lib/captions";
+import {
+  FFMPEG_CONFIG,
+  coreAssetUrls,
+  workerAssetUrl,
+  initialDiagnostics,
+  actionableHint,
+  type FFmpegDiagnostics,
+  type CdnId,
+} from "@/lib/ffmpegConfig";
 
 export type EmbeddedTrack = {
   index: number;
@@ -42,51 +51,104 @@ export class ExtractError extends Error {
   }
 }
 
-const CORE_VERSION = "0.12.10";
-const FFMPEG_VERSION = "0.12.15";
-const CDN_BASES = [
-  `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${CORE_VERSION}/dist/umd`,
-  `https://unpkg.com/@ffmpeg/core@${CORE_VERSION}/dist/umd`,
-];
-const WORKER_URLS = [
-  `https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@${FFMPEG_VERSION}/dist/umd/814.ffmpeg.js`,
-  `https://unpkg.com/@ffmpeg/ffmpeg@${FFMPEG_VERSION}/dist/umd/814.ffmpeg.js`,
-];
+// ---------- Diagnostics store (observable) ----------
+let diagnostics: FFmpegDiagnostics = { ...initialDiagnostics };
+const diagListeners = new Set<(d: FFmpegDiagnostics) => void>();
+
+function setDiag(patch: Partial<FFmpegDiagnostics>) {
+  diagnostics = { ...diagnostics, ...patch };
+  for (const l of diagListeners) l(diagnostics);
+}
+export function getFFmpegDiagnostics(): FFmpegDiagnostics {
+  return diagnostics;
+}
+export function subscribeFFmpegDiagnostics(fn: (d: FFmpegDiagnostics) => void): () => void {
+  diagListeners.add(fn);
+  fn(diagnostics);
+  return () => diagListeners.delete(fn);
+}
+
+// ---------- CDN-switching fetch with recording ----------
+async function fetchWithCdnSwitch(
+  buildUrl: (base: string) => string,
+  mime: string,
+  toBlobURL: (u: string, m: string) => Promise<string>,
+  phase: "core" | "wasm" | "worker",
+  signal: AbortSignal,
+): Promise<{ url: string; cdn: CdnId }> {
+  const errors: string[] = [];
+  for (const cdn of FFMPEG_CONFIG.cdns) {
+    if (signal.aborted) throw new Error("aborted");
+    const src = buildUrl(cdn.base);
+    try {
+      const url = await toBlobURL(src, mime);
+      return { url, cdn: cdn.id };
+    } catch (e) {
+      errors.push(`${cdn.id}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  const message = `All CDNs failed for ${phase}. ${errors.join(" | ")}`;
+  setDiag({
+    lastError: { phase, message, hint: actionableHint(phase, message) },
+  });
+  throw new Error(message);
+}
 
 let ffmpegPromise: Promise<FFmpeg> | null = null;
 
-async function fetchBlobURL(urls: string[], mime: string, toBlobURL: (u: string, m: string) => Promise<string>) {
-  let lastErr: unknown;
-  for (const u of urls) {
+async function loadOnce(): Promise<FFmpeg> {
+  const started = performance.now();
+  setDiag({ status: "loading", attempts: diagnostics.attempts + 1, lastError: null });
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FFMPEG_CONFIG.loadTimeoutMs);
+  try {
+    const { FFmpeg } = await import("@ffmpeg/ffmpeg");
+    const { toBlobURL } = await import("@ffmpeg/util");
+    const ff = new FFmpeg();
+
+    const [core, wasm, worker] = await Promise.all([
+      fetchWithCdnSwitch((b) => coreAssetUrls(b).coreJs, "text/javascript", toBlobURL, "core", controller.signal),
+      fetchWithCdnSwitch((b) => coreAssetUrls(b).coreWasm, "application/wasm", toBlobURL, "wasm", controller.signal),
+      fetchWithCdnSwitch((b) => workerAssetUrl(b), "text/javascript", toBlobURL, "worker", controller.signal),
+    ]);
+
+    setDiag({ coreCdn: core.cdn, wasmCdn: wasm.cdn, workerCdn: worker.cdn, workerMode: "classWorker" });
+
     try {
-      return await toBlobURL(u, mime);
+      await ff.load({ coreURL: core.url, wasmURL: wasm.url, classWorkerURL: worker.url });
     } catch (e) {
-      lastErr = e;
+      const msg = e instanceof Error ? e.message : String(e);
+      setDiag({ lastError: { phase: "load", message: msg, hint: actionableHint("load", msg) } });
+      throw new Error(`ffmpeg load() failed: ${msg}`);
     }
+
+    // On-load self-check — trivial command to confirm the Worker responds.
+    try {
+      await ff.exec(["-version"]);
+      setDiag({ selfCheck: "ok" });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setDiag({
+        selfCheck: "failed",
+        lastError: { phase: "selfcheck", message: msg, hint: actionableHint("selfcheck", msg) },
+      });
+      throw new Error(`ffmpeg self-check failed: ${msg}`);
+    }
+
+    setDiag({ status: "ready", loadedAt: Date.now(), loadMs: Math.round(performance.now() - started) });
+    return ff;
+  } catch (e) {
+    setDiag({ status: "error" });
+    throw e;
+  } finally {
+    clearTimeout(timeout);
   }
-  throw lastErr instanceof Error ? lastErr : new Error("Failed to fetch asset");
 }
 
 async function getFFmpeg(): Promise<FFmpeg> {
   if (!ffmpegPromise) {
-    ffmpegPromise = (async () => {
-      const { FFmpeg } = await import("@ffmpeg/ffmpeg");
-      const { toBlobURL } = await import("@ffmpeg/util");
-      const ff = new FFmpeg();
-      const [coreURL, wasmURL, classWorkerURL] = await Promise.all([
-        fetchBlobURL(CDN_BASES.map((b) => `${b}/ffmpeg-core.js`), "text/javascript", toBlobURL),
-        fetchBlobURL(CDN_BASES.map((b) => `${b}/ffmpeg-core.wasm`), "application/wasm", toBlobURL),
-        fetchBlobURL(WORKER_URLS, "text/javascript", toBlobURL),
-      ]);
-      try {
-        await ff.load({ coreURL, wasmURL, classWorkerURL });
-      } catch (e) {
-        throw new Error(
-          `Failed to load ffmpeg-core. Check your internet connection or try again. (${e instanceof Error ? e.message : String(e)})`,
-        );
-      }
-      return ff;
-    })().catch((e) => {
+    ffmpegPromise = loadOnce().catch((e) => {
       ffmpegPromise = null;
       throw e;
     });
@@ -94,16 +156,47 @@ async function getFFmpeg(): Promise<FFmpeg> {
   return ffmpegPromise;
 }
 
-// Terminate the shared instance so a new call starts fresh. Called on cancel.
+// Terminate the shared instance so a new call starts fresh. Called on cancel
+// and by the Retry button.
 export async function resetFFmpeg() {
   const p = ffmpegPromise;
   ffmpegPromise = null;
+  setDiag({ status: "idle", selfCheck: "unknown" });
   if (!p) return;
   try {
     const ff = await p;
     ff.terminate();
   } catch {
     /* noop */
+  }
+}
+
+// One-click "Retry ffmpeg load" — resets state, forces a fresh load, and
+// runs the self-check. Returns the diagnostics snapshot after the attempt.
+export async function retryFFmpegLoad(): Promise<FFmpegDiagnostics> {
+  await resetFFmpeg();
+  try {
+    await getFFmpeg();
+  } catch {
+    /* diagnostics already captured */
+  }
+  return getFFmpegDiagnostics();
+}
+
+// Explicit self-check (used after retry from UI when caller only wants a status).
+export async function runFFmpegSelfCheck(): Promise<boolean> {
+  try {
+    const ff = await getFFmpeg();
+    await ff.exec(["-version"]);
+    setDiag({ selfCheck: "ok" });
+    return true;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    setDiag({
+      selfCheck: "failed",
+      lastError: { phase: "selfcheck", message: msg, hint: actionableHint("selfcheck", msg) },
+    });
+    return false;
   }
 }
 
