@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { LogOut, Clock, Eye, EyeOff, Boxes, Settings2, Coins, BarChart3 } from "lucide-react";
+import { LogOut, Clock, Eye, EyeOff, Boxes, Settings2, Coins, BarChart3, ListChecks, Code2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/landing/Logo";
 import { getMyTrial } from "@/lib/trial.functions";
@@ -12,6 +12,8 @@ import { OPENROUTER_FREE_MODELS, OPENROUTER_DEFAULTS, FEATURE_LABELS, type AiFea
 import { EmbedsTab } from "@/components/dashboard/EmbedsTab";
 import { CostsTab } from "@/components/dashboard/CostsTab";
 import { AnalyticsTab } from "@/components/dashboard/AnalyticsTab";
+import { JobsTab } from "@/components/dashboard/JobsTab";
+import { DeveloperTab } from "@/components/dashboard/DeveloperTab";
 
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -57,7 +59,7 @@ function Dashboard() {
   const countdown = useCountdown(trial?.trialExpiresAt);
   const origin = typeof window !== "undefined" ? window.location.origin : "https://play-fluent-ai.lovable.app";
 
-  const [tab, setTab] = useState<"embeds" | "analytics" | "costs" | "ai">("embeds");
+  const [tab, setTab] = useState<"embeds" | "analytics" | "jobs" | "costs" | "ai" | "dev">("embeds");
 
   const signOut = async () => {
     await qc.cancelQueries();
@@ -94,16 +96,23 @@ function Dashboard() {
           <button onClick={() => setTab("analytics")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "analytics" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
             <BarChart3 className="h-4 w-4" /> Analytics
           </button>
+          <button onClick={() => setTab("jobs")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "jobs" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
+            <ListChecks className="h-4 w-4" /> Jobs
+          </button>
           <button onClick={() => setTab("costs")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "costs" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
             <Coins className="h-4 w-4" /> Costs
           </button>
           <button onClick={() => setTab("ai")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "ai" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
             <Settings2 className="h-4 w-4" /> AI provider
           </button>
+          <button onClick={() => setTab("dev")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "dev" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
+            <Code2 className="h-4 w-4" /> Developer
+          </button>
         </div>
 
         {tab === "embeds" && <EmbedsTab origin={origin} />}
         {tab === "analytics" && <AnalyticsTab />}
+        {tab === "jobs" && <JobsTab />}
         {tab === "costs" && <CostsTab />}
         {tab === "ai" && (
           <>
@@ -115,6 +124,7 @@ function Dashboard() {
             <OpenRouterGuide />
           </>
         )}
+        {tab === "dev" && <DeveloperTab origin={origin} />}
 
       </main>
     </div>
