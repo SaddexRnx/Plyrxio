@@ -43,7 +43,7 @@ export async function logUsage(params: {
       event_type: params.eventType,
       quantity: params.quantity ?? 1,
       origin: params.origin ?? null,
-      metadata: params.metadata ?? {},
+      metadata: (params.metadata ?? {}) as never,
     });
     const bumps: Record<string, number> = {};
     if (params.eventType === "stt_minute") bumps._stt_minutes = params.quantity ?? 1;
