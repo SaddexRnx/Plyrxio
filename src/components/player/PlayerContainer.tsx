@@ -1253,6 +1253,7 @@ export function PlayerContainer({
         return;
       }
       if (ocrBusy) return;
+      lastFfmpegOpRef.current = () => { void runOcrBitmapTrack(track); };
       if (!duration || duration <= 0) {
         toast.error("Waiting for media duration — try again in a moment.");
         return;
