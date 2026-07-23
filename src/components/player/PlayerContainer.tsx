@@ -1947,6 +1947,58 @@ export function PlayerContainer({
                 Reads text subtitle streams already inside the file — no STT credits used. First run downloads the extractor (~30 MB, cached).
               </div>
 
+              {/* ffmpeg diagnostics + retry — only shown on error or after a successful load. */}
+              {ffDiag && (ffDiag.status === "error" || ffDiag.status === "ready" || ffDiag.status === "loading") && (
+                <div className="mt-2 rounded-lg border border-white/10 bg-black/30 p-2 text-[10px] text-white/60">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={
+                          "inline-block h-1.5 w-1.5 rounded-full " +
+                          (ffDiag.status === "ready"
+                            ? "bg-emerald-400"
+                            : ffDiag.status === "error"
+                            ? "bg-red-400"
+                            : "bg-amber-400 animate-pulse")
+                        }
+                      />
+                      <span className="font-medium text-white/80">
+                        ffmpeg {ffDiag.status}
+                        {ffDiag.status === "ready" && ffDiag.loadMs != null ? ` · ${ffDiag.loadMs}ms` : ""}
+                      </span>
+                    </div>
+                    {(ffDiag.status === "error" || ffDiag.selfCheck === "failed") && (
+                      <button
+                        onClick={() => void retryFfmpeg()}
+                        disabled={ffRetrying}
+                        className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] font-medium text-white transition hover:bg-white/15 disabled:opacity-50"
+                      >
+                        {ffRetrying ? "Retrying…" : "Retry ffmpeg load"}
+                      </button>
+                    )}
+                  </div>
+                  {(ffDiag.coreCdn || ffDiag.wasmCdn || ffDiag.workerCdn) && (
+                    <div className="mt-1 flex flex-wrap gap-1.5 text-[10px] text-white/55">
+                      <span>core: <b className="text-white/75">{ffDiag.coreCdn ?? "—"}</b></span>
+                      <span>wasm: <b className="text-white/75">{ffDiag.wasmCdn ?? "—"}</b></span>
+                      <span>worker: <b className="text-white/75">{ffDiag.workerCdn ?? "—"}</b></span>
+                      <span>mode: <b className="text-white/75">{ffDiag.workerMode}</b></span>
+                      <span>attempts: <b className="text-white/75">{ffDiag.attempts}</b></span>
+                    </div>
+                  )}
+                  {ffDiag.lastError && (
+                    <div className="mt-1 rounded-md border border-red-400/20 bg-red-500/5 p-1.5">
+                      <div className="text-[10px] text-red-300/90">
+                        <b>{ffDiag.lastError.phase}</b>: {ffDiag.lastError.message}
+                      </div>
+                      {ffDiag.lastError.hint && (
+                        <div className="mt-0.5 text-[10px] text-white/70">💡 {ffDiag.lastError.hint}</div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {embedBusy && (
                 <div className="mt-2">
                   <div className="mb-1 flex items-center justify-between text-[10px] text-white/60">
