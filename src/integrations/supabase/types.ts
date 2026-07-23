@@ -53,12 +53,116 @@ export type Database = {
         }
         Relationships: []
       }
+      job_events: {
+        Row: {
+          at: string
+          event: string
+          id: number
+          job_id: string
+          meta: Json
+        }
+        Insert: {
+          at?: string
+          event: string
+          id?: number
+          job_id: string
+          meta?: Json
+        }
+        Update: {
+          at?: string
+          event?: string
+          id?: number
+          job_id?: string
+          meta?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jobs: {
+        Row: {
+          attempts: number
+          created_at: string
+          dedupe_key: string | null
+          embed_project_id: string | null
+          error: string | null
+          id: string
+          locked_at: string | null
+          locked_by: string | null
+          max_attempts: number
+          payload: Json
+          priority: number
+          result: Json | null
+          run_after: string
+          status: string
+          type: string
+          updated_at: string
+          user_id: string | null
+          video_fingerprint: string | null
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string | null
+          embed_project_id?: string | null
+          error?: string | null
+          id?: string
+          locked_at?: string | null
+          locked_by?: string | null
+          max_attempts?: number
+          payload?: Json
+          priority?: number
+          result?: Json | null
+          run_after?: string
+          status?: string
+          type: string
+          updated_at?: string
+          user_id?: string | null
+          video_fingerprint?: string | null
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string | null
+          embed_project_id?: string | null
+          error?: string | null
+          id?: string
+          locked_at?: string | null
+          locked_by?: string | null
+          max_attempts?: number
+          payload?: Json
+          priority?: number
+          result?: Json | null
+          run_after?: string
+          status?: string
+          type?: string
+          updated_at?: string
+          user_id?: string | null
+          video_fingerprint?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jobs_embed_project_id_fkey"
+            columns: ["embed_project_id"]
+            isOneToOne: false
+            referencedRelation: "embed_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
           display_name: string | null
           email: string | null
           id: string
+          plan: Database["public"]["Enums"]["app_plan"]
           trial_expires_at: string
           trial_started_at: string
           updated_at: string
@@ -68,6 +172,7 @@ export type Database = {
           display_name?: string | null
           email?: string | null
           id: string
+          plan?: Database["public"]["Enums"]["app_plan"]
           trial_expires_at?: string
           trial_started_at?: string
           updated_at?: string
@@ -77,6 +182,7 @@ export type Database = {
           display_name?: string | null
           email?: string | null
           id?: string
+          plan?: Database["public"]["Enums"]["app_plan"]
           trial_expires_at?: string
           trial_started_at?: string
           updated_at?: string
@@ -231,6 +337,35 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_jobs: {
+        Args: { _limit?: number; _worker_id: string }
+        Returns: {
+          attempts: number
+          created_at: string
+          dedupe_key: string | null
+          embed_project_id: string | null
+          error: string | null
+          id: string
+          locked_at: string | null
+          locked_by: string | null
+          max_attempts: number
+          payload: Json
+          priority: number
+          result: Json | null
+          run_after: string
+          status: string
+          type: string
+          updated_at: string
+          user_id: string | null
+          video_fingerprint: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "jobs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       increment_quota: {
         Args: {
           _ai_chat_requests?: number
@@ -243,7 +378,7 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      app_plan: "free" | "pro" | "enterprise"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -370,6 +505,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_plan: ["free", "pro", "enterprise"],
+    },
   },
 } as const
