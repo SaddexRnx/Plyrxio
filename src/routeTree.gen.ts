@@ -16,6 +16,8 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LegalTermsRouteImport } from './routes/legal.terms'
+import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
+import { Route as LegalDmcaRouteImport } from './routes/legal.dmca'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as ApiPublicTranscribeRouteImport } from './routes/api/public/transcribe'
 import { Route as ApiPublicResolveMediaRouteImport } from './routes/api/public/resolve-media'
@@ -59,6 +61,16 @@ const IndexRoute = IndexRouteImport.update({
 const LegalTermsRoute = LegalTermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => LegalRoute,
+} as any)
+const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => LegalRoute,
+} as any)
+const LegalDmcaRoute = LegalDmcaRouteImport.update({
+  id: '/dmca',
+  path: '/dmca',
   getParentRoute: () => LegalRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -120,6 +132,8 @@ export interface FileRoutesByFullPath {
   '/embed': typeof EmbedRoute
   '/legal': typeof LegalRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/legal/dmca': typeof LegalDmcaRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
@@ -138,6 +152,8 @@ export interface FileRoutesByTo {
   '/embed': typeof EmbedRoute
   '/legal': typeof LegalRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/legal/dmca': typeof LegalDmcaRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
@@ -158,6 +174,8 @@ export interface FileRoutesById {
   '/embed': typeof EmbedRoute
   '/legal': typeof LegalRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/legal/dmca': typeof LegalDmcaRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
@@ -178,6 +196,8 @@ export interface FileRouteTypes {
     | '/embed'
     | '/legal'
     | '/dashboard'
+    | '/legal/dmca'
+    | '/legal/privacy'
     | '/legal/terms'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
@@ -196,6 +216,8 @@ export interface FileRouteTypes {
     | '/embed'
     | '/legal'
     | '/dashboard'
+    | '/legal/dmca'
+    | '/legal/privacy'
     | '/legal/terms'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
@@ -215,6 +237,8 @@ export interface FileRouteTypes {
     | '/embed'
     | '/legal'
     | '/_authenticated/dashboard'
+    | '/legal/dmca'
+    | '/legal/privacy'
     | '/legal/terms'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
@@ -294,6 +318,20 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/legal/terms'
       preLoaderRoute: typeof LegalTermsRouteImport
+      parentRoute: typeof LegalRoute
+    }
+    '/legal/privacy': {
+      id: '/legal/privacy'
+      path: '/privacy'
+      fullPath: '/legal/privacy'
+      preLoaderRoute: typeof LegalPrivacyRouteImport
+      parentRoute: typeof LegalRoute
+    }
+    '/legal/dmca': {
+      id: '/legal/dmca'
+      path: '/dmca'
+      fullPath: '/legal/dmca'
+      preLoaderRoute: typeof LegalDmcaRouteImport
       parentRoute: typeof LegalRoute
     }
     '/_authenticated/dashboard': {
@@ -381,10 +419,14 @@ const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 interface LegalRouteChildren {
+  LegalDmcaRoute: typeof LegalDmcaRoute
+  LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalTermsRoute: typeof LegalTermsRoute
 }
 
 const LegalRouteChildren: LegalRouteChildren = {
+  LegalDmcaRoute: LegalDmcaRoute,
+  LegalPrivacyRoute: LegalPrivacyRoute,
   LegalTermsRoute: LegalTermsRoute,
 }
 
