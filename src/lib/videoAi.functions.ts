@@ -32,6 +32,7 @@ const SummarizeInput = z.object({
 export const summarizeVideo = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => SummarizeInput.parse(data))
   .handler(async ({ data }) => {
+    await assertPublicAiRateLimit("summarize", { limit: 10, windowMs: 60_000 });
     const key = assertBuiltinAiAllowed();
     const gateway = createLovableAiGatewayProvider(key);
     const transcript = formatTranscript(data.cues);
