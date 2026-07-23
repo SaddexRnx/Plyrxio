@@ -1039,6 +1039,7 @@ export function PlayerContainer({
   const runDetectEmbedded = useCallback(
     async (silentIfNone = false) => {
       if (embedBusy) return;
+      lastFfmpegOpRef.current = () => { void runDetectEmbedded(silentIfNone); };
       const key = src ?? "";
 
       // Cached result — reuse without touching ffmpeg.
