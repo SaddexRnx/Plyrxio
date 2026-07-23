@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as LegalRouteImport } from './routes/legal'
 import { Route as EmbedRouteImport } from './routes/embed'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -25,6 +26,11 @@ import { Route as ApiPublicV1TranslateRouteImport } from './routes/api/public/v1
 import { Route as ApiPublicHooksWorkerTickRouteImport } from './routes/api/public/hooks/worker-tick'
 import { Route as ApiPublicV1JobsIdRouteImport } from './routes/api/public/v1/jobs.$id'
 
+const LegalRoute = LegalRouteImport.update({
+  id: '/legal',
+  path: '/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmbedRoute = EmbedRouteImport.update({
   id: '/embed',
   path: '/embed',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/docs': typeof DocsRoute
   '/embed': typeof EmbedRoute
+  '/legal': typeof LegalRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/docs': typeof DocsRoute
   '/embed': typeof EmbedRoute
+  '/legal': typeof LegalRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/docs': typeof DocsRoute
   '/embed': typeof EmbedRoute
+  '/legal': typeof LegalRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/custom-ai': typeof ApiPublicCustomAiRoute
   '/api/public/embed-captions': typeof ApiPublicEmbedCaptionsRoute
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/docs'
     | '/embed'
+    | '/legal'
     | '/dashboard'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
@@ -174,6 +184,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/docs'
     | '/embed'
+    | '/legal'
     | '/dashboard'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
@@ -191,6 +202,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/docs'
     | '/embed'
+    | '/legal'
     | '/_authenticated/dashboard'
     | '/api/public/custom-ai'
     | '/api/public/embed-captions'
@@ -209,6 +221,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   DocsRoute: typeof DocsRoute
   EmbedRoute: typeof EmbedRoute
+  LegalRoute: typeof LegalRoute
   ApiPublicCustomAiRoute: typeof ApiPublicCustomAiRoute
   ApiPublicEmbedCaptionsRoute: typeof ApiPublicEmbedCaptionsRoute
   ApiPublicEmbedResolveRoute: typeof ApiPublicEmbedResolveRoute
@@ -222,6 +235,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/legal': {
+      id: '/legal'
+      path: '/legal'
+      fullPath: '/legal'
+      preLoaderRoute: typeof LegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/embed': {
       id: '/embed'
       path: '/embed'
@@ -347,6 +367,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   DocsRoute: DocsRoute,
   EmbedRoute: EmbedRoute,
+  LegalRoute: LegalRoute,
   ApiPublicCustomAiRoute: ApiPublicCustomAiRoute,
   ApiPublicEmbedCaptionsRoute: ApiPublicEmbedCaptionsRoute,
   ApiPublicEmbedResolveRoute: ApiPublicEmbedResolveRoute,
