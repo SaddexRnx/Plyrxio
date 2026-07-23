@@ -20,6 +20,7 @@ import { Route as ApiPublicMediaProxyRouteImport } from './routes/api/public/med
 import { Route as ApiPublicEmbedResolveRouteImport } from './routes/api/public/embed-resolve'
 import { Route as ApiPublicEmbedCaptionsRouteImport } from './routes/api/public/embed-captions'
 import { Route as ApiPublicCustomAiRouteImport } from './routes/api/public/custom-ai'
+import { Route as ApiPublicHooksWorkerTickRouteImport } from './routes/api/public/hooks/worker-tick'
 
 const EmbedRoute = EmbedRouteImport.update({
   id: '/embed',
@@ -75,6 +76,12 @@ const ApiPublicCustomAiRoute = ApiPublicCustomAiRouteImport.update({
   path: '/api/public/custom-ai',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksWorkerTickRoute =
+  ApiPublicHooksWorkerTickRouteImport.update({
+    id: '/api/public/hooks/worker-tick',
+    path: '/api/public/hooks/worker-tick',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
+  '/api/public/hooks/worker-tick': typeof ApiPublicHooksWorkerTickRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -99,6 +107,7 @@ export interface FileRoutesByTo {
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
+  '/api/public/hooks/worker-tick': typeof ApiPublicHooksWorkerTickRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -113,6 +122,7 @@ export interface FileRoutesById {
   '/api/public/media-proxy': typeof ApiPublicMediaProxyRoute
   '/api/public/resolve-media': typeof ApiPublicResolveMediaRoute
   '/api/public/transcribe': typeof ApiPublicTranscribeRoute
+  '/api/public/hooks/worker-tick': typeof ApiPublicHooksWorkerTickRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/api/public/media-proxy'
     | '/api/public/resolve-media'
     | '/api/public/transcribe'
+    | '/api/public/hooks/worker-tick'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -139,6 +150,7 @@ export interface FileRouteTypes {
     | '/api/public/media-proxy'
     | '/api/public/resolve-media'
     | '/api/public/transcribe'
+    | '/api/public/hooks/worker-tick'
   id:
     | '__root__'
     | '/'
@@ -152,6 +164,7 @@ export interface FileRouteTypes {
     | '/api/public/media-proxy'
     | '/api/public/resolve-media'
     | '/api/public/transcribe'
+    | '/api/public/hooks/worker-tick'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -165,6 +178,7 @@ export interface RootRouteChildren {
   ApiPublicMediaProxyRoute: typeof ApiPublicMediaProxyRoute
   ApiPublicResolveMediaRoute: typeof ApiPublicResolveMediaRoute
   ApiPublicTranscribeRoute: typeof ApiPublicTranscribeRoute
+  ApiPublicHooksWorkerTickRoute: typeof ApiPublicHooksWorkerTickRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -246,6 +260,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCustomAiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/worker-tick': {
+      id: '/api/public/hooks/worker-tick'
+      path: '/api/public/hooks/worker-tick'
+      fullPath: '/api/public/hooks/worker-tick'
+      preLoaderRoute: typeof ApiPublicHooksWorkerTickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -271,6 +292,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMediaProxyRoute: ApiPublicMediaProxyRoute,
   ApiPublicResolveMediaRoute: ApiPublicResolveMediaRoute,
   ApiPublicTranscribeRoute: ApiPublicTranscribeRoute,
+  ApiPublicHooksWorkerTickRoute: ApiPublicHooksWorkerTickRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
