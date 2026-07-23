@@ -46,16 +46,19 @@ import {
   analyzeCueTiming,
   fixCueTiming,
 } from "@/lib/captions";
-import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
+import { cuesToSrt, cuesToVtt, cuesToBilingualVtt, downloadTextFile } from "@/lib/subtitleExport";
 import {
   extractEmbeddedSubtitles,
   readHtml5TextTracks,
   resetFFmpeg,
+  ocrBitmapTrack,
   ExtractError,
   type EmbeddedTrack,
   type BitmapTrack,
 } from "@/lib/ffmpegExtract";
 import { loadPersistedEmbedCache, persistEmbedCacheEntry } from "@/lib/embedTrackCache";
+import { getMyEmbedTracks, saveMyEmbedTracks } from "@/lib/embedTracksServer.functions";
+import { supabase } from "@/integrations/supabase/client";
 import {
   loadGlossary,
   saveGlossary,
