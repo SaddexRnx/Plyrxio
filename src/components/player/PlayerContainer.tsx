@@ -1025,6 +1025,29 @@ export function PlayerContainer({
         return;
       }
 
+      // Try the signed-in server cache before spinning up ffmpeg. Blob URLs
+      // are per-session so we still skip the network for those.
+      if (key && !key.startsWith("blob:") && !key.startsWith("data:")) {
+        try {
+          const { data: session } = await supabase.auth.getSession();
+          if (session.session) {
+            const res = await fetchServerTracks({ data: { sourceKey: key } });
+            if (res.hit) {
+              embedCacheRef.current.set(key, { tracks: res.tracks, bitmap: res.bitmap });
+              persistEmbedCacheEntry(key, { tracks: res.tracks, bitmap: res.bitmap });
+              setEmbedTracks(res.tracks);
+              setBitmapTracks(res.bitmap);
+              setEmbedDetected(true);
+              if (res.tracks.length > 0) applyEmbedTrack(res.tracks[0]);
+              else if (!silentIfNone) toast.info("No text subtitle tracks (from cloud cache)");
+              return;
+            }
+          }
+        } catch {
+          /* fall through to local extraction */
+        }
+      }
+
       // Zero-cost path: HTML5 <track> already parsed by the browser.
       const v = videoRef.current;
       const html5 = v ? readHtml5TextTracks(v) : [];
@@ -1032,10 +1055,7 @@ export function PlayerContainer({
         setEmbedTracks(html5);
         setBitmapTracks([]);
         setEmbedDetected(true);
-        if (key) {
-          embedCacheRef.current.set(key, { tracks: html5, bitmap: [] });
-          persistEmbedCacheEntry(key, { tracks: html5, bitmap: [] });
-        }
+        if (key) void persistExtractResult(key, { tracks: html5, bitmap: [] });
         applyEmbedTrack(html5[0]);
         return;
       }
@@ -1057,10 +1077,7 @@ export function PlayerContainer({
         });
         setEmbedTracks(tracks);
         setBitmapTracks(bitmap);
-        if (key) {
-          embedCacheRef.current.set(key, { tracks, bitmap });
-          persistEmbedCacheEntry(key, { tracks, bitmap });
-        }
+        if (key) void persistExtractResult(key, { tracks, bitmap });
         if (tracks.length > 0) applyEmbedTrack(tracks[0]);
       } catch (err) {
         if (err instanceof ExtractError) {
@@ -1071,18 +1088,12 @@ export function PlayerContainer({
             const bmp = err.bitmap ?? [];
             setBitmapTracks(bmp);
             setEmbedTracks([]);
-            if (key) {
-              embedCacheRef.current.set(key, { tracks: [], bitmap: bmp });
-              persistEmbedCacheEntry(key, { tracks: [], bitmap: bmp });
-            }
+            if (key) void persistExtractResult(key, { tracks: [], bitmap: bmp });
             toast.warning("Only bitmap subtitles found", {
-              description: "PGS/VobSub can't be decoded here. Use STT or upload a .srt/.vtt.",
+              description: "Run OCR below to convert them, or use STT / upload a .srt/.vtt.",
             });
           } else if (err.code === "no-tracks") {
-            if (key) {
-              embedCacheRef.current.set(key, { tracks: [], bitmap: [] });
-              persistEmbedCacheEntry(key, { tracks: [], bitmap: [] });
-            }
+            if (key) void persistExtractResult(key, { tracks: [], bitmap: [] });
             if (!silentIfNone) toast.info("No embedded subtitle tracks in this file");
           } else {
             toast.error("Extraction failed", { description: err.message });
@@ -1101,7 +1112,7 @@ export function PlayerContainer({
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
-    [src, embedBusy, applyEmbedTrack],
+    [src, embedBusy, applyEmbedTrack, persistExtractResult, fetchServerTracks],
   );
 
   // Reset per-source UI state when the source changes.
