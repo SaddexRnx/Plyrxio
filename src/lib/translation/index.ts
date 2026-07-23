@@ -35,9 +35,9 @@ export async function translateCuesWithProvider(
   if (cues.length === 0) {
     return { cues: [], provider: "lovable-gemini", usage: { tokensIn: 0, tokensOut: 0, estimatedCredits: 0 } };
   }
-  const glossaryLines = opts.glossary
-    ? Object.entries(opts.glossary).map(([src, tgt]) => `- ${src} → ${tgt}`).join("\n")
-    : "";
+  const glossaryEntries = opts.glossary
+    ? Object.entries(opts.glossary).map(([source, target]) => ({ source, target }))
+    : undefined;
 
   const out: SubtitleCue[] = [];
   let tokensIn = 0, tokensOut = 0;
@@ -45,29 +45,29 @@ export async function translateCuesWithProvider(
   for (let i = 0; i < cues.length; i += BATCH_SIZE) {
     if (opts.signal?.aborted) throw new DOMException("Aborted", "AbortError");
     const batch = cues.slice(i, i + BATCH_SIZE);
-    const texts = batch.map(c => c.text);
+    const texts = batch.map((c) => c.text);
 
     let translated: string[];
     try {
-      const res = await gatewayTranslateCues({
-        data: { texts, targetLang: opts.to, sourceLang: opts.from, glossary: glossaryLines || undefined },
+      const res = await translateLines({
+        data: { lines: texts, targetLang: opts.to, targetLabel: opts.to, sourceLang: opts.from, glossary: glossaryEntries },
       });
-      translated = res.translations ?? [];
+      translated = res.lines ?? [];
       if (translated.length !== batch.length) throw new Error("Length mismatch");
-      tokensIn  += estTokens(texts.join("\n") + glossaryLines);
+      tokensIn  += estTokens(texts.join("\n"));
       tokensOut += estTokens(translated.join("\n"));
     } catch {
-      // Per-cue fallback preserves ordering and never returns a wrong-length batch.
       translated = [];
       for (const t of texts) {
         try {
-          const r = await gatewayTranslateCues({ data: { texts: [t], targetLang: opts.to, sourceLang: opts.from } });
-          translated.push(r.translations?.[0] ?? t);
+          const r = await translateLines({ data: { lines: [t], targetLang: opts.to, targetLabel: opts.to, sourceLang: opts.from } });
+          translated.push(r.lines?.[0] ?? t);
           tokensIn  += estTokens(t);
-          tokensOut += estTokens(r.translations?.[0] ?? t);
+          tokensOut += estTokens(r.lines?.[0] ?? t);
         } catch { translated.push(t); }
       }
     }
+
 
     batch.forEach((c, k) => out.push({
       ...c,
