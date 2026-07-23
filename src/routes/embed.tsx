@@ -9,7 +9,7 @@ import { getLocalMedia, setLocalMedia, type LocalMedia } from "@/lib/localMedia"
 import { FileVideo, Link2, Play } from "lucide-react";
 
 export const Route = createFileRoute("/embed")({
-  validateSearch: (s: Record<string, unknown>): SubtitleStyleParams & { k?: string; src?: string; title?: string } => ({
+  validateSearch: (s: Record<string, unknown>): SubtitleStyleParams & { k?: string; id?: string; src?: string; title?: string } => ({
     ccSize: s.ccSize as SubtitleStyleParams["ccSize"],
     ccTheme: s.ccTheme as string | undefined,
     ccBg: s.ccBg as SubtitleStyleParams["ccBg"],
@@ -19,6 +19,7 @@ export const Route = createFileRoute("/embed")({
     bgOpacity: s.bgOpacity as SubtitleStyleParams["bgOpacity"],
     position: s.position as string | undefined,
     k: typeof s.k === "string" ? s.k : undefined,
+    id: typeof s.id === "string" ? s.id : undefined,
     src: typeof s.src === "string" ? s.src : undefined,
     title: typeof s.title === "string" ? s.title : undefined,
   }),
