@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { LogOut, Sparkles, Clock, Eye, EyeOff, Boxes, Settings2 } from "lucide-react";
+import { LogOut, Clock, Eye, EyeOff, Boxes, Settings2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/landing/Logo";
 import { getMyTrial } from "@/lib/trial.functions";
