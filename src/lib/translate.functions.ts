@@ -25,6 +25,7 @@ const Input = z.object({
 export const translateLines = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => Input.parse(data))
   .handler(async ({ data }) => {
+    await assertPublicAiRateLimit("translate", { limit: 30, windowMs: 60_000 });
     const key = assertBuiltinAiAllowed();
 
     const gateway = createLovableAiGatewayProvider(key);
