@@ -3,6 +3,15 @@ import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { Logo } from "@/components/landing/Logo";
 
 export const Route = createFileRoute("/legal")({
+  head: () => ({
+    meta: [
+      { title: "Legal — Plyrxio" },
+      { name: "description", content: "Plyrxio legal policies: terms of service, privacy policy, and DMCA takedown procedure." },
+      { property: "og:title", content: "Legal — Plyrxio" },
+      { property: "og:description", content: "Terms, privacy, and DMCA policies for the Plyrxio beta." },
+      { property: "og:url", content: "https://play-fluent-ai.lovable.app/legal" },
+    ],
+  }),
   component: LegalLayout,
 });
 

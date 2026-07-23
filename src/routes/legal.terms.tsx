@@ -8,7 +8,9 @@ export const Route = createFileRoute("/legal/terms")({
       { name: "description", content: "Plyrxio beta terms of service: acceptable use, trial terms, disclaimers, and account rules." },
       { property: "og:title", content: "Plyrxio — Terms of Service" },
       { property: "og:description", content: "Terms governing the Plyrxio beta service." },
+      { property: "og:url", content: "https://play-fluent-ai.lovable.app/legal/terms" },
     ],
+    links: [{ rel: "canonical", href: "https://play-fluent-ai.lovable.app/legal/terms" }],
   }),
   component: Terms,
 });
