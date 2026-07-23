@@ -65,9 +65,10 @@ export const browserWhisperProvider: SttProvider = {
       endTime: c.timestamp[1] ?? (c.timestamp[0] ?? 0) + 2,
       text: c.text.trim(),
       language: opts.language ?? "auto",
-      source: "browser_ai",
+      source: "browser_ai" as const,
       confidence: 0.85,
-    })).filter(c => c.text.length > 0);
+    })).filter((c) => c.text.length > 0);
+
 
     return {
       cues,
