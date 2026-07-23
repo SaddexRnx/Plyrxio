@@ -53,9 +53,12 @@ import {
   resetFFmpeg,
   ocrBitmapTrack,
   ExtractError,
+  subscribeFFmpegDiagnostics,
+  retryFFmpegLoad,
   type EmbeddedTrack,
   type BitmapTrack,
 } from "@/lib/ffmpegExtract";
+import type { FFmpegDiagnostics } from "@/lib/ffmpegConfig";
 import { loadPersistedEmbedCache, persistEmbedCacheEntry } from "@/lib/embedTrackCache";
 import { getMyEmbedTracks, saveMyEmbedTracks } from "@/lib/embedTracksServer.functions";
 import { supabase } from "@/integrations/supabase/client";
