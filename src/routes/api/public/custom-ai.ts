@@ -143,7 +143,7 @@ export const Route = createFileRoute("/api/public/custom-ai")({
             try { input = { ...input, apiKey: decryptFor("AI_KEY_SECRET", settings.api_key_encrypted), baseUrl: settings.base_url ?? input.baseUrl }; }
             catch { return handledError("Failed to unlock AI key.", 500); }
 
-            usageMeta = { userId, embedProjectId, plan };
+            void embedProjectId; void plan;
             void logUsage({ userId, embedProjectId, eventType: "ai_chat", origin: originHost });
           }
           completionUrl(input.baseUrl);
