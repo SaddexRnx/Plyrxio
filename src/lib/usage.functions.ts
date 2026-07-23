@@ -11,8 +11,8 @@ export const getMyUsage = createServerFn({ method: "GET" })
         .select("stt_minutes, translation_requests, ai_chat_requests, embed_loads, period_start")
         .eq("user_id", context.userId).eq("period_start", period.toISOString().slice(0, 10)).maybeSingle(),
       context.supabase.from("usage_events")
-        .select("event_type, quantity, origin, created_at, embed_project_id")
-        .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(20),
+        .select("event_type, quantity, origin, created_at, embed_project_id, metadata")
+        .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(50),
     ]);
     return {
       period: period.toISOString().slice(0, 10),
@@ -26,3 +26,37 @@ export const getMyUsage = createServerFn({ method: "GET" })
       recent: recent ?? [],
     };
   });
+
+/** 30-day cost + provider breakdown from usage_events.metadata. */
+export const getMyUsageCosts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    const { data } = await context.supabase.from("usage_events")
+      .select("event_type, quantity, metadata, created_at")
+      .eq("user_id", context.userId).gte("created_at", since);
+    const rows = data ?? [];
+    const byProvider = new Map<string, { events: number; sttMinutes: number; tokensIn: number; tokensOut: number; credits: number }>();
+    let totalCredits = 0, totalSttMinutes = 0, totalTokensIn = 0, totalTokensOut = 0;
+    for (const r of rows) {
+      const meta = (r.metadata ?? {}) as { provider?: string; tokens_in?: number; tokens_out?: number; credits?: number };
+      const provider = meta.provider ?? (r.event_type === "stt_minute" ? "server-lovable" : "lovable-gemini");
+      const bucket = byProvider.get(provider) ?? { events: 0, sttMinutes: 0, tokensIn: 0, tokensOut: 0, credits: 0 };
+      bucket.events += 1;
+      bucket.credits += Number(meta.credits ?? 0);
+      bucket.tokensIn += Number(meta.tokens_in ?? 0);
+      bucket.tokensOut += Number(meta.tokens_out ?? 0);
+      if (r.event_type === "stt_minute") bucket.sttMinutes += Number(r.quantity ?? 0);
+      byProvider.set(provider, bucket);
+      totalCredits += Number(meta.credits ?? 0);
+      totalTokensIn += Number(meta.tokens_in ?? 0);
+      totalTokensOut += Number(meta.tokens_out ?? 0);
+      if (r.event_type === "stt_minute") totalSttMinutes += Number(r.quantity ?? 0);
+    }
+    return {
+      windowDays: 30,
+      totals: { credits: totalCredits, sttMinutes: totalSttMinutes, tokensIn: totalTokensIn, tokensOut: totalTokensOut },
+      providers: Array.from(byProvider.entries()).map(([id, v]) => ({ id, ...v })),
+    };
+  });
+

@@ -3,13 +3,15 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { LogOut, Clock, Eye, EyeOff, Boxes, Settings2 } from "lucide-react";
+import { LogOut, Clock, Eye, EyeOff, Boxes, Settings2, Coins } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/landing/Logo";
 import { getMyTrial } from "@/lib/trial.functions";
 import { getMyAiSettings, saveMyAiSettings } from "@/lib/aiSettings.functions";
 import { OPENROUTER_FREE_MODELS, OPENROUTER_DEFAULTS, FEATURE_LABELS, type AiFeature } from "@/lib/customAi";
 import { EmbedsTab } from "@/components/dashboard/EmbedsTab";
+import { CostsTab } from "@/components/dashboard/CostsTab";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -54,7 +56,7 @@ function Dashboard() {
   const countdown = useCountdown(trial?.trialExpiresAt);
   const origin = typeof window !== "undefined" ? window.location.origin : "https://play-fluent-ai.lovable.app";
 
-  const [tab, setTab] = useState<"embeds" | "ai">("embeds");
+  const [tab, setTab] = useState<"embeds" | "ai" | "costs">("embeds");
 
   const signOut = async () => {
     await qc.cancelQueries();
@@ -88,12 +90,16 @@ function Dashboard() {
           <button onClick={() => setTab("embeds")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "embeds" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
             <Boxes className="h-4 w-4" /> Embeds & Usage
           </button>
+          <button onClick={() => setTab("costs")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "costs" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
+            <Coins className="h-4 w-4" /> Costs
+          </button>
           <button onClick={() => setTab("ai")} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "ai" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}>
             <Settings2 className="h-4 w-4" /> AI provider
           </button>
         </div>
 
         {tab === "embeds" && <EmbedsTab origin={origin} />}
+        {tab === "costs" && <CostsTab />}
         {tab === "ai" && (
           <>
             <AiSettingsCard settings={settings} onSave={async (payload) => {
@@ -104,6 +110,7 @@ function Dashboard() {
             <OpenRouterGuide />
           </>
         )}
+
       </main>
     </div>
   );
