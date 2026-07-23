@@ -86,24 +86,65 @@ export const Route = createFileRoute("/api/public/custom-ai")({
           json({ ok: false, error: message, upstreamStatus });
 
         let input: z.infer<typeof InputSchema>;
+        let usageMeta: { userId: string; embedProjectId: string | null; plan: "free" | "pro" | "business" } | null = null;
         try {
           input = InputSchema.parse(await request.json());
-          // Embed-mode passthrough: swap `__embed:<token>` for the real API key
-          // stored server-side against the user that owns this embed token.
-          if (input.apiKey.startsWith("__embed:")) {
-            const token = input.apiKey.slice("__embed:".length);
-            const { decodeEmbedToken, decryptFor } = await import("@/lib/crypto.server");
-            const decoded = decodeEmbedToken(token);
-            if (!decoded) return handledError("Invalid embed key.", 401);
+          // Two proxied modes:
+          //   __embed:<token>       — legacy trial token (backwards compat)
+          //   __embed_id:<pub_xxxx> — new domain-locked embed project id
+          if (input.apiKey.startsWith("__embed_id:") || input.apiKey.startsWith("__embed:")) {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            let userId: string | null = null;
+            let embedProjectId: string | null = null;
+            let allowedDomains: string[] = [];
+            let status = "active";
+            let plan: "free" | "pro" | "business" = "free";
+
+            if (input.apiKey.startsWith("__embed_id:")) {
+              const pubId = input.apiKey.slice("__embed_id:".length);
+              const { data } = await supabaseAdmin.from("embed_projects")
+                .select("id, user_id, allowed_domains, status, plan").eq("public_embed_id", pubId).maybeSingle();
+              if (!data) return handledError("Unknown embed id.", 404);
+              userId = data.user_id;
+              embedProjectId = data.id;
+              allowedDomains = (data.allowed_domains as string[]) ?? [];
+              status = data.status;
+              plan = data.plan as "free" | "pro" | "business";
+            } else {
+              const token = input.apiKey.slice("__embed:".length);
+              const { decodeEmbedToken } = await import("@/lib/crypto.server");
+              const decoded = decodeEmbedToken(token);
+              if (!decoded) return handledError("Invalid embed key.", 401);
+              userId = decoded.userId;
+            }
+            if (status !== "active") return handledError("Embed disabled.", 403);
+
+            // Domain check
+            const { hostFromHeaders, rateLimit, checkQuota, logUsage } = await import("@/lib/usage.server");
+            const { originAllowed } = await import("@/lib/quotas");
+            const originHost = hostFromHeaders(request.headers);
+            if (allowedDomains.length > 0 && originHost && !originAllowed(originHost, allowedDomains)) {
+              return handledError(`Origin ${originHost} not allowed.`, 403);
+            }
+            // Per-user AI rate limit (30 req / minute)
+            const rl = rateLimit(`ai:${userId}`, { limit: 30, windowMs: 60_000 });
+            if (!rl.ok) return handledError("Rate limit exceeded — try again shortly.", 429);
+            // Quota check (assume 1 chat unit)
+            const q = await checkQuota(userId, plan, { ai_chat: 1 });
+            if (!q.ok) return handledError(q.reason, 429);
+
             const [{ data: profile }, { data: settings }] = await Promise.all([
-              supabaseAdmin.from("profiles").select("trial_expires_at").eq("id", decoded.userId).maybeSingle(),
-              supabaseAdmin.from("user_ai_settings").select("api_key_encrypted, base_url").eq("user_id", decoded.userId).maybeSingle(),
+              supabaseAdmin.from("profiles").select("trial_expires_at").eq("id", userId).maybeSingle(),
+              supabaseAdmin.from("user_ai_settings").select("api_key_encrypted, base_url").eq("user_id", userId).maybeSingle(),
             ]);
             if (!profile || new Date(profile.trial_expires_at).getTime() <= Date.now()) return handledError("Trial expired.", 403);
             if (!settings?.api_key_encrypted) return handledError("Owner has not set an AI key.", 424);
+            const { decryptFor } = await import("@/lib/crypto.server");
             try { input = { ...input, apiKey: decryptFor("AI_KEY_SECRET", settings.api_key_encrypted), baseUrl: settings.base_url ?? input.baseUrl }; }
             catch { return handledError("Failed to unlock AI key.", 500); }
+
+            usageMeta = { userId, embedProjectId, plan };
+            void logUsage({ userId, embedProjectId, eventType: "ai_chat", origin: originHost });
           }
           completionUrl(input.baseUrl);
         } catch (error) {
