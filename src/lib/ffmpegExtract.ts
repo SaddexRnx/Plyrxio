@@ -262,3 +262,215 @@ export function readHtml5TextTracks(video: HTMLVideoElement): EmbeddedTrack[] {
   }
   return out;
 }
+
+// ============================================================
+// OCR pipeline for bitmap subtitle tracks (PGS / VobSub / DVB)
+// ============================================================
+//
+// Strategy:
+// 1. Render the bitmap subtitle stream onto a black canvas video at low
+//    fps for the media's known duration using ffmpeg's `overlay` filter.
+// 2. Extract only frames where the overlay content changed (scene filter)
+//    as PNGs, letting ffmpeg name them by presentation timestamp.
+// 3. OCR each PNG with tesseract.js (lazy-loaded once per session).
+// 4. Group consecutive identical text into cues, ending each cue at the
+//    next frame's timestamp or the end of the media.
+//
+// This is best-effort — PGS/VobSub OCR quality varies with font, size,
+// and language script. Latin-script languages give the strongest results.
+
+export type OcrProgress = (info: { phase: string; ratio?: number; note?: string }) => void;
+
+type TessWorker = Awaited<ReturnType<typeof import("tesseract.js").createWorker>>;
+
+let tesseractWorkerPromise: Promise<TessWorker> | null = null;
+let tesseractLang = "";
+
+async function getTesseract(lang: string): Promise<TessWorker> {
+  if (tesseractWorkerPromise && tesseractLang === lang) return tesseractWorkerPromise;
+  if (tesseractWorkerPromise) {
+    try { await (await tesseractWorkerPromise).terminate(); } catch { /* noop */ }
+    tesseractWorkerPromise = null;
+  }
+  tesseractLang = lang;
+  const p = (async () => {
+    const { createWorker } = await import("tesseract.js");
+    return await createWorker(lang);
+  })();
+  tesseractWorkerPromise = p;
+  try {
+    return await p;
+  } catch (e) {
+    tesseractWorkerPromise = null;
+    throw e;
+  }
+}
+
+// Map ISO-639-1 codes we see in track metadata to tesseract's 3-letter codes.
+const TESSERACT_LANG: Record<string, string> = {
+  en: "eng", eng: "eng",
+  fr: "fra", fra: "fra", fre: "fra",
+  es: "spa", spa: "spa",
+  de: "deu", deu: "deu", ger: "deu",
+  it: "ita", ita: "ita",
+  pt: "por", por: "por",
+  nl: "nld", nld: "nld", dut: "nld",
+  ru: "rus", rus: "rus",
+  ar: "ara", ara: "ara",
+  ja: "jpn", jpn: "jpn",
+  ko: "kor", kor: "kor",
+  zh: "chi_sim", chi: "chi_sim", "zh-cn": "chi_sim", "zh-tw": "chi_tra",
+  tr: "tur", tur: "tur",
+  pl: "pol", pol: "pol",
+  hi: "hin", hin: "hin",
+  he: "heb", heb: "heb",
+  fa: "fas", fas: "fas", per: "fas",
+};
+
+function pickTesseractLang(lang: string): string {
+  const k = (lang || "").toLowerCase();
+  return TESSERACT_LANG[k] ?? "eng";
+}
+
+export async function terminateOcrWorker() {
+  const p = tesseractWorkerPromise;
+  tesseractWorkerPromise = null;
+  if (!p) return;
+  try { (await p).terminate(); } catch { /* noop */ }
+}
+
+export async function ocrBitmapTrack(
+  source: File | string,
+  track: BitmapTrack,
+  opts: {
+    durationSec: number;
+    signal?: AbortSignal;
+    onProgress?: OcrProgress;
+    langHint?: string;
+  },
+): Promise<Cue[]> {
+  const { durationSec, signal, onProgress, langHint } = opts;
+  const bail = () => {
+    if (signal?.aborted) throw new ExtractError("aborted", "Cancelled.");
+  };
+  if (!durationSec || !isFinite(durationSec) || durationSec <= 0) {
+    throw new ExtractError("unknown", "Unknown media duration — cannot OCR.");
+  }
+
+  onProgress?.({ phase: "Loading extractor" });
+  bail();
+  const ff = await getFFmpeg();
+  bail();
+
+  const onAbort = () => {
+    try { ff.terminate(); } catch { /* noop */ }
+    ffmpegPromise = null;
+  };
+  signal?.addEventListener("abort", onAbort, { once: true });
+
+  let logBuffer = "";
+  const logHandler = ({ message }: { message: string }) => { logBuffer += message + "\n"; };
+  ff.on("log", logHandler);
+
+  try {
+    onProgress?.({ phase: typeof source === "string" ? "Downloading media" : "Reading file" });
+    const bytes =
+      typeof source === "string"
+        ? await fetchAsBytes(source, signal)
+        : new Uint8Array(await source.arrayBuffer());
+    bail();
+
+    const input = "ocr_input.bin";
+    await ff.writeFile(input, bytes);
+    bail();
+
+    // Cap duration for safety — very long files would produce too many frames
+    // and blow OCR time. Users can trim locally for full-length OCR.
+    const dur = Math.min(durationSec, 3 * 60 * 60);
+    const FPS = 2;
+    const W = 1280;
+    const H = 200;
+
+    onProgress?.({ phase: "Rendering subtitle stream", ratio: 0.05 });
+    logBuffer = "";
+    // Build the overlay pipeline. `[1:INDEX]` selects the exact stream by
+    // absolute index reported during detection. `select='gt(scene,0.01)'`
+    // keeps only frames where the rendered subtitle bitmap actually changes.
+    // `showinfo` prints per-frame `pts_time:X.XXX` we parse below.
+    const filter =
+      `[0:v][1:${track.index}]overlay=format=auto:eof_action=pass,` +
+      `select='gt(scene\\,0.01)',showinfo`;
+    try {
+      await ff.exec([
+        "-hide_banner",
+        "-f", "lavfi",
+        "-i", `color=c=black:s=${W}x${H}:r=${FPS}:d=${dur.toFixed(2)}`,
+        "-i", input,
+        "-filter_complex", filter,
+        "-fps_mode", "vfr",
+        "-y", "ocr_%05d.png",
+      ]);
+    } catch (e) {
+      throw new ExtractError("unknown", `Failed to render bitmap stream: ${(e as Error).message}`);
+    }
+    bail();
+
+    // Parse showinfo pts_time per output frame — one line per emitted PNG.
+    const ptsMatches = [...logBuffer.matchAll(/pts_time:([\d.]+)/g)];
+    const timestamps = ptsMatches.map((m) => Number(m[1])).filter((n) => isFinite(n));
+    if (timestamps.length === 0) {
+      throw new ExtractError("no-tracks", "No subtitle frames were rendered — the stream may be empty.");
+    }
+
+    onProgress?.({ phase: "Loading OCR engine", ratio: 0.15 });
+    const tessLang = pickTesseractLang(langHint || track.lang);
+    const worker = await getTesseract(tessLang);
+    bail();
+
+    const cues: Cue[] = [];
+    let prevText = "";
+    const total = timestamps.length;
+    for (let i = 0; i < total; i++) {
+      bail();
+      const name = `ocr_${String(i + 1).padStart(5, "0")}.png`;
+      let png: Uint8Array;
+      try {
+        png = (await ff.readFile(name)) as Uint8Array;
+      } catch {
+        continue;
+      }
+      onProgress?.({
+        phase: `OCR frame ${i + 1}/${total}`,
+        ratio: 0.15 + (0.8 * (i / total)),
+      });
+      const blob = new Blob([png as unknown as BlobPart], { type: "image/png" });
+      let text = "";
+      try {
+        const res = await worker.recognize(blob);
+        text = (res.data.text || "").replace(/\s+\n/g, "\n").trim();
+      } catch { /* skip frame */ }
+      try { await ff.deleteFile(name); } catch { /* noop */ }
+      if (!text) { prevText = ""; continue; }
+      const start = timestamps[i];
+      const end = timestamps[i + 1] ?? Math.min(start + 5, dur);
+      if (text === prevText && cues.length > 0) {
+        // Extend previous cue rather than duplicate.
+        cues[cues.length - 1].end = end;
+        continue;
+      }
+      cues.push({ start, end, text });
+      prevText = text;
+    }
+
+    try { await ff.deleteFile(input); } catch { /* noop */ }
+
+    if (cues.length === 0) {
+      throw new ExtractError("no-tracks", "OCR produced no readable text. Try a different track or STT.");
+    }
+    onProgress?.({ phase: "Done", ratio: 1 });
+    return cues;
+  } finally {
+    ff.off("log", logHandler);
+    signal?.removeEventListener("abort", onAbort);
+  }
+}

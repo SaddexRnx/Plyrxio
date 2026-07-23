@@ -46,16 +46,19 @@ import {
   analyzeCueTiming,
   fixCueTiming,
 } from "@/lib/captions";
-import { cuesToSrt, cuesToVtt, downloadTextFile } from "@/lib/subtitleExport";
+import { cuesToSrt, cuesToVtt, cuesToBilingualVtt, downloadTextFile } from "@/lib/subtitleExport";
 import {
   extractEmbeddedSubtitles,
   readHtml5TextTracks,
   resetFFmpeg,
+  ocrBitmapTrack,
   ExtractError,
   type EmbeddedTrack,
   type BitmapTrack,
 } from "@/lib/ffmpegExtract";
 import { loadPersistedEmbedCache, persistEmbedCacheEntry } from "@/lib/embedTrackCache";
+import { getMyEmbedTracks, saveMyEmbedTracks } from "@/lib/embedTracksServer.functions";
+import { supabase } from "@/integrations/supabase/client";
 import {
   loadGlossary,
   saveGlossary,
@@ -953,6 +956,11 @@ export function PlayerContainer({
     Map<string, { tracks: EmbeddedTrack[]; bitmap: BitmapTrack[] }>
   >(new Map());
 
+  // Server-side cache handles (per-user, syncs across devices). Falls back
+  // silently to local cache when the user isn't signed in or the network fails.
+  const fetchServerTracks = useServerFn(getMyEmbedTracks);
+  const pushServerTracks = useServerFn(saveMyEmbedTracks);
+
   useEffect(() => {
     embedCacheRef.current = loadPersistedEmbedCache();
   }, []);
@@ -960,6 +968,24 @@ export function PlayerContainer({
   const trackKey = useCallback(
     (t: EmbeddedTrack) => `${t.index}-${t.lang}-${t.codec}`,
     [],
+  );
+
+  // Persist a detection result to both local + (if signed-in) server cache.
+  const persistExtractResult = useCallback(
+    async (key: string, value: { tracks: EmbeddedTrack[]; bitmap: BitmapTrack[] }) => {
+      embedCacheRef.current.set(key, value);
+      persistEmbedCacheEntry(key, value);
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) return;
+        await pushServerTracks({
+          data: { sourceKey: key, tracks: value.tracks, bitmap: value.bitmap },
+        });
+      } catch {
+        /* server cache is best-effort */
+      }
+    },
+    [pushServerTracks],
   );
 
   const applyEmbedTrack = useCallback((t: EmbeddedTrack) => {
@@ -999,6 +1025,29 @@ export function PlayerContainer({
         return;
       }
 
+      // Try the signed-in server cache before spinning up ffmpeg. Blob URLs
+      // are per-session so we still skip the network for those.
+      if (key && !key.startsWith("blob:") && !key.startsWith("data:")) {
+        try {
+          const { data: session } = await supabase.auth.getSession();
+          if (session.session) {
+            const res = await fetchServerTracks({ data: { sourceKey: key } });
+            if (res.hit) {
+              embedCacheRef.current.set(key, { tracks: res.tracks, bitmap: res.bitmap });
+              persistEmbedCacheEntry(key, { tracks: res.tracks, bitmap: res.bitmap });
+              setEmbedTracks(res.tracks);
+              setBitmapTracks(res.bitmap);
+              setEmbedDetected(true);
+              if (res.tracks.length > 0) applyEmbedTrack(res.tracks[0]);
+              else if (!silentIfNone) toast.info("No text subtitle tracks (from cloud cache)");
+              return;
+            }
+          }
+        } catch {
+          /* fall through to local extraction */
+        }
+      }
+
       // Zero-cost path: HTML5 <track> already parsed by the browser.
       const v = videoRef.current;
       const html5 = v ? readHtml5TextTracks(v) : [];
@@ -1006,10 +1055,7 @@ export function PlayerContainer({
         setEmbedTracks(html5);
         setBitmapTracks([]);
         setEmbedDetected(true);
-        if (key) {
-          embedCacheRef.current.set(key, { tracks: html5, bitmap: [] });
-          persistEmbedCacheEntry(key, { tracks: html5, bitmap: [] });
-        }
+        if (key) void persistExtractResult(key, { tracks: html5, bitmap: [] });
         applyEmbedTrack(html5[0]);
         return;
       }
@@ -1031,10 +1077,7 @@ export function PlayerContainer({
         });
         setEmbedTracks(tracks);
         setBitmapTracks(bitmap);
-        if (key) {
-          embedCacheRef.current.set(key, { tracks, bitmap });
-          persistEmbedCacheEntry(key, { tracks, bitmap });
-        }
+        if (key) void persistExtractResult(key, { tracks, bitmap });
         if (tracks.length > 0) applyEmbedTrack(tracks[0]);
       } catch (err) {
         if (err instanceof ExtractError) {
@@ -1045,18 +1088,12 @@ export function PlayerContainer({
             const bmp = err.bitmap ?? [];
             setBitmapTracks(bmp);
             setEmbedTracks([]);
-            if (key) {
-              embedCacheRef.current.set(key, { tracks: [], bitmap: bmp });
-              persistEmbedCacheEntry(key, { tracks: [], bitmap: bmp });
-            }
+            if (key) void persistExtractResult(key, { tracks: [], bitmap: bmp });
             toast.warning("Only bitmap subtitles found", {
-              description: "PGS/VobSub can't be decoded here. Use STT or upload a .srt/.vtt.",
+              description: "Run OCR below to convert them, or use STT / upload a .srt/.vtt.",
             });
           } else if (err.code === "no-tracks") {
-            if (key) {
-              embedCacheRef.current.set(key, { tracks: [], bitmap: [] });
-              persistEmbedCacheEntry(key, { tracks: [], bitmap: [] });
-            }
+            if (key) void persistExtractResult(key, { tracks: [], bitmap: [] });
             if (!silentIfNone) toast.info("No embedded subtitle tracks in this file");
           } else {
             toast.error("Extraction failed", { description: err.message });
@@ -1075,7 +1112,7 @@ export function PlayerContainer({
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
-    [src, embedBusy, applyEmbedTrack],
+    [src, embedBusy, applyEmbedTrack, persistExtractResult, fetchServerTracks],
   );
 
   // Reset per-source UI state when the source changes.
@@ -1098,6 +1135,7 @@ export function PlayerContainer({
 
   // -------- Multi-track batch translation --------
   const [batchBusy, setBatchBusy] = useState<{ done: number; total: number; label: string } | null>(null);
+  const [bilingualMode, setBilingualMode] = useState(false);
   const runTranslateSelectedTracks = useCallback(async () => {
     const targetLang = subtitleStyle.secondaryLang;
     if (!targetLang || targetLang === "off") {
@@ -1133,9 +1171,17 @@ export function PlayerContainer({
           if ("error" in r && r.error) throw new Error(r.error);
           for (let j = 0; j < r.lines.length; j++) outLines[s + j] = r.lines[j];
         }
-        const translatedCuesLocal: Cue[] = t.cues.map((c, k) => ({ ...c, text: outLines[k] }));
         const base = `${(title || "captions").replace(/[^\w.-]+/g, "_")}.${t.lang || "und"}-${targetLang}`;
-        downloadTextFile(`${base}.vtt`, "text/vtt", cuesToVtt(translatedCuesLocal));
+        if (bilingualMode) {
+          const vtt = cuesToBilingualVtt(t.cues, outLines, {
+            sourceLang: t.lang || "src",
+            targetLang,
+          });
+          downloadTextFile(`${base}.bilingual.vtt`, "text/vtt", vtt);
+        } else {
+          const translatedCuesLocal: Cue[] = t.cues.map((c, k) => ({ ...c, text: outLines[k] }));
+          downloadTextFile(`${base}.vtt`, "text/vtt", cuesToVtt(translatedCuesLocal));
+        }
         ok++;
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -1143,8 +1189,84 @@ export function PlayerContainer({
       }
     }
     setBatchBusy(null);
-    if (ok > 0) toast.success(`Translated ${ok}/${chosen.length} track(s) → ${targetLabel}`);
-  }, [embedTracks, selectedEmbedKeys, subtitleStyle.secondaryLang, trackKey, translateFn, glossary, title]);
+    if (ok > 0) {
+      toast.success(
+        `${bilingualMode ? "Merged" : "Translated"} ${ok}/${chosen.length} track(s) → ${targetLabel}`,
+      );
+    }
+  }, [
+    embedTracks,
+    selectedEmbedKeys,
+    subtitleStyle.secondaryLang,
+    trackKey,
+    translateFn,
+    glossary,
+    title,
+    bilingualMode,
+  ]);
+
+  // -------- OCR bitmap subtitle tracks (PGS / VobSub / DVB) --------
+  const [ocrBusy, setOcrBusy] = useState<{ index: number; phase: string; ratio?: number } | null>(null);
+  const ocrAbortRef = useRef<AbortController | null>(null);
+
+  const cancelOcr = useCallback(() => {
+    ocrAbortRef.current?.abort();
+    ocrAbortRef.current = null;
+    void resetFFmpeg();
+    setOcrBusy(null);
+  }, []);
+
+  const runOcrBitmapTrack = useCallback(
+    async (track: BitmapTrack) => {
+      if (!src) {
+        toast.error("Load a file or URL first");
+        return;
+      }
+      if (ocrBusy) return;
+      if (!duration || duration <= 0) {
+        toast.error("Waiting for media duration — try again in a moment.");
+        return;
+      }
+      const controller = new AbortController();
+      ocrAbortRef.current = controller;
+      setOcrBusy({ index: track.index, phase: "Starting OCR" });
+      toast.info("Running OCR", {
+        description: `Language: ${track.lang || "auto"} · this can take a few minutes on long files.`,
+      });
+      try {
+        const cues = await ocrBitmapTrack(src, track, {
+          durationSec: duration,
+          signal: controller.signal,
+          langHint: track.lang,
+          onProgress: (p) =>
+            setOcrBusy({ index: track.index, phase: p.phase, ratio: p.ratio }),
+        });
+        setExtractedCues(cues);
+        setExtractLang(track.lang || "und");
+        setExtractName(`OCR · Track #${track.index} (${track.codec})`);
+        setCueSource("extracted");
+        toast.success(`OCR complete — ${cues.length} cues`, {
+          description: `From ${track.codec.toUpperCase()} track (${track.lang || "und"})`,
+        });
+      } catch (err) {
+        if (err instanceof ExtractError && err.code === "aborted") {
+          toast.info("OCR cancelled");
+        } else {
+          const msg = err instanceof Error ? err.message : String(err);
+          toast.error("OCR failed", { description: msg });
+        }
+      } finally {
+        setOcrBusy(null);
+        ocrAbortRef.current = null;
+      }
+    },
+    [src, duration, ocrBusy],
+  );
+
+
+
+
+
 
 
 
@@ -1871,67 +1993,127 @@ export function PlayerContainer({
 
                   {/* Batch translation for selected tracks */}
                   {embedTracks.length > 1 && (
-                    <div className="mt-1 flex items-center justify-between gap-2 rounded-md bg-white/[0.03] px-2 py-1.5 text-[10px] text-white/70">
-                      <span>
-                        {selectedEmbedKeys.size} selected ·{" "}
-                        {subtitleStyle.secondaryLang && subtitleStyle.secondaryLang !== "off"
-                          ? `→ ${LANG_LABELS[subtitleStyle.secondaryLang] ?? subtitleStyle.secondaryLang}`
-                          : "pick Secondary language first"}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={() =>
-                            setSelectedEmbedKeys(
-                              selectedEmbedKeys.size === embedTracks.length
-                                ? new Set()
-                                : new Set(embedTracks.map(trackKey)),
-                            )
-                          }
-                          className="rounded border border-white/10 px-2 py-0.5 text-white/70 transition hover:bg-white/10"
-                        >
-                          {selectedEmbedKeys.size === embedTracks.length ? "Clear" : "All"}
-                        </button>
-                        <button
-                          disabled={
-                            !!batchBusy ||
-                            selectedEmbedKeys.size === 0 ||
-                            !subtitleStyle.secondaryLang ||
-                            subtitleStyle.secondaryLang === "off"
-                          }
-                          onClick={() => void runTranslateSelectedTracks()}
-                          className="rounded bg-white px-2 py-0.5 font-medium text-black transition hover:bg-white/90 disabled:opacity-40"
-                        >
-                          {batchBusy
-                            ? `Translating ${batchBusy.done + 1}/${batchBusy.total}…`
-                            : "Translate selected"}
-                        </button>
+                    <div className="mt-1 flex flex-col gap-1.5 rounded-md bg-white/[0.03] px-2 py-1.5 text-[10px] text-white/70">
+                      <div className="flex items-center justify-between gap-2">
+                        <span>
+                          {selectedEmbedKeys.size} selected ·{" "}
+                          {subtitleStyle.secondaryLang && subtitleStyle.secondaryLang !== "off"
+                            ? `→ ${LANG_LABELS[subtitleStyle.secondaryLang] ?? subtitleStyle.secondaryLang}`
+                            : "pick Secondary language first"}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() =>
+                              setSelectedEmbedKeys(
+                                selectedEmbedKeys.size === embedTracks.length
+                                  ? new Set()
+                                  : new Set(embedTracks.map(trackKey)),
+                              )
+                            }
+                            className="rounded border border-white/10 px-2 py-0.5 text-white/70 transition hover:bg-white/10"
+                          >
+                            {selectedEmbedKeys.size === embedTracks.length ? "Clear" : "All"}
+                          </button>
+                          <button
+                            disabled={
+                              !!batchBusy ||
+                              selectedEmbedKeys.size === 0 ||
+                              !subtitleStyle.secondaryLang ||
+                              subtitleStyle.secondaryLang === "off"
+                            }
+                            onClick={() => void runTranslateSelectedTracks()}
+                            className="rounded bg-white px-2 py-0.5 font-medium text-black transition hover:bg-white/90 disabled:opacity-40"
+                          >
+                            {batchBusy
+                              ? `${bilingualMode ? "Merging" : "Translating"} ${batchBusy.done + 1}/${batchBusy.total}…`
+                              : bilingualMode
+                                ? "Translate + merge"
+                                : "Translate selected"}
+                          </button>
+                        </div>
                       </div>
+                      <label className="flex cursor-pointer select-none items-center gap-1.5 text-white/55">
+                        <input
+                          type="checkbox"
+                          checked={bilingualMode}
+                          onChange={(e) => setBilingualMode(e.target.checked)}
+                          className="h-3 w-3 accent-white"
+                        />
+                        <span>
+                          Merge as bilingual VTT (original + translation stacked in one file)
+                        </span>
+                      </label>
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Bitmap-only fallback — offer STT or subtitle-file upload */}
+              {/* Bitmap-only fallback — OCR pipeline, STT, or file upload */}
               {!embedBusy && embedTracks.length === 0 && bitmapTracks.length > 0 && (
                 <div className="mt-2 rounded-lg border border-amber-400/25 bg-amber-400/[0.06] p-2">
                   <div className="mb-1 text-[11px] font-medium text-amber-100">
-                    Only bitmap subtitles found ({bitmapTracks.map((b) => `${b.lang} · ${b.codec}`).join(", ")})
+                    Bitmap subtitle tracks found
                   </div>
                   <div className="mb-2 text-[10px] leading-snug text-amber-100/70">
-                    Image-based streams (PGS/VobSub) need OCR, which isn't available in-browser. Pick a fallback:
+                    PGS/VobSub streams are images. Run OCR per track to convert them to text — best on Latin-script languages. Long files can take a few minutes.
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-col gap-1.5">
+                    {bitmapTracks.map((b) => {
+                      const busy = ocrBusy?.index === b.index;
+                      return (
+                        <div
+                          key={`${b.index}-${b.codec}`}
+                          className="flex items-center justify-between gap-2 rounded-md border border-white/10 bg-black/30 px-2 py-1.5"
+                        >
+                          <div className="min-w-0 truncate text-[11px] text-white/85">
+                            <span className="mr-1 rounded bg-white/10 px-1 py-[1px] text-[9px] uppercase text-white/70">
+                              {b.lang || "und"}
+                            </span>
+                            <span className="mr-1 rounded bg-white/5 px-1 py-[1px] text-[9px] text-white/50">
+                              {b.codec}
+                            </span>
+                            <span className="text-white/60">{b.title || `Track #${b.index}`}</span>
+                            {busy && ocrBusy && (
+                              <span className="ml-2 text-[10px] text-white/50">
+                                {ocrBusy.phase}
+                                {typeof ocrBusy.ratio === "number"
+                                  ? ` · ${Math.round(ocrBusy.ratio * 100)}%`
+                                  : ""}
+                              </span>
+                            )}
+                          </div>
+                          {busy ? (
+                            <button
+                              onClick={cancelOcr}
+                              className="shrink-0 rounded-md border border-white/20 bg-white/10 px-2 py-0.5 text-[11px] text-white/85 transition hover:bg-white/20"
+                            >
+                              Cancel
+                            </button>
+                          ) : (
+                            <button
+                              disabled={!!ocrBusy}
+                              onClick={() => void runOcrBitmapTrack(b)}
+                              className="shrink-0 rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-black transition hover:bg-white/90 disabled:opacity-40"
+                            >
+                              Run OCR
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
                     <button
                       onClick={() => void runTranscribe()}
-                      className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-black transition hover:bg-white/90"
+                      className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/85 transition hover:bg-white/10"
                     >
-                      Generate with AI (STT credits)
+                      Or generate with AI (STT credits)
                     </button>
                     <button
                       onClick={() => subFileRef.current?.click()}
                       className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/85 transition hover:bg-white/10"
                     >
-                      Upload .srt / .vtt
+                      Or upload .srt / .vtt
                     </button>
                   </div>
                 </div>

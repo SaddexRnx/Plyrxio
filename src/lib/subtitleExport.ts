@@ -39,6 +39,30 @@ export function cuesToSrt(cues: Cue[], secondary?: (string | undefined)[]): stri
   return out.join("\n");
 }
 
+// Build a single bilingual VTT that stacks the original cue text with a
+// translated line beneath it. `translated` must be aligned with `cues`.
+export function cuesToBilingualVtt(
+  cues: Cue[],
+  translated: string[],
+  opts: { sourceLang?: string; targetLang?: string } = {},
+): string {
+  const header = [
+    "WEBVTT",
+    `NOTE Bilingual: ${opts.sourceLang ?? "src"} + ${opts.targetLang ?? "tgt"}`,
+    "",
+  ];
+  const out = [...header];
+  cues.forEach((c, i) => {
+    out.push(String(i + 1));
+    out.push(`${fmtTs(c.start, ".")} --> ${fmtTs(c.end, ".")}`);
+    out.push(c.text);
+    const t = translated[i];
+    if (t && t !== c.text) out.push(t);
+    out.push("");
+  });
+  return out.join("\n");
+}
+
 export function downloadTextFile(name: string, mime: string, contents: string) {
   const blob = new Blob([contents], { type: `${mime};charset=utf-8` });
   const url = URL.createObjectURL(blob);

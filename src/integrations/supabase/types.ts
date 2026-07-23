@@ -77,6 +77,39 @@ export type Database = {
         }
         Relationships: []
       }
+      user_embed_tracks: {
+        Row: {
+          bitmap_tracks: Json
+          byte_size: number
+          created_at: string
+          id: string
+          source_key: string
+          tracks: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bitmap_tracks?: Json
+          byte_size?: number
+          created_at?: string
+          id?: string
+          source_key: string
+          tracks?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bitmap_tracks?: Json
+          byte_size?: number
+          created_at?: string
+          id?: string
+          source_key?: string
+          tracks?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
