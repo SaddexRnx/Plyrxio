@@ -1135,6 +1135,7 @@ export function PlayerContainer({
 
   // -------- Multi-track batch translation --------
   const [batchBusy, setBatchBusy] = useState<{ done: number; total: number; label: string } | null>(null);
+  const [bilingualMode, setBilingualMode] = useState(false);
   const runTranslateSelectedTracks = useCallback(async () => {
     const targetLang = subtitleStyle.secondaryLang;
     if (!targetLang || targetLang === "off") {
@@ -1170,9 +1171,17 @@ export function PlayerContainer({
           if ("error" in r && r.error) throw new Error(r.error);
           for (let j = 0; j < r.lines.length; j++) outLines[s + j] = r.lines[j];
         }
-        const translatedCuesLocal: Cue[] = t.cues.map((c, k) => ({ ...c, text: outLines[k] }));
         const base = `${(title || "captions").replace(/[^\w.-]+/g, "_")}.${t.lang || "und"}-${targetLang}`;
-        downloadTextFile(`${base}.vtt`, "text/vtt", cuesToVtt(translatedCuesLocal));
+        if (bilingualMode) {
+          const vtt = cuesToBilingualVtt(t.cues, outLines, {
+            sourceLang: t.lang || "src",
+            targetLang,
+          });
+          downloadTextFile(`${base}.bilingual.vtt`, "text/vtt", vtt);
+        } else {
+          const translatedCuesLocal: Cue[] = t.cues.map((c, k) => ({ ...c, text: outLines[k] }));
+          downloadTextFile(`${base}.vtt`, "text/vtt", cuesToVtt(translatedCuesLocal));
+        }
         ok++;
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -1180,8 +1189,84 @@ export function PlayerContainer({
       }
     }
     setBatchBusy(null);
-    if (ok > 0) toast.success(`Translated ${ok}/${chosen.length} track(s) → ${targetLabel}`);
-  }, [embedTracks, selectedEmbedKeys, subtitleStyle.secondaryLang, trackKey, translateFn, glossary, title]);
+    if (ok > 0) {
+      toast.success(
+        `${bilingualMode ? "Merged" : "Translated"} ${ok}/${chosen.length} track(s) → ${targetLabel}`,
+      );
+    }
+  }, [
+    embedTracks,
+    selectedEmbedKeys,
+    subtitleStyle.secondaryLang,
+    trackKey,
+    translateFn,
+    glossary,
+    title,
+    bilingualMode,
+  ]);
+
+  // -------- OCR bitmap subtitle tracks (PGS / VobSub / DVB) --------
+  const [ocrBusy, setOcrBusy] = useState<{ index: number; phase: string; ratio?: number } | null>(null);
+  const ocrAbortRef = useRef<AbortController | null>(null);
+
+  const cancelOcr = useCallback(() => {
+    ocrAbortRef.current?.abort();
+    ocrAbortRef.current = null;
+    void resetFFmpeg();
+    setOcrBusy(null);
+  }, []);
+
+  const runOcrBitmapTrack = useCallback(
+    async (track: BitmapTrack) => {
+      if (!src) {
+        toast.error("Load a file or URL first");
+        return;
+      }
+      if (ocrBusy) return;
+      if (!duration || duration <= 0) {
+        toast.error("Waiting for media duration — try again in a moment.");
+        return;
+      }
+      const controller = new AbortController();
+      ocrAbortRef.current = controller;
+      setOcrBusy({ index: track.index, phase: "Starting OCR" });
+      toast.info("Running OCR", {
+        description: `Language: ${track.lang || "auto"} · this can take a few minutes on long files.`,
+      });
+      try {
+        const cues = await ocrBitmapTrack(src, track, {
+          durationSec: duration,
+          signal: controller.signal,
+          langHint: track.lang,
+          onProgress: (p) =>
+            setOcrBusy({ index: track.index, phase: p.phase, ratio: p.ratio }),
+        });
+        setExtractedCues(cues);
+        setExtractLang(track.lang || "und");
+        setExtractName(`OCR · Track #${track.index} (${track.codec})`);
+        setCueSource("extracted");
+        toast.success(`OCR complete — ${cues.length} cues`, {
+          description: `From ${track.codec.toUpperCase()} track (${track.lang || "und"})`,
+        });
+      } catch (err) {
+        if (err instanceof ExtractError && err.code === "aborted") {
+          toast.info("OCR cancelled");
+        } else {
+          const msg = err instanceof Error ? err.message : String(err);
+          toast.error("OCR failed", { description: msg });
+        }
+      } finally {
+        setOcrBusy(null);
+        ocrAbortRef.current = null;
+      }
+    },
+    [src, duration, ocrBusy],
+  );
+
+
+
+
+
 
 
 
