@@ -3,8 +3,19 @@
 > **AI-powered embeddable video player with universal subtitle & translation engine.**
 
 <p align="center">
-  <!-- Logo placeholder -->
   <img src="./public/favicon.ico" alt="Plyrxio logo" width="96" />
+</p>
+
+<p align="center">
+  <img alt="Status" src="https://img.shields.io/badge/status-public%20beta-8b5cf6?style=flat-square" />
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" /></a>
+  <img alt="React" src="https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react&logoColor=white" />
+  <img alt="TanStack Start" src="https://img.shields.io/badge/TanStack%20Start-v1-ef4444?style=flat-square" />
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite&logoColor=white" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178c6?style=flat-square&logo=typescript&logoColor=white" />
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind-v4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white" />
+  <img alt="Backend" src="https://img.shields.io/badge/backend-Lovable%20Cloud-0ea5e9?style=flat-square" />
+  <img alt="PRs Welcome" src="https://img.shields.io/badge/PRs-welcome-ec4899?style=flat-square" />
 </p>
 
 Plyrxio lets creators and website owners embed a modern AI video player into any site. Visitors can watch videos and get subtitles + real-time translation in their preferred language — while the player intelligently avoids paying for AI whenever cheaper subtitle sources are available.
