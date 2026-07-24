@@ -319,13 +319,17 @@ The subtitle pipeline is designed so **AI is the last option**:
 
 ## 🤝 Contributing
 
-1. Fork the repo.
-2. Create a branch: `git checkout -b feat/my-feature`.
-3. Make your changes; run `npm run lint` and `npm run build`.
-4. Commit with a clear message.
-5. Open a pull request describing the change and any UI screenshots.
+Contributions are welcome — bug fixes, features, docs, translations, and design polish all help.
 
-Please open an issue first for large refactors so we can align on scope.
+1. Fork the repo and create a branch: `git checkout -b feat/my-feature`.
+2. Install deps with `npm install` (or `bun install`).
+3. Make your changes; run `npm run lint` and `npm run build` before pushing.
+4. Follow the existing code style (TypeScript strict, Tailwind v4 tokens, semantic HTML).
+5. Commit with a clear message and open a pull request describing the change, motivation, and any UI screenshots.
+
+Please open an issue first for large refactors, new AI providers, or schema changes so we can align on scope before you invest time.
+
+**Good first issues:** additional subtitle format parsers, extra STT/translation providers, accessibility improvements, and docs/tutorials.
 
 ---
 
