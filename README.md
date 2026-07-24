@@ -355,3 +355,33 @@ Yes. Create an embed project in the dashboard and paste the `<iframe>` snippet i
 
 **Which languages are supported?**
 Translation targets any language the configured LLM supports (OpenRouter / OpenAI-compatible / Lovable AI Gateway models). Arabic is rendered right-to-left in the subtitle overlay.
+
+---
+
+## 🙏 Acknowledgements
+
+Plyrxio stands on the shoulders of incredible open-source projects and services:
+
+- [TanStack Start](https://tanstack.com/start) & [TanStack Router](https://tanstack.com/router) — full-stack React framework and type-safe routing
+- [React 19](https://react.dev/) and [Vite](https://vitejs.dev/) — UI runtime and build tooling
+- [Tailwind CSS v4](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/) + [Radix UI](https://www.radix-ui.com/) — design system primitives
+- [ffmpeg.wasm](https://ffmpegwasm.netlify.app/) — client-side embedded subtitle extraction
+- [tesseract.js](https://tesseract.projectnaptha.com/) — OCR for bitmap subtitle streams (PGS/VobSub)
+- [Whisper](https://openai.com/research/whisper) & [transformers.js](https://huggingface.co/docs/transformers.js) — in-browser speech-to-text
+- [OpenRouter](https://openrouter.ai/) and OpenAI-compatible providers — translation, chat, and summarization models
+- [Supabase](https://supabase.com/) via [Lovable Cloud](https://lovable.dev/) — Postgres, auth, storage, and RLS
+- [Framer Motion](https://www.framer.com/motion/), [Lucide Icons](https://lucide.dev/), and every other library listed in `package.json`
+
+Huge thanks to everyone who tested the beta, reported bugs, and helped shape the subtitle pipeline.
+
+---
+
+## 📬 Contact
+
+Questions, feedback, partnerships, or just want to say hi? Reach out on Telegram:
+
+<p align="center">
+  <a href="https://t.me/Saddex_x">
+    <img alt="Chat on Telegram: @Saddex_x" src="https://img.shields.io/badge/Telegram-%40Saddex__x-229ED9?style=for-the-badge&logo=telegram&logoColor=white" />
+  </a>
+</p>
