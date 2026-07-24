@@ -3,8 +3,19 @@
 > **AI-powered embeddable video player with universal subtitle & translation engine.**
 
 <p align="center">
-  <!-- Logo placeholder -->
   <img src="./public/favicon.ico" alt="Plyrxio logo" width="96" />
+</p>
+
+<p align="center">
+  <img alt="Status" src="https://img.shields.io/badge/status-public%20beta-8b5cf6?style=flat-square" />
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square" /></a>
+  <img alt="React" src="https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react&logoColor=white" />
+  <img alt="TanStack Start" src="https://img.shields.io/badge/TanStack%20Start-v1-ef4444?style=flat-square" />
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite&logoColor=white" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178c6?style=flat-square&logo=typescript&logoColor=white" />
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind-v4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white" />
+  <img alt="Backend" src="https://img.shields.io/badge/backend-Lovable%20Cloud-0ea5e9?style=flat-square" />
+  <img alt="PRs Welcome" src="https://img.shields.io/badge/PRs-welcome-ec4899?style=flat-square" />
 </p>
 
 Plyrxio lets creators and website owners embed a modern AI video player into any site. Visitors can watch videos and get subtitles + real-time translation in their preferred language — while the player intelligently avoids paying for AI whenever cheaper subtitle sources are available.
@@ -308,13 +319,17 @@ The subtitle pipeline is designed so **AI is the last option**:
 
 ## 🤝 Contributing
 
-1. Fork the repo.
-2. Create a branch: `git checkout -b feat/my-feature`.
-3. Make your changes; run `npm run lint` and `npm run build`.
-4. Commit with a clear message.
-5. Open a pull request describing the change and any UI screenshots.
+Contributions are welcome — bug fixes, features, docs, translations, and design polish all help.
 
-Please open an issue first for large refactors so we can align on scope.
+1. Fork the repo and create a branch: `git checkout -b feat/my-feature`.
+2. Install deps with `npm install` (or `bun install`).
+3. Make your changes; run `npm run lint` and `npm run build` before pushing.
+4. Follow the existing code style (TypeScript strict, Tailwind v4 tokens, semantic HTML).
+5. Commit with a clear message and open a pull request describing the change, motivation, and any UI screenshots.
+
+Please open an issue first for large refactors, new AI providers, or schema changes so we can align on scope before you invest time.
+
+**Good first issues:** additional subtitle format parsers, extra STT/translation providers, accessibility improvements, and docs/tutorials.
 
 ---
 
@@ -340,3 +355,33 @@ Yes. Create an embed project in the dashboard and paste the `<iframe>` snippet i
 
 **Which languages are supported?**
 Translation targets any language the configured LLM supports (OpenRouter / OpenAI-compatible / Lovable AI Gateway models). Arabic is rendered right-to-left in the subtitle overlay.
+
+---
+
+## 🙏 Acknowledgements
+
+Plyrxio stands on the shoulders of incredible open-source projects and services:
+
+- [TanStack Start](https://tanstack.com/start) & [TanStack Router](https://tanstack.com/router) — full-stack React framework and type-safe routing
+- [React 19](https://react.dev/) and [Vite](https://vitejs.dev/) — UI runtime and build tooling
+- [Tailwind CSS v4](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/) + [Radix UI](https://www.radix-ui.com/) — design system primitives
+- [ffmpeg.wasm](https://ffmpegwasm.netlify.app/) — client-side embedded subtitle extraction
+- [tesseract.js](https://tesseract.projectnaptha.com/) — OCR for bitmap subtitle streams (PGS/VobSub)
+- [Whisper](https://openai.com/research/whisper) & [transformers.js](https://huggingface.co/docs/transformers.js) — in-browser speech-to-text
+- [OpenRouter](https://openrouter.ai/) and OpenAI-compatible providers — translation, chat, and summarization models
+- [Supabase](https://supabase.com/) via [Lovable Cloud](https://lovable.dev/) — Postgres, auth, storage, and RLS
+- [Framer Motion](https://www.framer.com/motion/), [Lucide Icons](https://lucide.dev/), and every other library listed in `package.json`
+
+Huge thanks to everyone who tested the beta, reported bugs, and helped shape the subtitle pipeline.
+
+---
+
+## 📬 Contact
+
+Questions, feedback, partnerships, or just want to say hi? Reach out on Telegram:
+
+<p align="center">
+  <a href="https://t.me/Saddex_x">
+    <img alt="Chat on Telegram: @Saddex_x" src="https://img.shields.io/badge/Telegram-%40Saddex__x-229ED9?style=for-the-badge&logo=telegram&logoColor=white" />
+  </a>
+</p>
