@@ -38,6 +38,10 @@ The standard embed is intentionally an iframe because it works in plain HTML, Re
 
 To load an accessible direct MP4, WebM, or HLS source immediately, append an encoded `src` parameter. Private, DRM-protected, or login-gated media must be uploaded by an authorized user instead of being fetched from a playback page.
 
+## Self-hosted service AI
+
+For a direct OpenAI-compatible service key in a self-hosted runtime, set `PLYRXIO_AI_PROVIDER=openai` and provide `PLYRXIO_AI_API_KEY` only in the server environment. For another compatible gateway, set `PLYRXIO_AI_BASE_URL` plus `PLYRXIO_AI_API_KEY`. Optional `PLYRXIO_TEXT_MODEL` and `PLYRXIO_TRANSCRIPTION_MODEL` values override the default text and transcription models. This mode keeps the key server-side and does not replace BYOK. Users can still bring their own compatible key through the player when they prefer their own provider and billing.
+
 ## 📸 Screenshots
 
 ### Player

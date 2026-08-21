@@ -46,7 +46,7 @@ export async function assertPublicAiRateLimit(
 }
 
 export function assertBuiltinAiAllowed(): string {
-  const key = process.env.LOVABLE_API_KEY;
+  const key = process.env.PLYRXIO_AI_API_KEY || process.env.LOVABLE_API_KEY;
   const allow = process.env.ALLOW_BUILTIN_AI !== "0";
   if (!allow || !key) {
     const err = new Error(BYOK_MESSAGE);

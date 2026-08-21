@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { createFileRoute } from "@tanstack/react-router";
 import { assertBuiltinAiAllowed, BYOK_MESSAGE } from "@/lib/aiBudget.server";
+import { getBuiltInAiConfig } from "@/lib/ai-gateway.server";
 
 // Speech-to-text proxy. Accepts multipart/form-data with a `file` field
 // (audio or short video) and streams the Lovable AI Gateway SSE response
@@ -13,8 +14,12 @@ export const Route = createFileRoute("/api/public/transcribe")({
     handlers: {
       POST: async ({ request }) => {
         let key: string;
-        try { key = assertBuiltinAiAllowed(); }
-        catch { return new Response(BYOK_MESSAGE, { status: 402 }); }
+        try {
+          key = assertBuiltinAiAllowed();
+        } catch {
+          return new Response(BYOK_MESSAGE, { status: 402 });
+        }
+        const provider = getBuiltInAiConfig(key);
 
         let form: FormData;
         try {
@@ -41,28 +46,23 @@ export const Route = createFileRoute("/api/public/transcribe")({
         }
 
         const upstream = new FormData();
-        upstream.append("model", "openai/gpt-4o-mini-transcribe");
+        upstream.append("model", provider.transcriptionModel);
         upstream.append("file", file, file.name || "audio.wav");
         upstream.append("stream", "true");
 
-        const res = await fetch(
-          "https://ai.gateway.lovable.dev/v1/audio/transcriptions",
-          {
-            method: "POST",
-            headers: {
-              "Lovable-API-Key": key,
-              "X-Lovable-AIG-SDK": "vercel-ai-sdk",
-            },
-            body: upstream,
-          },
-        );
+        const res = await fetch(`${provider.baseURL}/audio/transcriptions`, {
+          method: "POST",
+          headers: provider.headers,
+          body: upstream,
+        });
         if (!res.ok || !res.body) {
           const text = await res.text().catch(() => "");
-          const friendly = res.status === 402
-            ? "Built-in AI is unavailable. Open the ✨ AI settings inside the player and add your own API key (e.g. free OpenRouter) to continue."
-            : res.status === 429
-              ? "AI is rate limited right now. Please wait a moment, then try again."
-              : text || `Transcription failed (${res.status})`;
+          const friendly =
+            res.status === 402
+              ? "Built-in AI is unavailable. Open the ✨ AI settings inside the player and add your own API key (e.g. free OpenRouter) to continue."
+              : res.status === 429
+                ? "AI is rate limited right now. Please wait a moment, then try again."
+                : text || `Transcription failed (${res.status})`;
           return new Response(friendly, {
             status: res.status,
           });

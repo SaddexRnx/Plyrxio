@@ -2,17 +2,22 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateText, Output, NoObjectGeneratedError } from "ai";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { createLovableAiGatewayProvider, getBuiltInAiConfig } from "./ai-gateway.server";
 import { assertBuiltinAiAllowed, assertPublicAiRateLimit } from "./aiBudget.server";
 
 function aiErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  if (/payment required|402|credits?/i.test(message)) return "Built-in AI is unavailable. Add your own API key in the player ✨ AI settings.";
-  if (/too many requests|429|rate.?limit/i.test(message)) return "AI is rate limited. Please retry in a moment.";
+  if (/payment required|402|credits?/i.test(message))
+    return "Built-in AI is unavailable. Add your own API key in the player ✨ AI settings.";
+  if (/too many requests|429|rate.?limit/i.test(message))
+    return "AI is rate limited. Please retry in a moment.";
   return message || "AI translation failed.";
 }
 
-const GlossaryEntry = z.object({ source: z.string().min(1).max(120), target: z.string().min(1).max(200) });
+const GlossaryEntry = z.object({
+  source: z.string().min(1).max(120),
+  target: z.string().min(1).max(200),
+});
 
 const Input = z.object({
   lines: z.array(z.string().min(1)).min(1).max(200),
@@ -29,17 +34,20 @@ export const translateLines = createServerFn({ method: "POST" })
     const key = assertBuiltinAiAllowed();
 
     const gateway = createLovableAiGatewayProvider(key);
+    const { textModel } = getBuiltInAiConfig(key);
     const schema = z.object({ lines: z.array(z.string()) });
-    const glossaryBlock = data.glossary && data.glossary.length > 0
-      ? `\nGlossary (use these exact translations wherever the source appears, preserving case and inflection where possible):\n${data.glossary.map((e) => `- "${e.source}" → "${e.target}"`).join("\n")}\n`
-      : "";
+    const glossaryBlock =
+      data.glossary && data.glossary.length > 0
+        ? `\nGlossary (use these exact translations wherever the source appears, preserving case and inflection where possible):\n${data.glossary.map((e) => `- "${e.source}" → "${e.target}"`).join("\n")}\n`
+        : "";
     const prompt = `Translate every subtitle line to ${data.targetLabel} (${data.targetLang}). Preserve meaning, tone, brevity, order, and exactly ${data.lines.length} lines. Source language: ${data.sourceLang ?? "auto"}.${glossaryBlock}\nLines: ${JSON.stringify(data.lines)}`;
     try {
       const { output } = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
+        model: gateway(textModel),
         maxRetries: 0,
         output: Output.object({ schema }),
-        system: "You are a professional subtitle translator. Return only the requested structured result.",
+        system:
+          "You are a professional subtitle translator. Return only valid JSON matching the requested structured result.",
         prompt,
       });
       return { lines: normalize(output.lines, data.lines) };
@@ -55,7 +63,9 @@ function parseFallback(text: string): string[] {
   try {
     const parsed = JSON.parse(text) as { lines?: unknown };
     return Array.isArray(parsed.lines) ? parsed.lines.map(String) : [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 function normalize(output: string[], source: string[]) {

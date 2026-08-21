@@ -2,7 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateText, Output, NoObjectGeneratedError } from "ai";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { createLovableAiGatewayProvider, getBuiltInAiConfig } from "./ai-gateway.server";
 import { assertBuiltinAiAllowed, assertPublicAiRateLimit } from "./aiBudget.server";
 import { formatTranscript } from "./videoAiFormat.server";
 
@@ -57,14 +57,15 @@ Transcript:
 ${transcript}`;
     try {
       const { output } = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
+        model: gateway(getBuiltInAiConfig(key).textModel),
         maxRetries: 0,
         output: Output.object({ schema }),
         system:
           "You analyze video transcripts. Return only the requested structured JSON. Timestamps must be valid seconds within the video.",
         prompt,
       });
-      const clampedDuration = data.duration && Number.isFinite(data.duration) ? data.duration : Infinity;
+      const clampedDuration =
+        data.duration && Number.isFinite(data.duration) ? data.duration : Infinity;
       const chapters = (output.chapters ?? [])
         .filter((c) => Number.isFinite(c.seconds) && c.seconds >= 0 && c.seconds <= clampedDuration)
         .sort((a, b) => a.seconds - b.seconds);
@@ -123,7 +124,7 @@ User: ${data.question}
 Assistant:`;
     try {
       const { output } = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
+        model: gateway(getBuiltInAiConfig(key).textModel),
         maxRetries: 0,
         output: Output.object({ schema }),
         system:
@@ -174,7 +175,7 @@ Transcript:
 ${transcript}`;
     try {
       const { output } = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
+        model: gateway(getBuiltInAiConfig(key).textModel),
         maxRetries: 0,
         output: Output.object({ schema }),
         system:
