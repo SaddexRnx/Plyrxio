@@ -52,6 +52,7 @@ export async function translateCuesWithProvider(
       const res = await translateLines({
         data: { lines: texts, targetLang: opts.to, targetLabel: opts.to, sourceLang: opts.from, glossary: glossaryEntries },
       });
+      if (res.error) throw new Error(res.error);
       translated = res.lines ?? [];
       if (translated.length !== batch.length) throw new Error("Length mismatch");
       tokensIn  += estTokens(texts.join("\n"));
@@ -61,6 +62,7 @@ export async function translateCuesWithProvider(
       for (const t of texts) {
         try {
           const r = await translateLines({ data: { lines: [t], targetLang: opts.to, targetLabel: opts.to, sourceLang: opts.from } });
+          if (r.error) throw new Error(r.error);
           translated.push(r.lines?.[0] ?? t);
           tokensIn  += estTokens(t);
           tokensOut += estTokens(r.lines?.[0] ?? t);

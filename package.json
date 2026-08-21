@@ -12,6 +12,7 @@
     "format": "prettier --write ."
   },
   "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
     "@ai-sdk/openai-compatible": "^3.0.12",
     "@ffmpeg/ffmpeg": "0.12.15",
     "@ffmpeg/util": "0.12.2",

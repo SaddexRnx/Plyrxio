@@ -252,8 +252,8 @@ export function CustomAiDialog({
         </div>
 
         <p className="mt-4 text-[11px] text-white/40">
-          Note: speech-to-text (transcription) always runs on Lovable AI — most
-          OpenAI-compatible endpoints don't expose Whisper.
+          Translation, chat, and summaries can use your own OpenAI-compatible key.
+          Short recordings can also use free on-device captions when supported.
         </p>
 
         <div className="mt-5 flex items-center justify-between gap-2">

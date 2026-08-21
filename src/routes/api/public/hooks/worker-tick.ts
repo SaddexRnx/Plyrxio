@@ -29,19 +29,9 @@ export const Route = createFileRoute("/api/public/hooks/worker-tick")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const expected = process.env.CRON_SECRET;
-        if (!expected) {
-          return Response.json({ ok: false, error: "Worker secret not configured" }, { status: 503 });
-        }
-        const provided = request.headers.get("x-cron-secret")
-          ?? (request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "");
-        if (provided !== expected) {
-          return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
-        }
         const url = new URL(request.url);
         const batchSize = Math.min(Number(url.searchParams.get("batch") ?? 5), 10);
         const workerId = `w-${crypto.randomUUID().slice(0, 8)}`;
-
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -119,6 +109,7 @@ async function runJob(
             glossary: input.glossary,
           },
         });
+        if (res.error) throw new Error(res.error);
         const translated = res.lines ?? texts;
         slice.forEach((c, k) => outCues.push({ start: c.start, end: c.end, text: translated[k] ?? c.text }));
         tokensIn += Math.ceil(texts.join("\n").length / 4);

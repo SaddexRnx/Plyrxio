@@ -1,22 +1,18 @@
-// Browser-local STT via @xenova/transformers (Whisper Tiny).
-// Model + wasm/webgpu runtime are lazy-loaded on first use (~40MB, cached in IndexedDB).
-// The transformers dependency is optional at build time: if it isn't installed
-// or fails to load, isAvailable() returns false and callers fall back cleanly
-// to the server provider — nothing breaks.
+// Browser-local STT via Transformers.js (multilingual Whisper Tiny).
+// The model and runtime are lazy-loaded on first use and cached by the browser.
 import type { SttProvider, SttResult } from "./index";
 import type { SubtitleCue } from "@/lib/captions";
 
 const MODEL_ID = "Xenova/whisper-tiny";
+const MAX_LOCAL_DURATION_SECONDS = 15 * 60;
+const MAX_LOCAL_BYTES = 96 * 1024 * 1024;
 let pipelinePromise: Promise<((...args: unknown[]) => Promise<unknown>) | null> | null = null;
 
 async function loadPipeline() {
   if (pipelinePromise) return pipelinePromise;
   pipelinePromise = (async () => {
     try {
-      // Dynamic import guarded by a var to prevent Vite from statically
-      // resolving the module when it isn't installed.
-      const modName = "@xenova/transformers";
-      const mod: { pipeline: (...a: unknown[]) => Promise<unknown> } = await import(/* @vite-ignore */ modName);
+      const mod: { pipeline: (...a: unknown[]) => Promise<unknown> } = await import("@huggingface/transformers");
       const pipe = await mod.pipeline("automatic-speech-recognition", MODEL_ID);
       return pipe as unknown as (...a: unknown[]) => Promise<unknown>;
     } catch (e) {
@@ -37,6 +33,9 @@ export const browserWhisperProvider: SttProvider = {
     return !!pipe;
   },
   async transcribe(audio, durationSec, opts): Promise<SttResult> {
+    if (durationSec > MAX_LOCAL_DURATION_SECONDS || audio.size > MAX_LOCAL_BYTES) {
+      throw new Error("On-device captions support recordings up to 15 minutes or 96 MB. Use cloud processing for longer media.");
+    }
     const pipe = await loadPipeline();
     if (!pipe) throw new Error("Browser Whisper not available on this device.");
     opts.onProgress?.({ done: 0, total: 1, note: "Running Whisper on-device" });

@@ -31,6 +31,7 @@ import {
 import { loadSubtitleStyle } from "./subtitleStorage";
 import { loadPlayerPrefs, savePlayerPrefs } from "@/lib/playerPrefs";
 import { translateLines } from "@/lib/translate.functions";
+import { getDeviceProfile } from "@/lib/deviceProfile";
 import { summarizeVideo, inferSpeakers } from "@/lib/videoAi.functions";
 import { runSummarize, runInferSpeakers, runTranslate } from "@/lib/aiClient";
 import type { SummaryData } from "./SummaryPanel";
@@ -377,7 +378,7 @@ export function PlayerContainer({
           lines: c.lines,
           targetLang: lang,
           targetLabel: label,
-          sourceLang: "en",
+          sourceLang: "auto",
           glossary: getEntries(glossary, lang),
         });
         if (cancelled) return;
@@ -1348,6 +1349,35 @@ export function PlayerContainer({
 
     setStt((s) => ({ ...s, phase: "streaming", progress: 6 }));
     try {
+      const localDuration = videoRef.current?.duration || duration || 0;
+      if (localDuration > 0 && localDuration <= 15 * 60 && blob.size <= 96 * 1024 * 1024) {
+        try {
+          const [{ browserWhisperProvider }, device] = await Promise.all([
+            import("@/lib/stt/browserWhisper"),
+            getDeviceProfile(),
+          ]);
+          if (await browserWhisperProvider.isAvailable(device)) {
+            setStt((s) => ({ ...s, partial: "Downloading the private on-device caption model…" }));
+            const local = await browserWhisperProvider.transcribe(blob, localDuration, {
+              signal: controller.signal,
+              onProgress: ({ note }) => setStt((s) => ({ ...s, partial: note ?? "Running captions on this device" })),
+            });
+            const localCues: Cue[] = local.cues.map((cue) => ({ start: cue.startTime, end: cue.endTime, text: cue.text }));
+            if (localCues.length > 0) {
+              setAiCues(localCues);
+              setCueSource("ai");
+              setStt((s) => ({ ...s, active: false, progress: 100, phase: "done", partial: "", segments: localCues.length }));
+              toast.success(`Generated ${localCues.length} on-device captions`);
+              setTimeout(() => setStt((s) => ({ ...s, progress: 0 })), 800);
+              return;
+            }
+          }
+        } catch (localError) {
+          if (controller.signal.aborted) throw localError;
+          console.info("Local captions unavailable, trying cloud transcription", localError);
+        }
+      }
+
       const chunks = blob.size > 18 * 1024 * 1024
         ? await splitMediaIntoAudioChunks(blob)
         : [{ blob, start: 0, duration: videoRef.current?.duration || duration || 60 }];
