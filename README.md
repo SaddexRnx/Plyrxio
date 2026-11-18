@@ -4,6 +4,10 @@ An embeddable video player that adds captions, translation, and video Q&A to any
 
 Live demo: https://play-fluent-ai.lovable.app
 
+## About
+
+This came out of a need I had myself: putting a video on a site without paying for AI transcription when the video already has subtitles. I'm Saddek, an independent developer based in Algeria. I build tools where the cheaper, simpler path is the default. More of my work is at [saddexrnx.github.io](https://saddexrnx.github.io), and I'm on [Telegram](https://t.me/Saddex_x).
+
 ## The idea
 
 If a video already has subtitle tracks, reading them is free and instant. Plyrxio checks for those first. Only when nothing else is available does it run speech to text, and even then it tries the browser first before touching a server. The goal is to keep AI costs low without making the visitor wait.
