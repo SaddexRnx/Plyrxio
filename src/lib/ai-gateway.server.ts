@@ -26,6 +26,8 @@ export function getBuiltInAiConfig(apiKey: string): BuiltInAiConfig {
       transcriptionModel: process.env.PLYRXIO_TRANSCRIPTION_MODEL || "gpt-4o-mini-transcribe",
     };
   }
+  // Fallback used while the site is hosted on Lovable. Set PLYRXIO_AI_PROVIDER or
+  // PLYRXIO_AI_BASE_URL (above) to use your own provider instead.
   return {
     baseURL: "https://ai.gateway.lovable.dev/v1",
     headers: {
@@ -37,8 +39,8 @@ export function getBuiltInAiConfig(apiKey: string): BuiltInAiConfig {
   };
 }
 
-export function createLovableAiGatewayProvider(lovableApiKey: string) {
-  const config = getBuiltInAiConfig(lovableApiKey);
+export function createAiGatewayProvider(apiKey: string) {
+  const config = getBuiltInAiConfig(apiKey);
   return createOpenAICompatible({
     name: "plyrxio",
     baseURL: config.baseURL,

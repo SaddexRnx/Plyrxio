@@ -72,7 +72,7 @@ npm run build
 npm run lint
 ```
 
-Auth and Postgres run on Lovable Cloud (Supabase compatible).
+Auth and Postgres run on Supabase.
 
 | Variable | Purpose | Where |
 | --- | --- | --- |
@@ -82,9 +82,10 @@ Auth and Postgres run on Lovable Cloud (Supabase compatible).
 | `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Server read-only client | server |
 | `AI_KEY_SECRET` | AES-256-GCM key for encrypting user keys | server |
 | `EMBED_KEY_SECRET` | AES-256-GCM key for embed tokens | server |
-| `LOVABLE_API_KEY` | Gateway key for default STT and translation | server |
+| `PLYRXIO_AI_PROVIDER` / `PLYRXIO_AI_API_KEY` | Provider and key for built-in STT and translation | server |
+| `WORKER_SECRET` | Required by `/api/public/hooks/worker-tick`. Send it as `Authorization: Bearer <secret>` from the scheduler | server |
 
-Do not commit secrets. The Lovable Cloud secret store injects them at runtime.
+Do not commit secrets. Set them in your hosting environment.
 
 ## Security
 

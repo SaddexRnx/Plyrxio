@@ -4,7 +4,7 @@ import type { SubtitleCue } from "@/lib/captions";
 import type { Glossary } from "@/lib/glossary";
 import { translateLines } from "@/lib/translate.functions";
 
-export type TranslationProviderId = "lovable-gemini" | "custom-openrouter";
+export type TranslationProviderId = "builtin-ai" | "custom-openrouter";
 
 export type TranslateOpts = {
   from?: string;
@@ -33,7 +33,7 @@ export async function translateCuesWithProvider(
   opts: TranslateOpts,
 ): Promise<TranslateResult> {
   if (cues.length === 0) {
-    return { cues: [], provider: "lovable-gemini", usage: { tokensIn: 0, tokensOut: 0, estimatedCredits: 0 } };
+    return { cues: [], provider: "builtin-ai", usage: { tokensIn: 0, tokensOut: 0, estimatedCredits: 0 } };
   }
   const glossaryEntries = opts.glossary
     ? Object.entries(opts.glossary).map(([source, target]) => ({ source, target }))
@@ -81,7 +81,7 @@ export async function translateCuesWithProvider(
   }
 
   const estimatedCredits = (tokensIn / 1000) * GEMINI_IN_PER_1K + (tokensOut / 1000) * GEMINI_OUT_PER_1K;
-  return { cues: out, provider: "lovable-gemini", usage: { tokensIn, tokensOut, estimatedCredits } };
+  return { cues: out, provider: "builtin-ai", usage: { tokensIn, tokensOut, estimatedCredits } };
 }
 
 function estTokens(s: string): number {

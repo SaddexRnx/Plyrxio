@@ -21,7 +21,7 @@ const EnqueueInput = z.object({
  */
 export const enqueueJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => EnqueueInput.parse(data))
+  .validator((data: unknown) => EnqueueInput.parse(data))
   .handler(async ({ data, context }) => {
     // Load plan for priority boost and concurrency gate.
     const { data: profile } = await context.supabase
@@ -64,7 +64,7 @@ export const enqueueJob = createServerFn({ method: "POST" })
 
 export const getJobStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const { data: job, error } = await context.supabase
       .from("jobs")
@@ -76,7 +76,7 @@ export const getJobStatus = createServerFn({ method: "GET" })
 
 export const listMyJobs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({
+  .validator((data: unknown) => z.object({
     limit: z.number().int().min(1).max(100).default(20),
     offset: z.number().int().min(0).max(10_000).default(0),
     status: z.enum(["queued", "running", "done", "failed", "dead"]).optional(),

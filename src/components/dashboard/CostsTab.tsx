@@ -6,9 +6,9 @@ import { STT_PROVIDER_LABELS, type SttProviderId } from "@/lib/stt";
 
 const PROVIDER_ICONS: Record<string, typeof Cpu> = {
   "browser-whisper": Cpu,
-  "server-lovable": Cloud,
+  "server-cloud": Cloud,
   "custom-openai": Sparkles,
-  "lovable-gemini": Cloud,
+  "builtin-ai": Cloud,
   "custom-openrouter": Sparkles,
 };
 

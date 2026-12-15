@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { isPrivateHost, limitByIp } from "@/lib/publicRoute.server";
 
 const MessageSchema = z.object({
   role: z.enum(["system", "user", "assistant"]),
@@ -13,15 +14,6 @@ const InputSchema = z.object({
   messages: z.array(MessageSchema).min(1).max(40),
   json: z.boolean().optional(),
 });
-
-function isPrivateHost(hostname: string): boolean {
-  const h = hostname.toLowerCase();
-  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local")) return true;
-  if (/^(10\.|127\.|192\.168\.|169\.254\.)/.test(h)) return true;
-  if (/^172\.(1[6-9]|2\d|3[01])\./.test(h)) return true;
-  if (h === "0.0.0.0" || h === "::1" || h.startsWith("::")) return true;
-  return false;
-}
 
 function completionUrl(baseUrl: string) {
   const trimmed = baseUrl.trim().replace(/\/+$/, "");
@@ -56,6 +48,7 @@ async function callProvider(input: z.infer<typeof InputSchema>, includeJsonMode:
         ...(includeJsonMode ? { response_format: { type: "json_object" } } : {}),
       }),
       signal: controller.signal,
+      redirect: "error",
     });
   } finally {
     clearTimeout(timeout);
@@ -84,6 +77,9 @@ export const Route = createFileRoute("/api/public/custom-ai")({
           Response.json(body, { status, headers: cors });
         const handledError = (message: string, upstreamStatus?: number) =>
           json({ ok: false, error: message, upstreamStatus });
+
+        const ipLimit = limitByIp(request, "custom-ai", { limit: 40, windowMs: 60_000 });
+        if (!ipLimit.ok) return handledError("Rate limit exceeded, try again shortly.", 429);
 
         let input: z.infer<typeof InputSchema>;
         // usageMeta placeholder removed — logging happens inline.
@@ -123,8 +119,8 @@ export const Route = createFileRoute("/api/public/custom-ai")({
             const { hostFromHeaders, rateLimit, checkQuota, logUsage } = await import("@/lib/usage.server");
             const { originAllowed } = await import("@/lib/quotas");
             const originHost = hostFromHeaders(request.headers);
-            if (allowedDomains.length > 0 && originHost && !originAllowed(originHost, allowedDomains)) {
-              return handledError(`Origin ${originHost} not allowed.`, 403);
+            if (allowedDomains.length > 0 && (!originHost || !originAllowed(originHost, allowedDomains))) {
+              return handledError(`Origin ${originHost ?? "unknown"} not allowed.`, 403);
             }
             // Per-user AI rate limit (30 req / minute)
             const rl = rateLimit(`ai:${userId}`, { limit: 30, windowMs: 60_000 });
@@ -138,9 +134,10 @@ export const Route = createFileRoute("/api/public/custom-ai")({
               supabaseAdmin.from("user_ai_settings").select("api_key_encrypted, base_url").eq("user_id", userId).maybeSingle(),
             ]);
             if (!profile || new Date(profile.trial_expires_at).getTime() <= Date.now()) return handledError("Trial expired.", 403);
-            if (!settings?.api_key_encrypted) return handledError("Owner has not set an AI key.", 424);
+            // The owner's key only ever goes to the address the owner saved with it.
+            if (!settings?.api_key_encrypted || !settings.base_url) return handledError("Owner has not set an AI key.", 424);
             const { decryptFor } = await import("@/lib/crypto.server");
-            try { input = { ...input, apiKey: decryptFor("AI_KEY_SECRET", settings.api_key_encrypted), baseUrl: settings.base_url ?? input.baseUrl }; }
+            try { input = { ...input, apiKey: decryptFor("AI_KEY_SECRET", settings.api_key_encrypted), baseUrl: settings.base_url }; }
             catch { return handledError("Failed to unlock AI key.", 500); }
 
             void embedProjectId; void plan;

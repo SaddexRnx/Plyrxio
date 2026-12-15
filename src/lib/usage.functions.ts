@@ -28,6 +28,9 @@ export const getMyUsage = createServerFn({ method: "GET" })
   });
 
 /** 30-day cost + provider breakdown from usage_events.metadata. */
+// Names used in usage records saved before the providers were renamed.
+const RENAMED: Record<string, string> = { "server-lovable": "server-cloud", "lovable-gemini": "builtin-ai" };
+
 export const getMyUsageCosts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -40,7 +43,7 @@ export const getMyUsageCosts = createServerFn({ method: "GET" })
     let totalCredits = 0, totalSttMinutes = 0, totalTokensIn = 0, totalTokensOut = 0;
     for (const r of rows) {
       const meta = (r.metadata ?? {}) as { provider?: string; tokens_in?: number; tokens_out?: number; credits?: number };
-      const provider = meta.provider ?? (r.event_type === "stt_minute" ? "server-lovable" : "lovable-gemini");
+      const provider = RENAMED[meta.provider ?? ""] ?? meta.provider ?? (r.event_type === "stt_minute" ? "server-cloud" : "builtin-ai");
       const bucket = byProvider.get(provider) ?? { events: 0, sttMinutes: 0, tokensIn: 0, tokensOut: 0, credits: 0 };
       bucket.events += 1;
       bucket.credits += Number(meta.credits ?? 0);

@@ -2,7 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateText, Output, NoObjectGeneratedError } from "ai";
-import { createLovableAiGatewayProvider, getBuiltInAiConfig } from "./ai-gateway.server";
+import { createAiGatewayProvider, getBuiltInAiConfig } from "./ai-gateway.server";
 import { assertBuiltinAiAllowed, assertPublicAiRateLimit } from "./aiBudget.server";
 import { formatTranscript } from "./videoAiFormat.server";
 
@@ -30,11 +30,11 @@ const SummarizeInput = z.object({
 });
 
 export const summarizeVideo = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => SummarizeInput.parse(data))
+  .validator((data: unknown) => SummarizeInput.parse(data))
   .handler(async ({ data }) => {
     await assertPublicAiRateLimit("summarize", { limit: 10, windowMs: 60_000 });
     const key = assertBuiltinAiAllowed();
-    const gateway = createLovableAiGatewayProvider(key);
+    const gateway = createAiGatewayProvider(key);
     const transcript = formatTranscript(data.cues);
     const schema = z.object({
       tldr: z.string(),
@@ -97,11 +97,11 @@ const ChatInput = z.object({
 });
 
 export const chatWithVideo = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => ChatInput.parse(data))
+  .validator((data: unknown) => ChatInput.parse(data))
   .handler(async ({ data }) => {
     await assertPublicAiRateLimit("chat", { limit: 20, windowMs: 60_000 });
     const key = assertBuiltinAiAllowed();
-    const gateway = createLovableAiGatewayProvider(key);
+    const gateway = createAiGatewayProvider(key);
     const transcript = formatTranscript(data.cues);
     const schema = z.object({
       reply: z.string(),
@@ -153,11 +153,11 @@ const SpeakerInput = z.object({
 });
 
 export const inferSpeakers = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => SpeakerInput.parse(data))
+  .validator((data: unknown) => SpeakerInput.parse(data))
   .handler(async ({ data }) => {
     await assertPublicAiRateLimit("speakers", { limit: 10, windowMs: 60_000 });
     const key = assertBuiltinAiAllowed();
-    const gateway = createLovableAiGatewayProvider(key);
+    const gateway = createAiGatewayProvider(key);
     const transcript = data.cues
       .map((c, i) => `${i}: ${c.text.replace(/\s+/g, " ").trim()}`)
       .join("\n");

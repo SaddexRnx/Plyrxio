@@ -48,7 +48,7 @@ export const listMyEmbedProjects = createServerFn({ method: "GET" })
 
 export const createEmbedProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({
+  .validator((input: unknown) => z.object({
     name: z.string().trim().min(1).max(60),
   }).parse(input))
   .handler(async ({ context, data }) => {
@@ -76,7 +76,7 @@ const UpdateSchema = z.object({
 
 export const updateEmbedProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => UpdateSchema.parse(input))
+  .validator((input: unknown) => UpdateSchema.parse(input))
   .handler(async ({ context, data }) => {
     const patch: { name?: string; status?: "active" | "disabled"; allowed_domains?: string[] } = {};
     if (data.name !== undefined) patch.name = data.name;
@@ -100,7 +100,7 @@ export const updateEmbedProject = createServerFn({ method: "POST" })
 
 export const regenerateEmbedSecret = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ context, data }) => {
     const secretKeyHash = await randomHex(32);
     const { error } = await context.supabase
@@ -112,7 +112,7 @@ export const regenerateEmbedSecret = createServerFn({ method: "POST" })
 
 export const deleteEmbedProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
       .from("embed_projects").delete()

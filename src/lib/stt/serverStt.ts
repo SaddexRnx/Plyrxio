@@ -8,9 +8,9 @@ import { distributeTextAsCues } from "@/lib/captions";
 // ~$0.006/min via gpt-4o-mini-transcribe ≈ 0.6 credits/min (100 credits/$1).
 const COST_PER_MINUTE_CREDITS = 0.6;
 
-export const serverLovableProvider: SttProvider = {
-  id: "server-lovable",
-  name: "Lovable AI (gpt-4o-mini-transcribe)",
+export const serverSttProvider: SttProvider = {
+  id: "server-cloud",
+  name: "Built-in AI (gpt-4o-mini-transcribe)",
   costPerMinuteCredits: COST_PER_MINUTE_CREDITS,
   async isAvailable() { return true; },
   async transcribe(audio, durationSec, opts): Promise<SttResult> {
@@ -40,7 +40,7 @@ export const serverLovableProvider: SttProvider = {
     return {
       cues,
       language: opts.language ?? "auto",
-      provider: "server-lovable",
+      provider: "server-cloud",
       usage: { minutes, estimatedCredits: minutes * COST_PER_MINUTE_CREDITS },
     };
   },

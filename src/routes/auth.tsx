@@ -24,7 +24,7 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const { mode: initial } = Route.useSearch();
   const nav = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">(initial);
+  const [mode, setMode] = useState<"signin" | "signup">(initial ?? "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);

@@ -43,7 +43,7 @@ function Privacy() {
 
       <h2 className="text-xl font-semibold text-white">Where data goes</h2>
       <ul className="list-disc pl-5">
-        <li><strong>Database & auth</strong>: Supabase-compatible Postgres (Lovable Cloud).</li>
+        <li><strong>Database & auth</strong>: Supabase-compatible Postgres.</li>
         <li><strong>AI processing</strong>: your configured AI provider (OpenRouter, OpenAI-compatible endpoint). Prompts, transcript excerpts, and translation inputs are sent to <em>your</em> key. Review that provider's privacy terms.</li>
         <li><strong>Media proxy</strong>: only URLs you paste are fetched by the resolver / media proxy to bypass CORS. We do not persist their contents beyond ephemeral request-scoped buffers.</li>
       </ul>

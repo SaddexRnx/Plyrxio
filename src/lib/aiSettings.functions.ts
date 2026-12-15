@@ -60,7 +60,7 @@ const SaveSchema = z.object({
 
 export const saveMyAiSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => SaveSchema.parse(input))
+  .validator((input: unknown) => SaveSchema.parse(input))
   .handler(async ({ context, data }) => {
     let encrypted: string | null | undefined = undefined;
     if (data.clearApiKey) encrypted = null;

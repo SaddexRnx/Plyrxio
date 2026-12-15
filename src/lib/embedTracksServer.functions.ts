@@ -16,7 +16,7 @@ const SaveInput = z.object({
 
 export const getMyEmbedTracks = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => KeyInput.parse(data))
+  .validator((data: unknown) => KeyInput.parse(data))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { data: row, error } = await supabase
@@ -37,7 +37,7 @@ export const getMyEmbedTracks = createServerFn({ method: "POST" })
 
 export const saveMyEmbedTracks = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => SaveInput.parse(data))
+  .validator((data: unknown) => SaveInput.parse(data))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const payload = {

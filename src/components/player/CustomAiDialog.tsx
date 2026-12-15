@@ -72,7 +72,7 @@ export function CustomAiDialog({
     saveCustomAi(cfg);
     toast.success(
       cfg.enabled ? "Custom AI enabled" : "Custom AI saved (disabled)",
-      { description: cfg.enabled ? `${cfg.model} @ ${cfg.baseUrl}` : "Using Lovable AI." },
+      { description: cfg.enabled ? `${cfg.model} @ ${cfg.baseUrl}` : "Using the built-in AI." },
     );
     onOpenChange(false);
   };
@@ -261,7 +261,7 @@ export function CustomAiDialog({
             onClick={() => {
               saveCustomAi(DEFAULT_CUSTOM_AI);
               setCfg(DEFAULT_CUSTOM_AI);
-              toast.success("Reset — using Lovable AI");
+              toast.success("Reset — using the built-in AI");
             }}
             className="text-xs text-white/50 underline-offset-2 transition hover:text-white hover:underline"
           >

@@ -29,8 +29,17 @@ export const Route = createFileRoute("/api/public/hooks/worker-tick")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        // Only our scheduler may run jobs. Set WORKER_SECRET on the server and
+        // send it as "Authorization: Bearer <secret>" from pg_cron.
+        const secret = process.env.WORKER_SECRET;
+        if (!secret) return Response.json({ ok: false, error: "WORKER_SECRET is not set" }, { status: 503 });
+        const { createHash, timingSafeEqual } = await import("node:crypto");
+        const digest = (v: string) => createHash("sha256").update(v).digest();
+        if (!timingSafeEqual(digest(request.headers.get("authorization") ?? ""), digest(`Bearer ${secret}`))) {
+          return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+        }
         const url = new URL(request.url);
-        const batchSize = Math.min(Number(url.searchParams.get("batch") ?? 5), 10);
+        const batchSize = Math.min(Math.max(1, Number(url.searchParams.get("batch")) || 5), 10);
         const workerId = `w-${crypto.randomUUID().slice(0, 8)}`;
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -122,11 +131,11 @@ async function runJob(
           admin.rpc("increment_quota", { _user_id: userId, _translation_requests: 1 }),
           admin.from("usage_events").insert({
             user_id: userId, event_type: "translation", quantity: 1, origin: "worker",
-            metadata: { provider: "lovable-gemini", tokens_in: tokensIn, tokens_out: tokensOut, credits, target: input.targetLang },
+            metadata: { provider: "builtin-ai", tokens_in: tokensIn, tokens_out: tokensOut, credits, target: input.targetLang },
           }),
         ]);
       }
-      return { cues: outCues, tokensIn, tokensOut, credits, provider: "lovable-gemini" };
+      return { cues: outCues, tokensIn, tokensOut, credits, provider: "builtin-ai" };
     }
 
     case "summarize": {
@@ -138,7 +147,7 @@ async function runJob(
       if (userId) {
         await admin.from("usage_events").insert({
           user_id: userId, event_type: "ai_summary", quantity: 1, origin: "worker",
-          metadata: { provider: "lovable-gemini", kind: "summary", tokens_in: tokensIn, tokens_out: tokensOut, credits },
+          metadata: { provider: "builtin-ai", kind: "summary", tokens_in: tokensIn, tokens_out: tokensOut, credits },
         });
       }
       return { ...res, tokensIn, tokensOut, credits };

@@ -3,7 +3,7 @@
 import type { SubtitleCue } from "@/lib/captions";
 import type { DeviceProfile } from "@/lib/deviceProfile";
 
-export type SttProviderId = "browser-whisper" | "server-lovable" | "custom-openai";
+export type SttProviderId = "browser-whisper" | "server-cloud" | "custom-openai";
 
 export type SttOpts = {
   language?: string;      // ISO-639-1 code, or omit for auto-detect
@@ -32,7 +32,7 @@ type UserPref = { sttProvider?: SttProviderId | "auto" };
 
 // Deterministic routing rule:
 //   strong device + no override → browser-whisper (0 cost)
-//   otherwise                    → server-lovable
+//   otherwise                    → server-cloud
 export async function pickSttProvider(
   device: DeviceProfile,
   userPref: UserPref = {},
@@ -41,8 +41,8 @@ export async function pickSttProvider(
   const load = async (id: SttProviderId): Promise<SttProvider> => {
     switch (id) {
       case "browser-whisper":  return (await import("./browserWhisper")).browserWhisperProvider;
-      case "server-lovable":   return (await import("./serverLovable")).serverLovableProvider;
-      case "custom-openai":    return (await import("./serverLovable")).serverLovableProvider; // routes through custom-ai proxy
+      case "server-cloud":   return (await import("./serverStt")).serverSttProvider;
+      case "custom-openai":    return (await import("./serverStt")).serverSttProvider; // routes through custom-ai proxy
     }
   };
 
@@ -54,11 +54,11 @@ export async function pickSttProvider(
     const p = await load("browser-whisper");
     if (await p.isAvailable(device)) return p;
   }
-  return load("server-lovable");
+  return load("server-cloud");
 }
 
 export const STT_PROVIDER_LABELS: Record<SttProviderId, string> = {
   "browser-whisper": "Browser (free, on-device)",
-  "server-lovable":  "Cloud (Lovable AI, gpt-4o-mini-transcribe)",
+  "server-cloud":  "Cloud (built-in AI, gpt-4o-mini-transcribe)",
   "custom-openai":   "Custom OpenAI-compatible",
 };

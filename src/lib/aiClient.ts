@@ -1,5 +1,5 @@
 // Unified AI client: uses the user's own OpenAI-compatible endpoint when
-// configured, otherwise falls back to Lovable AI Gateway server functions.
+// configured, otherwise falls back to the built-in AI server functions.
 
 import { callCustomAiJson, isCustomAiActive, loadCustomAi } from "./customAi";
 import type { Cue } from "./captions";

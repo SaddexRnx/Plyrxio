@@ -8,7 +8,7 @@ const Input = z.object({ days: z.number().int().min(1).max(90).default(30) });
 
 export const getMyAnalytics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => Input.parse(d))
+  .validator((d: unknown) => Input.parse(d))
   .handler(async ({ data, context }) => {
     const since = new Date(Date.now() - data.days * 86_400_000).toISOString();
     const { data: events, error } = await context.supabase

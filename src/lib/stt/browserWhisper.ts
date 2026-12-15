@@ -12,7 +12,9 @@ async function loadPipeline() {
   if (pipelinePromise) return pipelinePromise;
   pipelinePromise = (async () => {
     try {
-      const mod: { pipeline: (...a: unknown[]) => Promise<unknown> } = await import("@huggingface/transformers");
+      const mod = (await import("@huggingface/transformers")) as unknown as {
+        pipeline: (...a: unknown[]) => Promise<unknown>;
+      };
       const pipe = await mod.pipeline("automatic-speech-recognition", MODEL_ID);
       return pipe as unknown as (...a: unknown[]) => Promise<unknown>;
     } catch (e) {
