@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { isPrivateHost, limitByIp } from "@/lib/publicRoute.server";
+import { SITE_URL } from "@/lib/site";
 
 const MessageSchema = z.object({
   role: z.enum(["system", "user", "assistant"]),
@@ -13,6 +14,7 @@ const InputSchema = z.object({
   model: z.string().min(1).max(200),
   messages: z.array(MessageSchema).min(1).max(40),
   json: z.boolean().optional(),
+  parentHost: z.string().max(253).optional(),
 });
 
 function completionUrl(baseUrl: string) {
@@ -38,7 +40,7 @@ async function callProvider(input: z.infer<typeof InputSchema>, includeJsonMode:
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${input.apiKey}`,
-        "HTTP-Referer": "https://play-fluent-ai.lovable.app",
+        "HTTP-Referer": SITE_URL,
         "X-Title": "Plyrxio",
       },
       body: JSON.stringify({
@@ -117,9 +119,10 @@ export const Route = createFileRoute("/api/public/custom-ai")({
 
             // Domain check
             const { hostFromHeaders, rateLimit, checkQuota, logUsage } = await import("@/lib/usage.server");
-            const { originAllowed } = await import("@/lib/quotas");
-            const originHost = hostFromHeaders(request.headers);
-            if (allowedDomains.length > 0 && (!originHost || !originAllowed(originHost, allowedDomains))) {
+            const { embedHost, originAllowed } = await import("@/lib/quotas");
+            const ownHost = new URL(request.url).hostname;
+            const originHost = embedHost(hostFromHeaders(request.headers), ownHost, input.parentHost ?? null);
+            if (allowedDomains.length > 0 && originHost !== ownHost && !originAllowed(originHost, allowedDomains)) {
               return handledError(`Origin ${originHost ?? "unknown"} not allowed.`, 403);
             }
             // Per-user AI rate limit (30 req / minute)

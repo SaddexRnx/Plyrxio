@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useState } from "react";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,6 +43,7 @@ export function PlayerControls({
   durationSec = 0,
   highlights,
   quality,
+  qualities = [],
   onQuality,
   onToggleSubs,
   subsOn,
@@ -76,6 +78,8 @@ export function PlayerControls({
   durationSec?: number;
   highlights: Highlight[];
   quality: string;
+  /** Versions of this video that really exist. The menu hides when there is one. */
+  qualities?: string[];
   onQuality: (q: string) => void;
   onToggleSubs: () => void;
   subsOn: boolean;
@@ -96,6 +100,9 @@ export function PlayerControls({
   onOpenAiSettings?: () => void;
   customAiOn?: boolean;
 }) {
+  // The phone and desktop rows both hold this menu. Two open copies close each
+  // other, so only the visible row gets one.
+  const wide = useMediaQuery("(min-width: 640px)");
   const [hoverPct, setHoverPct] = useState<number | null>(null);
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
@@ -219,14 +226,14 @@ export function PlayerControls({
           <ControlButton active={subsOn} onClick={onToggleSubs} label="Captions">
             <Captions className="h-4 w-4" />
           </ControlButton>
-          <SubtitleSettings
+          {wide ? <span /> : <SubtitleSettings
             style={subtitleStyle}
             onChange={onSubtitleStyleChange}
             open={ccStyleOpen}
             onOpenChange={onCcStyleOpenChange}
             subtitleMode={subtitleMode}
             onSubtitleModeChange={onSubtitleModeChange}
-          />
+          />}
           <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
             <FileText className="h-4 w-4" />
           </ControlButton>
@@ -256,14 +263,14 @@ export function PlayerControls({
           >
             <Captions className="h-4 w-4" />
           </ControlButton>
-           <SubtitleSettings
+           {wide && <SubtitleSettings
              style={subtitleStyle}
              onChange={onSubtitleStyleChange}
              open={ccStyleOpen}
              onOpenChange={onCcStyleOpenChange}
              subtitleMode={subtitleMode}
              onSubtitleModeChange={onSubtitleModeChange}
-           />
+           />}
           <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
             <FileText className="h-4 w-4" />
           </ControlButton>
@@ -280,6 +287,7 @@ export function PlayerControls({
             </ControlButton>
           )}
 
+          {qualities.length > 1 && (
           <DropdownMenu open={qualityOpen} onOpenChange={onQualityOpenChange}>
             <DropdownMenuTrigger asChild>
               <button
@@ -297,7 +305,7 @@ export function PlayerControls({
               <DropdownMenuLabel className="text-xs text-white/40">
                 Quality · <span className="text-white/70">{quality}</span>
               </DropdownMenuLabel>
-              {["Auto", "Original", "2160p", "1440p", "1080p", "720p", "480p", "360p", "240p"].map((q) => (
+              {["Auto", ...qualities].map((q) => (
                 <DropdownMenuItem
                   key={q}
                   onSelect={() => onQuality(q)}
@@ -309,6 +317,7 @@ export function PlayerControls({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
 
           {onPip && (
             <ControlButton onClick={onPip} label="Picture in Picture">

@@ -22,42 +22,16 @@ export type CustomAiConfig = {
   backupModels: Partial<Record<AiFeature, string>>;
 };
 
-// Curated free OpenRouter models with sensible defaults per feature.
-export const OPENROUTER_FREE_MODELS: Array<{ id: string; label: string; good: AiFeature[] }> = [
-  { id: "google/gemini-2.0-flash-exp:free", label: "Gemini 2.0 Flash (free)", good: ["summary", "chat", "translate", "speakers"] },
-  { id: "meta-llama/llama-3.3-70b-instruct:free", label: "Llama 3.3 70B (free)", good: ["summary", "chat", "translate"] },
-  { id: "deepseek/deepseek-chat-v3.1:free", label: "DeepSeek V3.1 (free)", good: ["summary", "chat", "translate"] },
-  { id: "deepseek/deepseek-r1:free", label: "DeepSeek R1 (free)", good: ["summary", "chat"] },
-  { id: "qwen/qwen-2.5-72b-instruct:free", label: "Qwen 2.5 72B (free)", good: ["summary", "chat", "translate"] },
-  { id: "mistralai/mistral-small-3.2-24b-instruct:free", label: "Mistral Small 3.2 (free)", good: ["summary", "chat", "translate"] },
-  { id: "nvidia/nemotron-nano-9b-v2:free", label: "Nemotron Nano 9B (free)", good: ["chat", "translate"] },
-  { id: "google/gemma-3-27b-it:free", label: "Gemma 3 27B (free)", good: ["summary", "chat", "translate"] },
-];
-
-export const OPENROUTER_DEFAULTS: Record<AiFeature, { primary: string; backup: string }> = {
-  translate: { primary: "google/gemini-2.0-flash-exp:free", backup: "qwen/qwen-2.5-72b-instruct:free" },
-  summary:   { primary: "deepseek/deepseek-chat-v3.1:free", backup: "google/gemini-2.0-flash-exp:free" },
-  chat:      { primary: "meta-llama/llama-3.3-70b-instruct:free", backup: "google/gemini-2.0-flash-exp:free" },
-  speakers:  { primary: "google/gemini-2.0-flash-exp:free", backup: "mistralai/mistral-small-3.2-24b-instruct:free" },
-};
+// OpenRouter's own router: it picks a free model that is online right now.
+export const FREE_ROUTER = "openrouter/free";
 
 export const DEFAULT_CUSTOM_AI: CustomAiConfig = {
   enabled: false,
   baseUrl: "https://openrouter.ai/api/v1",
   apiKey: "",
-  model: OPENROUTER_DEFAULTS.summary.primary,
-  models: {
-    summary: OPENROUTER_DEFAULTS.summary.primary,
-    chat: OPENROUTER_DEFAULTS.chat.primary,
-    translate: OPENROUTER_DEFAULTS.translate.primary,
-    speakers: OPENROUTER_DEFAULTS.speakers.primary,
-  },
-  backupModels: {
-    summary: OPENROUTER_DEFAULTS.summary.backup,
-    chat: OPENROUTER_DEFAULTS.chat.backup,
-    translate: OPENROUTER_DEFAULTS.translate.backup,
-    speakers: OPENROUTER_DEFAULTS.speakers.backup,
-  },
+  model: FREE_ROUTER,
+  models: {},
+  backupModels: {},
 };
 
 export const FEATURE_LABELS: Record<AiFeature, string> = {
@@ -67,8 +41,28 @@ export const FEATURE_LABELS: Record<AiFeature, string> = {
   speakers: "Speaker labels",
 };
 
+// On an embed, AI calls go through the site owner's key. That setting lives in
+// memory only, so watching somebody's embed never replaces the key a visitor
+// saved for themselves.
+let embedConfig: CustomAiConfig | null = null;
+let embedParentHost: string | null = null;
+
+export function setEmbedAi(cfg: CustomAiConfig | null, parentHost: string | null = null) {
+  embedConfig = cfg;
+  embedParentHost = parentHost;
+}
+
+const isEmbedKey = (key: string) => key.startsWith("__embed");
+
 export function loadCustomAi(): CustomAiConfig {
   if (typeof window === "undefined") return DEFAULT_CUSTOM_AI;
+  if (embedConfig) return embedConfig;
+  const own = loadOwnAi();
+  // Older versions saved embed keys here by mistake. They belong to someone else.
+  return isEmbedKey(own.apiKey) ? DEFAULT_CUSTOM_AI : own;
+}
+
+function loadOwnAi(): CustomAiConfig {
   try {
     let raw = window.localStorage.getItem(KEY);
     if (!raw) {
@@ -93,7 +87,9 @@ export function loadCustomAi(): CustomAiConfig {
 export function saveCustomAi(cfg: Partial<CustomAiConfig>) {
   if (typeof window === "undefined") return;
   try {
-    const merged = { ...loadCustomAi(), ...cfg };
+    const merged = { ...loadOwnAi(), ...cfg };
+    if (isEmbedKey(merged.apiKey)) return; // still the owner's key: nothing of the visitor's to save
+    embedConfig = null; // the visitor chose their own key
     window.localStorage.setItem(KEY, JSON.stringify(merged));
   } catch {
     // ignore
@@ -120,7 +116,14 @@ async function callOnce(cfg: CustomAiConfig, messages: ChatMsg[], model: string,
   const res = await fetch("/api/public/custom-ai", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ baseUrl: cfg.baseUrl, apiKey: cfg.apiKey, model, messages, json }),
+    body: JSON.stringify({
+      baseUrl: cfg.baseUrl,
+      apiKey: cfg.apiKey,
+      model,
+      messages,
+      json,
+      ...(isEmbedKey(cfg.apiKey) && embedParentHost ? { parentHost: embedParentHost } : {}),
+    }),
   });
   const body = (await res.json().catch(() => ({}))) as {
     ok?: boolean;
@@ -166,7 +169,9 @@ export async function callCustomAiJson<T = unknown>(
 ): Promise<T> {
   const primary = feature ? modelForFeature(cfg, feature) : cfg.model;
   const backup = feature ? backupModelForFeature(cfg, feature) : null;
-  const candidates = Array.from(new Set([primary, backup, cfg.model].filter(Boolean) as string[]));
+  // Free models get retired often; this one keeps old saved settings working.
+  const lastResort = /openrouter\.ai/i.test(cfg.baseUrl) ? FREE_ROUTER : null;
+  const candidates = Array.from(new Set([primary, backup, cfg.model, lastResort].filter(Boolean) as string[]));
 
   let lastErr: unknown = new Error("Custom AI failed.");
   for (const model of candidates) {

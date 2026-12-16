@@ -4,14 +4,14 @@ import { toast } from "sonner";
 import {
   DEFAULT_CUSTOM_AI,
   FEATURE_LABELS,
-  OPENROUTER_FREE_MODELS,
-  OPENROUTER_DEFAULTS,
+  FREE_ROUTER,
   loadCustomAi,
   saveCustomAi,
   testCustomAi,
   type AiFeature,
   type CustomAiConfig,
 } from "@/lib/customAi";
+import { useFreeModels } from "@/lib/openrouterModels";
 
 type Preset = { label: string; baseUrl: string; model: string; hint?: string };
 
@@ -19,7 +19,7 @@ const PROVIDER_PRESETS: Preset[] = [
   {
     label: "OpenRouter (free tier)",
     baseUrl: "https://openrouter.ai/api/v1",
-    model: OPENROUTER_DEFAULTS.summary.primary,
+    model: FREE_ROUTER,
     hint: "sk-or-v1-…",
   },
   {
@@ -64,9 +64,11 @@ export function CustomAiDialog({
     if (open) { setCfg(loadCustomAi()); setTestResult({}); }
   }, [open]);
 
+  const isOpenRouter = /openrouter\.ai/i.test(cfg.baseUrl);
+  const freeModels = useFreeModels(open && isOpenRouter);
+
   if (!open) return null;
 
-  const isOpenRouter = /openrouter\.ai/i.test(cfg.baseUrl);
 
   const save = () => {
     saveCustomAi(cfg);
@@ -144,7 +146,7 @@ export function CustomAiDialog({
             {PROVIDER_PRESETS.map((p) => (
               <button
                 key={p.label}
-                onClick={() => setCfg({ ...cfg, baseUrl: p.baseUrl, model: p.model })}
+                onClick={() => setCfg({ ...cfg, baseUrl: p.baseUrl, model: p.model, models: {}, backupModels: {} })}
                 className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] text-white/70 transition hover:bg-white/15 hover:text-white"
               >
                 {p.label}
@@ -178,6 +180,7 @@ export function CustomAiDialog({
             value={cfg.model}
             onChange={(e) => setCfg({ ...cfg, model: e.target.value })}
             placeholder="gpt-4o-mini"
+            list={isOpenRouter ? "plyrxio-free-models" : undefined}
             className={inputClass}
           />
         </Field>
@@ -192,6 +195,9 @@ export function CustomAiDialog({
           player automatically retries then switches to the backup.
         </p>
 
+        <datalist id="plyrxio-free-models">
+          {freeModels.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+        </datalist>
         <div className="space-y-3">
           {CONFIGURABLE_FEATURES.map((f) => {
             const r = testResult[f];
@@ -233,8 +239,7 @@ export function CustomAiDialog({
                 label="Primary"
                 value={cfg.models?.[f] ?? ""}
                 onChange={(v) => setPrimary(f, v)}
-                feature={f}
-                isOpenRouter={isOpenRouter}
+                list={isOpenRouter ? "plyrxio-free-models" : undefined}
                 fallback={cfg.model}
               />
               <div className="h-1.5" />
@@ -242,8 +247,7 @@ export function CustomAiDialog({
                 label="Backup"
                 value={cfg.backupModels?.[f] ?? ""}
                 onChange={(v) => setBackup(f, v)}
-                feature={f}
-                isOpenRouter={isOpenRouter}
+                list={isOpenRouter ? "plyrxio-free-models" : undefined}
                 fallback={cfg.model}
               />
             </div>
@@ -291,47 +295,25 @@ function ModelPicker({
   label,
   value,
   onChange,
-  feature,
-  isOpenRouter,
+  list,
   fallback,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
-  feature: AiFeature;
-  isOpenRouter: boolean;
+  list?: string;
   fallback: string;
 }) {
-  if (!isOpenRouter) {
-    return (
-      <div className="flex items-center gap-2">
-        <div className="w-14 shrink-0 text-[10px] uppercase tracking-wider text-white/40">{label}</div>
-        <input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={fallback || "model id"}
-          className={inputClass}
-        />
-      </div>
-    );
-  }
-  const options = OPENROUTER_FREE_MODELS.filter((m) => m.good.includes(feature));
-  const known = options.some((m) => m.id === value);
   return (
     <div className="flex items-center gap-2">
       <div className="w-14 shrink-0 text-[10px] uppercase tracking-wider text-white/40">{label}</div>
-      <select
-        value={known ? value : ""}
+      <input
+        value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={inputClass + " appearance-none pr-6"}
-      >
-        <option value="">Use default ({fallback})</option>
-        {options.map((m) => (
-          <option key={m.id} value={m.id} className="bg-black text-white">
-            {m.label}
-          </option>
-        ))}
-      </select>
+        placeholder={`Use default (${fallback || "model id"})`}
+        list={list}
+        className={inputClass}
+      />
     </div>
   );
 }

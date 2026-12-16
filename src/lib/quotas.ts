@@ -46,6 +46,20 @@ export function normalizeDomain(raw: string): string | null {
   return host;
 }
 
+/**
+ * Which site is the player sitting on? The player calls us from inside its own
+ * iframe, so the browser names *our* host as the origin. In that case trust the
+ * parent page the player reports. A call straight from another site is judged by
+ * its own origin.
+ *
+ * This stops other sites from pasting your embed code. It is not a lock against
+ * someone who writes their own script; the quota and rate limits cover that.
+ */
+export function embedHost(originHost: string | null, ownHost: string, reportedParent: string | null): string | null {
+  if (originHost && originHost !== ownHost) return originHost;
+  return reportedParent?.toLowerCase() || null;
+}
+
 /** true when `origin` host matches one of the allowed patterns (supports `*.example.com`). */
 export function originAllowed(originHost: string | null, allowed: string[]): boolean {
   if (!allowed.length) return true; // no restriction set = allow all

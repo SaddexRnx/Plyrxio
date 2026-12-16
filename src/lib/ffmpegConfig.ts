@@ -4,37 +4,29 @@
 
 export const FFMPEG_CONFIG = {
   coreVersion: "0.12.10",
-  ffmpegVersion: "0.12.15",
   // Priority order: primary CDN first, then fallbacks. Recorded in diagnostics
   // so users/support can see which one actually served the load.
   cdns: [
     { id: "jsdelivr", base: "https://cdn.jsdelivr.net/npm" },
     { id: "unpkg", base: "https://unpkg.com" },
   ],
-  workerChunk: "814.ffmpeg.js", // pinned bundle name for @ffmpeg/ffmpeg umd
   loadTimeoutMs: 45_000,
 } as const;
 
 export type CdnId = (typeof FFMPEG_CONFIG.cdns)[number]["id"];
 
 export function coreAssetUrls(cdnBase: string) {
-  const root = `${cdnBase}/@ffmpeg/core@${FFMPEG_CONFIG.coreVersion}/dist/umd`;
+  const root = `${cdnBase}/@ffmpeg/core@${FFMPEG_CONFIG.coreVersion}/dist/esm`;
   return {
     coreJs: `${root}/ffmpeg-core.js`,
     coreWasm: `${root}/ffmpeg-core.wasm`,
   };
 }
 
-export function workerAssetUrl(cdnBase: string) {
-  return `${cdnBase}/@ffmpeg/ffmpeg@${FFMPEG_CONFIG.ffmpegVersion}/dist/umd/${FFMPEG_CONFIG.workerChunk}`;
-}
-
 export type FFmpegDiagnostics = {
   status: "idle" | "loading" | "ready" | "error";
   coreCdn: CdnId | null;
   wasmCdn: CdnId | null;
-  workerCdn: CdnId | null;
-  workerMode: "classWorker" | "default";
   attempts: number;
   loadedAt: number | null;
   loadMs: number | null;
@@ -50,8 +42,6 @@ export const initialDiagnostics: FFmpegDiagnostics = {
   status: "idle",
   coreCdn: null,
   wasmCdn: null,
-  workerCdn: null,
-  workerMode: "classWorker",
   attempts: 0,
   loadedAt: null,
   loadMs: null,

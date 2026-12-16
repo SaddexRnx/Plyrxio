@@ -8,12 +8,19 @@ import type { Cue } from "./captions";
 
 const NS = "plyrxio:videoai:v1";
 
+/** Short id for a set of captions. Changes whenever any line or timing does. */
+export function cueFingerprint(cues: Cue[]): string {
+  let h = 5381;
+  for (const c of cues) {
+    const s = `${c.start.toFixed(2)}${c.text}\n`;
+    for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  }
+  return `${cues.length}-${h.toString(36)}`;
+}
+
 export function makeVideoKey(src: string | undefined, cues: Cue[]): string {
   if (!src) return "";
-  if (cues.length === 0) return `${src}::0`;
-  const first = cues[0]?.text.slice(0, 32) ?? "";
-  const last = cues[cues.length - 1]?.text.slice(-32) ?? "";
-  return `${src}::${cues.length}::${first}::${last}`;
+  return `${src}::${cueFingerprint(cues)}`;
 }
 
 function readAll(): Record<string, unknown> {

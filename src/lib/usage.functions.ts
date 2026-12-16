@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { readAllRows } from "@/lib/usageRows";
 import { PLAN_LIMITS } from "@/lib/quotas";
 
 export const getMyUsage = createServerFn({ method: "GET" })
@@ -35,10 +36,10 @@ export const getMyUsageCosts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-    const { data } = await context.supabase.from("usage_events")
+    const rows = await readAllRows((from, to) => context.supabase.from("usage_events")
       .select("event_type, quantity, metadata, created_at")
-      .eq("user_id", context.userId).gte("created_at", since);
-    const rows = data ?? [];
+      .eq("user_id", context.userId).gte("created_at", since)
+      .order("created_at", { ascending: true }).range(from, to));
     const byProvider = new Map<string, { events: number; sttMinutes: number; tokensIn: number; tokensOut: number; credits: number }>();
     let totalCredits = 0, totalSttMinutes = 0, totalTokensIn = 0, totalTokensOut = 0;
     for (const r of rows) {

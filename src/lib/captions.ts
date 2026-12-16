@@ -306,6 +306,19 @@ export function detectVimeoId(url: string): string | null {
   }
 }
 
+// Long videos can hold more cues than one AI request may carry. Join neighbours
+// until they fit, so the end of the video is still covered.
+export function fitCues(cues: Cue[], max: number): Cue[] {
+  if (cues.length <= max) return cues.map((c) => ({ start: c.start, end: c.end, text: c.text }));
+  const size = Math.ceil(cues.length / max);
+  const out: Cue[] = [];
+  for (let i = 0; i < cues.length; i += size) {
+    const group = cues.slice(i, i + size);
+    out.push({ start: group[0].start, end: group[group.length - 1].end, text: group.map((c) => c.text).join(" ") });
+  }
+  return out;
+}
+
 // -------- Cue timing sanity ------------------------------------------------
 export type CueTimingIssue = {
   overlaps: number; // count of cues that start before the previous ends

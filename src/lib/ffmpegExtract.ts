@@ -10,7 +10,6 @@ import { parseSubtitleFile, type Cue } from "@/lib/captions";
 import {
   FFMPEG_CONFIG,
   coreAssetUrls,
-  workerAssetUrl,
   initialDiagnostics,
   actionableHint,
   type FFmpegDiagnostics,
@@ -107,16 +106,17 @@ async function loadOnce(): Promise<FFmpeg> {
     const { toBlobURL } = await import("@ffmpeg/util");
     const ff = new FFmpeg();
 
-    const [core, wasm, worker] = await Promise.all([
+    const [core, wasm] = await Promise.all([
       fetchWithCdnSwitch((b) => coreAssetUrls(b).coreJs, "text/javascript", toBlobURL, "core", controller.signal),
       fetchWithCdnSwitch((b) => coreAssetUrls(b).coreWasm, "application/wasm", toBlobURL, "wasm", controller.signal),
-      fetchWithCdnSwitch((b) => workerAssetUrl(b), "text/javascript", toBlobURL, "worker", controller.signal),
     ]);
 
-    setDiag({ coreCdn: core.cdn, wasmCdn: wasm.cdn, workerCdn: worker.cdn, workerMode: "classWorker" });
+    setDiag({ coreCdn: core.cdn, wasmCdn: wasm.cdn });
 
     try {
-      await ff.load({ coreURL: core.url, wasmURL: wasm.url, classWorkerURL: worker.url });
+      // The worker comes from our own bundle. It is a module worker, so the core
+      // has to be the ESM build: the UMD one dies with "Cannot find module".
+      await ff.load({ coreURL: core.url, wasmURL: wasm.url });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setDiag({ lastError: { phase: "load", message: msg, hint: actionableHint("load", msg) } });
@@ -202,10 +202,11 @@ export async function runFFmpegSelfCheck(): Promise<boolean> {
 
 const TEXT_CODECS = new Set(["subrip", "srt", "ass", "ssa", "mov_text", "webvtt", "vtt"]);
 
-// Parse ffmpeg -i stderr for `Stream #0:X(eng): Subtitle: subrip (default)` lines.
-function parseStreams(log: string): { index: number; codec: string; lang: string; title: string }[] {
+// Parse ffmpeg -i output. Normal logs say `Stream #0:2(eng): Subtitle: subrip`,
+// the debug logs that ffmpeg.wasm prints say `Stream #0:2(eng), 0, 1/1000: Subtitle: subrip`.
+export function parseStreams(log: string): { index: number; codec: string; lang: string; title: string }[] {
   const out: { index: number; codec: string; lang: string; title: string }[] = [];
-  const re = /Stream #0:(\d+)(?:\[[^\]]*\])?(?:\(([^)]+)\))?:\s+Subtitle:\s+([a-z0-9_]+)/i;
+  const re = /Stream #0:(\d+)(?:\[[^\]]*\])?(?:\(([^)]+)\))?(?:,[^:]*)?:\s+Subtitle:\s+([a-z0-9_]+)/i;
   const lines = log.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const m = re.exec(lines[i]);
@@ -235,7 +236,10 @@ async function fetchAsBytes(url: string, signal?: AbortSignal): Promise<Uint8Arr
   };
   try {
     return await tryOnce(url);
-  } catch {
+  } catch (e) {
+    if (signal?.aborted) throw new ExtractError("aborted", "Cancelled.");
+    // Our proxy only takes web addresses; a local file has nothing to fall back to.
+    if (!/^https?:/i.test(url)) throw e;
     return await tryOnce(`/api/public/media-proxy?url=${encodeURIComponent(url)}`);
   }
 }

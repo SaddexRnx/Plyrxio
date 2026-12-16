@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { createFileRoute } from "@tanstack/react-router";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/legal/privacy")({
   head: () => ({
@@ -8,9 +9,9 @@ export const Route = createFileRoute("/legal/privacy")({
       { name: "description", content: "What Plyrxio collects, why, where it goes, and how to delete it." },
       { property: "og:title", content: "Plyrxio — Privacy Policy" },
       { property: "og:description", content: "Data handling for the Plyrxio beta." },
-      { property: "og:url", content: "https://play-fluent-ai.lovable.app/legal/privacy" },
+      { property: "og:url", content: `${SITE_URL}/legal/privacy` },
     ],
-    links: [{ rel: "canonical", href: "https://play-fluent-ai.lovable.app/legal/privacy" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/legal/privacy` }],
   }),
   component: Privacy,
 });

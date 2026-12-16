@@ -29,15 +29,7 @@ export const enqueueJob = createServerFn({ method: "POST" })
     const plan = (profile?.plan ?? "free") as AppPlan;
     const limits = PLAN_LIMITS[plan];
 
-    // Concurrency gate
-    const { count: running } = await context.supabase
-      .from("jobs").select("id", { count: "exact", head: true })
-      .eq("user_id", context.userId).in("status", ["queued", "running"]);
-    if ((running ?? 0) >= limits.concurrentJobs) {
-      throw new Error(`Job queue full (${limits.concurrentJobs} concurrent on ${plan}). Wait for current jobs to finish.`);
-    }
-
-    // Dedup
+    // Same work already queued or done: reuse it, even when the queue is full.
     if (data.dedupeKey) {
       const { data: existing } = await context.supabase
         .from("jobs").select("id, status, result")
@@ -45,6 +37,14 @@ export const enqueueJob = createServerFn({ method: "POST" })
         .in("status", ["queued", "running", "done"])
         .order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (existing) return { id: existing.id as string, deduped: true, status: existing.status as string };
+    }
+
+    // Concurrency gate
+    const { count: running } = await context.supabase
+      .from("jobs").select("id", { count: "exact", head: true })
+      .eq("user_id", context.userId).in("status", ["queued", "running"]);
+    if ((running ?? 0) >= limits.concurrentJobs) {
+      throw new Error(`Job queue full (${limits.concurrentJobs} concurrent on ${plan}). Wait for current jobs to finish.`);
     }
 
     const { data: inserted, error } = await context.supabase

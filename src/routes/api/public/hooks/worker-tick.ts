@@ -4,7 +4,7 @@
 // after max_attempts.
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { translateLines } from "@/lib/translate.functions";
+import { translateBatch } from "@/lib/translate.server";
 import { summarizeVideo } from "@/lib/videoAi.functions";
 
 const CueSchema = z.object({ start: z.number(), end: z.number(), text: z.string() });
@@ -43,6 +43,11 @@ export const Route = createFileRoute("/api/public/hooks/worker-tick")({
         const workerId = `w-${crypto.randomUUID().slice(0, 8)}`;
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        // A worker that died mid-job leaves it "running" forever. Put it back in line.
+        await supabaseAdmin.from("jobs")
+          .update({ status: "queued", locked_at: null, locked_by: null })
+          .eq("status", "running").lt("locked_at", new Date(Date.now() - 15 * 60_000).toISOString());
 
         const { data: claimed, error } = await supabaseAdmin
           .rpc("claim_jobs", { _worker_id: workerId, _limit: batchSize });
@@ -109,14 +114,12 @@ async function runJob(
       for (let i = 0; i < input.cues.length; i += BATCH) {
         const slice = input.cues.slice(i, i + BATCH);
         const texts = slice.map((c) => c.text);
-        const res = await translateLines({
-          data: {
-            lines: texts,
-            targetLang: input.targetLang,
-            targetLabel: input.targetLabel,
-            sourceLang: input.sourceLang,
-            glossary: input.glossary,
-          },
+        const res = await translateBatch({
+          lines: texts,
+          targetLang: input.targetLang,
+          targetLabel: input.targetLabel,
+          sourceLang: input.sourceLang,
+          glossary: input.glossary,
         });
         if (res.error) throw new Error(res.error);
         const translated = res.lines ?? texts;

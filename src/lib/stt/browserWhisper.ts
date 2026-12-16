@@ -52,7 +52,9 @@ export const browserWhisperProvider: SttProvider = {
     await ctx.close();
 
     const out = await pipe(mono, {
-      return_timestamps: "word",
+      // Phrase-level timestamps. "word" needs a special model export and fails with
+      // this one, which silently pushed every caption job to the paid service.
+      return_timestamps: true,
       language: opts.language,
       chunk_length_s: 30,
       stride_length_s: 5,

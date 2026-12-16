@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { FREE_ROUTER } from "@/lib/customAi";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type AiSettingsPublic = {
@@ -25,7 +26,7 @@ export const getMyAiSettings = createServerFn({ method: "GET" })
       enabled: false,
       base_url: "https://openrouter.ai/api/v1",
       api_key_encrypted: null,
-      default_model: "google/gemini-2.0-flash-exp:free",
+      default_model: FREE_ROUTER,
       models: {},
       backup_models: {},
     };

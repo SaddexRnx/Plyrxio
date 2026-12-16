@@ -1,6 +1,6 @@
 export type CueLike = { start: number; end: number; text: string };
 
-export function formatTranscript(cues: CueLike[], maxChars = 14000) {
+export function formatTranscript(cues: CueLike[], maxChars = 60_000) {
   const lines: string[] = [];
   let total = 0;
   for (const c of cues) {

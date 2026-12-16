@@ -1,24 +1,46 @@
 # Plyrxio
 
-An embeddable video player that adds captions, translation, and video Q&A to any site with a single iframe. It tries to find existing subtitles first and only falls back to AI when it has to.
+A video player you add to any site with one iframe. It finds subtitles that already exist, translates them, and lets people ask questions about the video. It only pays for AI when nothing free will do.
 
-Live demo: https://play-fluent-ai.lovable.app
+[![CI](https://github.com/SaddexRnx/Plyrxio/actions/workflows/ci.yml/badge.svg)](https://github.com/SaddexRnx/Plyrxio/actions/workflows/ci.yml)
 
-## About
+![The Plyrxio player](./docs/screenshots/player.png)
 
-This came out of a need I had myself: putting a video on a site without paying for AI transcription when the video already has subtitles. I'm Saddek, an independent developer based in Algeria. I build tools where the cheaper, simpler path is the default. More of my work is at [saddexrnx.github.io](https://saddexrnx.github.io), and I'm on [Telegram](https://t.me/Saddex_x).
+## Why I made it
 
-## The idea
+I wanted captions on a site without paying to transcribe videos that already had subtitles inside them. Most tools go straight to speech to text. Plyrxio looks for the free answer first.
 
-If a video already has subtitle tracks, reading them is free and instant. Plyrxio checks for those first. Only when nothing else is available does it run speech to text, and even then it tries the browser first before touching a server. The goal is to keep AI costs low without making the visitor wait.
+## What it does
 
-## Embed it
+- **Finds existing subtitles.** Reads tracks inside MP4, MKV, MOV and WebM files, in the browser.
+- **Takes your own files.** SRT, VTT, ASS/SSA and TTML.
+- **Translates.** Into 30+ languages, with a glossary for names and technical terms. Arabic and other right-to-left languages display properly.
+- **Answers questions.** Chat with the transcript, or open the summary for a short version, chapters and next steps.
+- **Exports.** SRT, VTT, or one file with both languages.
+- **Stays on your sites.** Each embed can be limited to the domains you list.
 
-Create an embed project in the dashboard, allow your domain, then paste this:
+## How captions are found
+
+Cheapest first. Each step only runs when the one before it found nothing, or when you ask for it.
+
+| Step | Where it runs | AI cost |
+| --- | --- | --- |
+| 1. Tracks already on the page or cached | Browser | None |
+| 2. Subtitle tracks inside the file (`ffmpeg.wasm`) | Browser | None |
+| 3. A subtitle file you upload | Browser | None |
+| 4. OCR for picture subtitles such as PGS and VobSub (`tesseract.js`) | Browser | None |
+| 5. Whisper on the visitor's own computer, up to 15 minutes | Browser | None |
+| 6. A speech-to-text service | Server | Paid |
+
+Summaries and speaker names are made when somebody opens the summary panel, not on every view.
+
+## Add it to a page
+
+Create an embed in the dashboard, list the domains it may run on, then paste the code it gives you:
 
 ```html
 <iframe
-  src="https://play-fluent-ai.lovable.app/embed?id=pub_your_embed_id"
+  src="https://YOUR-PLYRXIO-SITE/embed?id=pub_your_embed_id"
   width="100%"
   height="480"
   allow="autoplay; fullscreen; picture-in-picture"
@@ -27,78 +49,77 @@ Create an embed project in the dashboard, allow your domain, then paste this:
 ></iframe>
 ```
 
-It works in plain HTML, React, Next.js, WordPress, Webflow, Framer, and most CMS tools because it is just an iframe. You can append an encoded `src` parameter to load a direct MP4, WebM, or HLS source immediately. Private or login-gated media has to be uploaded by an authorized user instead.
+It's a plain iframe, so it works in HTML, React, WordPress, Webflow and similar tools. Add `&src=` with an encoded link to a video file to load that video straight away.
 
-## How captions are resolved
+## Run it yourself
 
-The player uses a strict order, cheapest first:
-
-1. Cues already on the page, from an HTML `<track>` or a previous extraction
-2. Embedded subtitle tracks, extracted in the browser with `ffmpeg.wasm`
-3. Subtitle files the user uploads (`.srt`, `.vtt`, `.ass`, `.ttml`)
-4. OCR for bitmap subtitles like PGS and VobSub, using `tesseract.js`
-5. Speech to text as a last resort, browser Whisper before a server provider
-
-Tracks are cached per video in `localStorage` and synced to the server so they follow the user across devices. For long recordings or live broadcasts, use a server side media pipeline. A browser tab is not the right place to process a multi hour source.
-
-## Translation and chat
-
-Translation runs in chunks with a glossary so brand names and technical terms stay intact. It can export the original and translation together as a bilingual VTT, and Arabic renders right to left in the overlay. "Talk to Video" uses the transcript as context for questions, and the summary panel pulls out a TL;DR, chapters, and action items.
-
-## Screenshots
-
-| Player | Controls |
-| --- | --- |
-| ![Player](./docs/screenshots/player.png) | ![Controls](./docs/screenshots/player-controls.png) |
-
-| Landing | Embed |
-| --- | --- |
-| ![Landing](./docs/screenshots/landing.png) | ![Embed](./docs/screenshots/embed.png) |
-
-## Using your own AI key
-
-In a self-hosted setup, set `PLYRXIO_AI_PROVIDER=openai` and put `PLYRXIO_AI_API_KEY` in the server environment only. For another compatible gateway, set `PLYRXIO_AI_BASE_URL` as well. `PLYRXIO_TEXT_MODEL` and `PLYRXIO_TRANSCRIPTION_MODEL` override the defaults. This keeps the key off the client but does not replace the bring-your-own-key option in the player, where users can supply their own provider and billing.
-
-## Run it locally
-
-You need Node 20+ and a browser with WebAssembly support. Bun or npm both work.
+You need [Bun](https://bun.sh) and a free [Supabase](https://supabase.com) project.
 
 ```sh
 git clone https://github.com/SaddexRnx/Plyrxio.git
 cd Plyrxio
-npm install
-npm run dev
-npm run build
-npm run lint
+bun install
+cp .env.example .env      # then fill it in
+bunx supabase link        # choose your project
+bunx supabase db push     # creates the tables
+bun run dev               # http://localhost:8080
 ```
 
-Auth and Postgres run on Supabase.
+| Command | What it does |
+| --- | --- |
+| `bun run build` | Production build for Cloudflare Workers. For a Node server: `NITRO_PRESET=node-server bun run build` |
+| `bun run test` | Unit tests |
+| `bun run typecheck` | TypeScript check |
+| `bun run lint` | ESLint and formatting |
 
-| Variable | Purpose | Where |
-| --- | --- | --- |
-| `VITE_SUPABASE_URL` | Backend URL | client |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Public anon key | client |
-| `VITE_SUPABASE_PROJECT_ID` | Project id | client |
-| `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` | Server read-only client | server |
-| `AI_KEY_SECRET` | AES-256-GCM key for encrypting user keys | server |
-| `EMBED_KEY_SECRET` | AES-256-GCM key for embed tokens | server |
-| `PLYRXIO_AI_PROVIDER` / `PLYRXIO_AI_API_KEY` | Provider and key for built-in STT and translation | server |
-| `WORKER_SECRET` | Required by `/api/public/hooks/worker-tick`. Send it as `Authorization: Bearer <secret>` from the scheduler | server |
+### Settings
 
-Do not commit secrets. Set them in your hosting environment.
+[`.env.example`](./.env.example) lists everything. The ones that matter most:
+
+| Variable | What it's for |
+| --- | --- |
+| `VITE_SITE_URL` | Your public address. Links, previews and the sitemap use it |
+| `SUPABASE_SERVICE_ROLE_KEY` | Lets the server check embeds. Keep it on the server |
+| `AI_KEY_SECRET`, `EMBED_KEY_SECRET` | Long random strings that encrypt saved AI keys and embed tokens |
+| `WORKER_SECRET` | Password for the background worker. Without it, queued jobs don't run |
+| `PLYRXIO_AI_PROVIDER`, `PLYRXIO_AI_API_KEY` | The built-in AI. Leave the key empty and each user brings their own |
+| `VITE_GOOGLE_LOGIN` | Set to `supabase` once Google login is on in your Supabase project |
+
+### Background jobs
+
+The developer API queues long translations. Something has to call the worker every minute, for example `pg_cron` in Supabase:
+
+```
+POST https://YOUR-PLYRXIO-SITE/api/public/hooks/worker-tick
+Authorization: Bearer <WORKER_SECRET>
+```
+
+## Bring your own AI key
+
+Any service that speaks the OpenAI format works: OpenRouter, OpenAI, Groq, Together, or your own server. Site owners save a key in the dashboard. Viewers can also use their own key from the player's AI settings, and it stays in their browser.
+
+On OpenRouter the default is `openrouter/free`, which picks a free model that's online right now.
 
 ## Security
 
-Embed tokens and user AI keys are encrypted with AES-256-GCM and server-only secrets. API keys are stored as SHA-256 hashes. Row level security is on every user-scoped table. Embed projects have domain whitelists with wildcard support, and quota checks run server-side. Viewers on an embed use the owner's key through a proxy and never see the plaintext.
+- Saved AI keys are encrypted (AES-256-GCM). Viewers of an embed use the owner's key through the server and never see it.
+- Every user table has row level security. Developer API keys are stored as hashes.
+- The public routes have per-visitor limits and refuse private network addresses.
+- The domain list stops other sites from using your embed code. It isn't a lock against someone who writes their own script, so keep an eye on usage in the dashboard.
 
-## Roadmap
+Found a problem? Message me on [Telegram](https://t.me/Saddex_x) before opening a public issue.
 
-Billing for Pro and Business tiers (the tiers are already defined in code), an admin panel, trial renewal from the UI, more STT providers, collaborative subtitle editing, and native mobile SDKs.
+## Good to know
+
+- The first subtitle extraction downloads about 30 MB, then it's cached.
+- The whole video is read in the browser, up to 900 MB. For longer recordings, upload a subtitle file instead.
+- Paid speech to text returns plain text, so those captions are spread evenly over the video and can drift from the voice.
+- YouTube often blocks caption downloads from servers.
+
+## Next
+
+Paid plans (the limits already exist in the code), renewing a trial from the dashboard, better caption timing for paid speech to text, and a shared subtitle editor.
 
 ## License
 
-MIT. Keep the copyright notice when you reuse it.
-
-## Contact
-
-GitHub: [SaddexRnx](https://github.com/SaddexRnx). Telegram: [@Saddex_x](https://t.me/Saddex_x).
+MIT. Built by [Saddek Renane](https://github.com/SaddexRnx), a developer in Algeria.

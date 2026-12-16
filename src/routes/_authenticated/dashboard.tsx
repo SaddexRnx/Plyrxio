@@ -1,19 +1,21 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { LogOut, Clock, Eye, EyeOff, Boxes, Settings2, Coins, BarChart3, ListChecks, Code2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/landing/Logo";
 import { getMyTrial } from "@/lib/trial.functions";
 import { getMyAiSettings, saveMyAiSettings } from "@/lib/aiSettings.functions";
-import { OPENROUTER_FREE_MODELS, OPENROUTER_DEFAULTS, FEATURE_LABELS, type AiFeature } from "@/lib/customAi";
+import { FREE_ROUTER, FEATURE_LABELS, type AiFeature } from "@/lib/customAi";
+import { useFreeModels } from "@/lib/openrouterModels";
 import { EmbedsTab } from "@/components/dashboard/EmbedsTab";
 import { CostsTab } from "@/components/dashboard/CostsTab";
 import { AnalyticsTab } from "@/components/dashboard/AnalyticsTab";
 import { JobsTab } from "@/components/dashboard/JobsTab";
 import { DeveloperTab } from "@/components/dashboard/DeveloperTab";
+import { SITE_URL } from "@/lib/site";
 
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -57,7 +59,7 @@ function Dashboard() {
   const { data: settings } = useQuery({ queryKey: ["ai-settings"], queryFn: () => getSettings() });
 
   const countdown = useCountdown(trial?.trialExpiresAt);
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://play-fluent-ai.lovable.app";
+  const origin = typeof window !== "undefined" ? window.location.origin : SITE_URL;
 
   const [tab, setTab] = useState<"embeds" | "analytics" | "jobs" | "costs" | "ai" | "dev">("embeds");
 
@@ -145,7 +147,7 @@ function AiSettingsCard({
   const [baseUrl, setBaseUrl] = useState("https://openrouter.ai/api/v1");
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
-  const [defaultModel, setDefaultModel] = useState(OPENROUTER_DEFAULTS.summary.primary);
+  const [defaultModel, setDefaultModel] = useState(FREE_ROUTER);
   const [models, setModels] = useState<Record<string, string>>({});
   const [backupModels, setBackupModels] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -159,7 +161,10 @@ function AiSettingsCard({
     setBackupModels(settings.backupModels);
   }, [settings]);
 
-  const modelOptions = useMemo(() => OPENROUTER_FREE_MODELS.map((m) => ({ value: m.id, label: m.label })), []);
+  // Suggestions only: any model id can be typed, so every provider works.
+  const isOpenRouter = /openrouter\.ai/i.test(baseUrl);
+  const freeModels = useFreeModels(isOpenRouter);
+  const list = isOpenRouter ? "free-models" : undefined;
 
   const submit = async () => {
     setBusy(true);
@@ -206,9 +211,10 @@ function AiSettingsCard({
 
         <div>
           <label className="text-xs text-white/60">Default model</label>
-          <select value={defaultModel} onChange={(e) => setDefaultModel(e.target.value)} className="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm">
-            {modelOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+          <datalist id="free-models">
+            {freeModels.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+          </datalist>
+          <input list={list} value={defaultModel} onChange={(e) => setDefaultModel(e.target.value)} placeholder="Model id" className="mt-1 w-full rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm" />
         </div>
       </div>
 
@@ -219,15 +225,11 @@ function AiSettingsCard({
             <div className="mt-2 space-y-2">
               <div>
                 <label className="text-[10px] uppercase tracking-wide text-white/40">Primary</label>
-                <select value={models[f] ?? OPENROUTER_DEFAULTS[f].primary} onChange={(e) => setModels((m) => ({ ...m, [f]: e.target.value }))} className="mt-0.5 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-xs">
-                  {modelOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
+                <input list={list} value={models[f] ?? ""} onChange={(e) => setModels((m) => ({ ...m, [f]: e.target.value }))} placeholder="Same as default" className="mt-0.5 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-xs" />
               </div>
               <div>
                 <label className="text-[10px] uppercase tracking-wide text-white/40">Backup</label>
-                <select value={backupModels[f] ?? OPENROUTER_DEFAULTS[f].backup} onChange={(e) => setBackupModels((m) => ({ ...m, [f]: e.target.value }))} className="mt-0.5 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-xs">
-                  {modelOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
+                <input list={list} value={backupModels[f] ?? ""} onChange={(e) => setBackupModels((m) => ({ ...m, [f]: e.target.value }))} placeholder="None" className="mt-0.5 w-full rounded-md border border-white/10 bg-black/40 px-2 py-1.5 text-xs" />
               </div>
             </div>
           </div>

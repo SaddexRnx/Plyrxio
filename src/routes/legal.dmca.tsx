@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { createFileRoute } from "@tanstack/react-router";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/legal/dmca")({
   head: () => ({
@@ -8,9 +9,9 @@ export const Route = createFileRoute("/legal/dmca")({
       { name: "description", content: "How to report copyright infringement and submit a counter-notice for Plyrxio embeds." },
       { property: "og:title", content: "Plyrxio — DMCA Policy" },
       { property: "og:description", content: "Copyright takedown procedure for Plyrxio." },
-      { property: "og:url", content: "https://play-fluent-ai.lovable.app/legal/dmca" },
+      { property: "og:url", content: `${SITE_URL}/legal/dmca` },
     ],
-    links: [{ rel: "canonical", href: "https://play-fluent-ai.lovable.app/legal/dmca" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/legal/dmca` }],
   }),
   component: Dmca,
 });

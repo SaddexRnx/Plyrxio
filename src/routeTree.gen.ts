@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as EmbedRouteImport } from './routes/embed'
 import { Route as LegalRouteImport } from './routes/legal'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as LegalDmcaRouteImport } from './routes/legal.dmca'
@@ -57,6 +58,11 @@ const EmbedRoute = EmbedRouteImport.update({
 const LegalRoute = LegalRouteImport.update({
   id: '/legal',
   path: '/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRoute
   '/embed': typeof EmbedRoute
   '/legal': typeof LegalRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/legal/dmca': typeof LegalDmcaRoute
@@ -158,6 +165,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/embed': typeof EmbedRoute
   '/legal': typeof LegalRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/legal/dmca': typeof LegalDmcaRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   '/docs': typeof DocsRoute
   '/embed': typeof EmbedRoute
   '/legal': typeof LegalRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/legal/dmca': typeof LegalDmcaRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/embed'
     | '/legal'
+    | '/robots.txt'
     | '/sitemap.xml'
     | '/dashboard'
     | '/legal/dmca'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/embed'
     | '/legal'
+    | '/robots.txt'
     | '/sitemap.xml'
     | '/dashboard'
     | '/legal/dmca'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/embed'
     | '/legal'
+    | '/robots.txt'
     | '/sitemap.xml'
     | '/_authenticated/dashboard'
     | '/legal/dmca'
@@ -270,6 +282,7 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRoute
   EmbedRoute: typeof EmbedRoute
   LegalRoute: typeof LegalRouteWithChildren
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiPublicCustomAiRoute: typeof ApiPublicCustomAiRoute
   ApiPublicEmbedCaptionsRoute: typeof ApiPublicEmbedCaptionsRoute
@@ -324,6 +337,13 @@ declare module '@tanstack/react-router' {
       path: '/legal'
       fullPath: '/legal'
       preLoaderRoute: typeof LegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -459,6 +479,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRoute,
   EmbedRoute: EmbedRoute,
   LegalRoute: LegalRouteWithChildren,
+  RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiPublicCustomAiRoute: ApiPublicCustomAiRoute,
   ApiPublicEmbedCaptionsRoute: ApiPublicEmbedCaptionsRoute,

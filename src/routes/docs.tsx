@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, Copy, Code2, Globe, Terminal, KeyRound, Zap, BookOpen } from "lucide-react";
 import { Logo } from "@/components/landing/Logo";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/docs")({
   head: () => ({
@@ -13,10 +14,10 @@ export const Route = createFileRoute("/docs")({
       { property: "og:title", content: "Plyrxio Docs — Embed & Developer API" },
       { property: "og:description", content: "Everything you need to embed Plyrxio and call the developer API." },
       { property: "og:type", content: "article" },
-      { property: "og:url", content: "https://play-fluent-ai.lovable.app/docs" },
+      { property: "og:url", content: `${SITE_URL}/docs` },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://play-fluent-ai.lovable.app/docs" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/docs` }],
   }),
   component: DocsPage,
 });
@@ -53,7 +54,7 @@ function Section({ id, icon: Icon, title, children }: { id: string; icon: any; t
 
 function DocsPage() {
   const [embedId, setEmbedId] = useState("pub_xxxxxxxxxxxx");
-  const origin = "https://play-fluent-ai.lovable.app";
+  const origin = SITE_URL;
 
   const iframeSnippet = `<iframe
   src="${origin}/embed?id=${embedId}"

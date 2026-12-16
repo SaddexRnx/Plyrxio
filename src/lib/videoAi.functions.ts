@@ -114,6 +114,8 @@ export const chatWithVideo = createServerFn({ method: "POST" })
 
 When your reply refers to a specific moment, set "seekSeconds" to the timestamp (in seconds) of that moment; otherwise set it to null. Keep replies under 120 words.
 
+Return JSON shaped like { "reply": string, "seekSeconds": number | null }.
+
 Transcript (timestamps are seconds into the video):
 ${transcript}
 

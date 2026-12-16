@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { originAllowed } from "@/lib/quotas";
-import { hostFromHeaders, logUsage, rateLimit } from "@/lib/usage.server";
+import { embedHost, originAllowed } from "@/lib/quotas";
+import { limitByIp } from "@/lib/publicRoute.server";
+import { FREE_ROUTER } from "@/lib/customAi";
+import { hostFromHeaders, logUsage } from "@/lib/usage.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -16,11 +18,10 @@ export const Route = createFileRoute("/api/public/embed-resolve")({
         const url = new URL(request.url);
         const k = url.searchParams.get("k");
         const id = url.searchParams.get("id");
-        const originHost = hostFromHeaders(request.headers);
+        const originHost = embedHost(hostFromHeaders(request.headers), url.hostname, url.searchParams.get("parent"));
 
-        // Rate limit per source IP/origin to blunt trivial abuse (10 req / 10s).
-        const rlKey = `resolve:${originHost ?? "unknown"}:${id ?? k ?? "none"}`;
-        const rl = rateLimit(rlKey, { limit: 10, windowMs: 10_000 });
+        // Per visitor, so a busy page doesn't lock out its own audience.
+        const rl = limitByIp(request, `resolve:${id ?? "token"}`, { limit: 20, windowMs: 10_000 });
         if (!rl.ok) return Response.json({ ok: false, error: "Too many requests" }, { status: 429, headers: { ...CORS, "Retry-After": String(Math.ceil(rl.retryAfter / 1000)) } });
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -48,13 +49,12 @@ export const Route = createFileRoute("/api/public/embed-resolve")({
           return Response.json({ ok: false, error: "Missing embed id." }, { status: 400, headers: CORS });
         }
 
-        if (status !== "active") return Response.json({ ok: false, error: "Embed disabled by owner." }, { status: 403, headers: CORS });
+        if (status !== "active") return Response.json({ ok: false, code: "disabled", error: "The owner has turned this player off." }, { status: 403, headers: CORS });
 
-        // Domain protection — only when project has domains configured. Direct
-        // page loads (no Referer/Origin, i.e. same-origin iframe address bar)
-        // are allowed so owners can test in their dashboard.
-        if (allowedDomains.length > 0 && originHost && !originAllowed(originHost, allowedDomains)) {
-          return Response.json({ ok: false, error: `Origin ${originHost} not allowed for this embed.` }, { status: 403, headers: CORS });
+        // Domain protection, only when the project lists domains. Opening the player
+        // on our own site is always allowed so owners can test it.
+        if (allowedDomains.length > 0 && originHost !== url.hostname && !originAllowed(originHost, allowedDomains)) {
+          return Response.json({ ok: false, code: "domain", error: `This player isn't allowed on ${originHost ?? "this site"}.` }, { status: 403, headers: CORS });
         }
 
         const [{ data: profile }, { data: settings }] = await Promise.all([
@@ -63,7 +63,7 @@ export const Route = createFileRoute("/api/public/embed-resolve")({
         ]);
         if (!profile) return Response.json({ ok: false, error: "Trial not found." }, { status: 404, headers: CORS });
         if (new Date(profile.trial_expires_at).getTime() <= Date.now())
-          return Response.json({ ok: false, error: "Trial expired." }, { status: 403, headers: CORS });
+          return Response.json({ ok: false, code: "expired", error: "Trial expired." }, { status: 403, headers: CORS });
 
         // Fire-and-forget usage log
         void logUsage({ userId: userId!, embedProjectId, eventType: "embed_load", origin: originHost });
@@ -77,7 +77,7 @@ export const Route = createFileRoute("/api/public/embed-resolve")({
           ai: {
             enabled: !!(settings?.enabled && settings?.api_key_encrypted),
             baseUrl: settings?.base_url ?? "https://openrouter.ai/api/v1",
-            defaultModel: settings?.default_model ?? "google/gemini-2.0-flash-exp:free",
+            defaultModel: settings?.default_model ?? FREE_ROUTER,
             models: (settings?.models as Record<string, string>) ?? {},
             backupModels: (settings?.backup_models as Record<string, string>) ?? {},
           },

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Logo } from "@/components/landing/Logo";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { mode?: "signin" | "signup" } => ({ mode: (s.mode as string) === "signup" ? "signup" : "signin" }),
@@ -13,10 +14,10 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Sign in to Plyrxio or start a free 24-hour trial to get your personal encrypted embed link for the AI media player." },
       { property: "og:title", content: "Sign in — Plyrxio AI Media Player" },
       { property: "og:description", content: "Sign in to Plyrxio or start a free 24-hour trial to get your personal encrypted embed link." },
-      { property: "og:url", content: "https://play-fluent-ai.lovable.app/auth" },
+      { property: "og:url", content: `${SITE_URL}/auth` },
       { name: "robots", content: "noindex" },
     ],
-    links: [{ rel: "canonical", href: "https://play-fluent-ai.lovable.app/auth" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/auth` }],
   }),
   component: AuthPage,
 });
@@ -64,6 +65,16 @@ function AuthPage() {
   const signInGoogle = async () => {
     setBusy(true);
     try {
+      // Off Lovable, turn on Google in your Supabase project and set
+      // VITE_GOOGLE_LOGIN=supabase to sign in through it directly.
+      if (import.meta.env.VITE_GOOGLE_LOGIN === "supabase") {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: window.location.origin + "/dashboard" },
+        });
+        if (error) throw error;
+        return;
+      }
       const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/dashboard" });
       if (result.error) throw new Error(String(result.error));
       if (result.redirected) return;

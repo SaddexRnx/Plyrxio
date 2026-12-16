@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Sparkles, Shield, Code2 } from "lucide-react";
 import { Logo } from "@/components/landing/Logo";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -10,10 +11,10 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Plyrxio — Embed the AI media player" },
       { property: "og:description", content: "Sign up for a free 24-hour trial and get a personal encrypted embed link for the Plyrxio AI player." },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://play-fluent-ai.lovable.app/" },
+      { property: "og:url", content: `${SITE_URL}/` },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://play-fluent-ai.lovable.app/" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
   }),
   component: Landing,
 });

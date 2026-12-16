@@ -26,12 +26,6 @@ export const Route = createFileRoute("/api/public/v1/translate")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-        // Concurrency: 5 max in-flight per user via API.
-        const { count: running } = await supabaseAdmin
-          .from("jobs").select("id", { count: "exact", head: true })
-          .eq("user_id", auth.userId).in("status", ["queued", "running"]);
-        if ((running ?? 0) >= 5) return apiError(429, "too_many_jobs", "Too many active jobs (5). Wait or poll status.");
-
         if (body.dedupeKey) {
           const { data: existing } = await supabaseAdmin
             .from("jobs").select("id, status")
@@ -40,6 +34,12 @@ export const Route = createFileRoute("/api/public/v1/translate")({
             .order("created_at", { ascending: false }).limit(1).maybeSingle();
           if (existing) return Response.json({ id: existing.id, status: existing.status, deduped: true });
         }
+
+        // Concurrency: 5 max in-flight per user via API.
+        const { count: running } = await supabaseAdmin
+          .from("jobs").select("id", { count: "exact", head: true })
+          .eq("user_id", auth.userId).in("status", ["queued", "running"]);
+        if ((running ?? 0) >= 5) return apiError(429, "too_many_jobs", "Too many active jobs (5). Wait or poll status.");
 
         const { data: inserted, error } = await supabaseAdmin.from("jobs").insert({
           type: "translate",

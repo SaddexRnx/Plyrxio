@@ -10,6 +10,8 @@ type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
 export function rateLimit(key: string, opts: { limit: number; windowMs: number }): { ok: boolean; retryAfter: number } {
   const now = Date.now();
+  // Forget finished windows so the map can't grow for as long as the server runs.
+  if (buckets.size > 5_000) for (const [k, v] of buckets) if (v.resetAt < now) buckets.delete(k);
   const b = buckets.get(key);
   if (!b || b.resetAt < now) {
     buckets.set(key, { count: 1, resetAt: now + opts.windowMs });

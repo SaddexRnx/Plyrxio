@@ -1,5 +1,4 @@
-// STT provider abstraction. Providers implement the same async interface so
-// callers (subtitleResolver) can pick one deterministically based on device.
+// Shared types for speech-to-text providers.
 import type { SubtitleCue } from "@/lib/captions";
 import type { DeviceProfile } from "@/lib/deviceProfile";
 
@@ -27,35 +26,6 @@ export type SttProvider = {
   isAvailable(device: DeviceProfile): Promise<boolean>;
   transcribe(audio: Blob, durationSec: number, opts: SttOpts): Promise<SttResult>;
 };
-
-type UserPref = { sttProvider?: SttProviderId | "auto" };
-
-// Deterministic routing rule:
-//   strong device + no override → browser-whisper (0 cost)
-//   otherwise                    → server-cloud
-export async function pickSttProvider(
-  device: DeviceProfile,
-  userPref: UserPref = {},
-): Promise<SttProvider> {
-  const forced = userPref.sttProvider && userPref.sttProvider !== "auto" ? userPref.sttProvider : null;
-  const load = async (id: SttProviderId): Promise<SttProvider> => {
-    switch (id) {
-      case "browser-whisper":  return (await import("./browserWhisper")).browserWhisperProvider;
-      case "server-cloud":   return (await import("./serverStt")).serverSttProvider;
-      case "custom-openai":    return (await import("./serverStt")).serverSttProvider; // routes through custom-ai proxy
-    }
-  };
-
-  if (forced) {
-    const p = await load(forced);
-    if (await p.isAvailable(device)) return p;
-  }
-  if (device.tier === "strong") {
-    const p = await load("browser-whisper");
-    if (await p.isAvailable(device)) return p;
-  }
-  return load("server-cloud");
-}
 
 export const STT_PROVIDER_LABELS: Record<SttProviderId, string> = {
   "browser-whisper": "Browser (free, on-device)",

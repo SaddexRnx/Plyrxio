@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PlayerContainer } from "@/components/player/PlayerContainer";
 import { DEFAULT_DEMO, pickRandomDemo } from "@/lib/demoVideos";
-import { saveCustomAi } from "@/lib/customAi";
+import { DEFAULT_CUSTOM_AI, setEmbedAi } from "@/lib/customAi";
 import { validateSubtitleStyleParams, type SubtitleStyleParams } from "@/components/player/subtitleStyleParams";
 import { getLocalMedia, setLocalMedia, type LocalMedia } from "@/lib/localMedia";
 import { FileVideo, Link2, Play } from "lucide-react";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/embed")({
   validateSearch: (s: Record<string, unknown>): SubtitleStyleParams & { k?: string; id?: string; src?: string; title?: string } => ({
@@ -29,21 +30,29 @@ export const Route = createFileRoute("/embed")({
       { name: "description", content: "Embedded Plyrxio AI media player with real-time subtitle extraction, translation, and voice chat." },
       { property: "og:title", content: "Plyrxio — AI Media Player" },
       { property: "og:description", content: "Embedded Plyrxio AI media player with real-time subtitle extraction, translation, and voice chat." },
-      { property: "og:url", content: "https://play-fluent-ai.lovable.app/embed" },
+      { property: "og:url", content: `${SITE_URL}/embed` },
       { name: "robots", content: "noindex" },
     ],
     links: [
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
-      { rel: "canonical", href: "https://play-fluent-ai.lovable.app/embed" },
+      { rel: "canonical", href: `${SITE_URL}/embed` },
     ],
   }),
   component: EmbedPage,
 });
 
+/** The site this player is embedded in, or our own host when opened directly. */
+function parentHost(): string {
+  if (window.parent === window) return window.location.hostname;
+  const parent = window.location.ancestorOrigins?.[0] || document.referrer;
+  try { return new URL(parent).hostname; } catch { return ""; }
+}
+
 function EmbedPage() {
   const search = Route.useSearch();
   const { style } = validateSubtitleStyleParams(search);
-  const [status, setStatus] = useState<"loading" | "ok" | "invalid" | "expired">("loading");
+  const [status, setStatus] = useState<"loading" | "ok" | "invalid" | "expired" | "blocked">("loading");
+  const [reason, setReason] = useState("");
   const [media, setMedia] = useState<LocalMedia | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [resolving, setResolving] = useState(false);
@@ -56,29 +65,33 @@ function EmbedPage() {
     const token = search.id ?? search.k;
     if (!token) { setStatus("invalid"); return; }
     const qs = search.id ? `id=${encodeURIComponent(search.id)}` : `k=${encodeURIComponent(search.k!)}`;
-    fetch(`/api/public/embed-resolve?${qs}`)
+    const parent = parentHost();
+    fetch(`/api/public/embed-resolve?${qs}&parent=${encodeURIComponent(parent)}`)
       .then(async (r) => {
         const b = await r.json().catch(() => ({}));
         if (!r.ok || !b.ok) {
-          setStatus(r.status === 403 ? "expired" : "invalid");
+          setReason(typeof b.error === "string" ? b.error : "");
+          setStatus(b.code === "expired" ? "expired" : b.code ? "blocked" : "invalid");
           return;
         }
         const ownerHasKey = !!(b.ai?.enabled);
         if (ownerHasKey) {
           // Route AI calls through owner's key, attributed to this embed project.
           const proxyKey = search.id ? `__embed_id:${search.id}` : `__embed:${search.k}`;
-          saveCustomAi({
+          setEmbedAi({
+            ...DEFAULT_CUSTOM_AI,
             enabled: true,
             baseUrl: b.ai.baseUrl,
             apiKey: proxyKey,
             model: b.ai.defaultModel,
             models: b.ai.models,
             backupModels: b.ai.backupModels,
-          });
+          }, parent);
         }
         setStatus("ok");
       })
-      .catch(() => setStatus("invalid"));
+      .catch(() => { setReason("Couldn't reach Plyrxio. Check your connection and reload."); setStatus("invalid"); });
+    return () => setEmbedAi(null);
   }, [search.k, search.id]);
 
   const playUrl = async (raw: string) => {
@@ -106,8 +119,8 @@ function EmbedPage() {
   if (status !== "ok") return (
     <div className="grid min-h-screen place-items-center bg-black p-6 text-center text-white">
       <div>
-        <div className="text-2xl font-semibold">{status === "expired" ? "This trial has expired" : "Invalid embed link"}</div>
-        <p className="mt-2 text-sm text-white/60">Ask the owner to renew their Plyrxio trial to keep this player active.</p>
+        <div className="text-2xl font-semibold">{status === "expired" ? "This trial has expired" : status === "blocked" ? "This player isn't available here" : "This player couldn't load"}</div>
+        <p className="mt-2 text-sm text-white/60">{status === "expired" ? "Ask the owner to renew their Plyrxio trial to keep this player active." : reason || "The embed link is missing its id. Copy it again from the dashboard."}</p>
         <a href="/" className="mt-4 inline-block rounded-full bg-white px-4 py-2 text-sm font-medium text-black">Start your own free trial</a>
       </div>
     </div>

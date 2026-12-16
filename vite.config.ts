@@ -8,6 +8,8 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig(({ command }) => ({
   server: { host: true, port: 8080 },
   css: { transformer: "lightningcss" },
+  // Pre-bundling would separate @ffmpeg/ffmpeg from its worker file.
+  optimizeDeps: { exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"] },
   resolve: {
     alias: { "@": `${process.cwd()}/src` },
     dedupe: [

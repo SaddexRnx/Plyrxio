@@ -2,16 +2,19 @@
 // Central BYOK gate. A configured service key is enabled unless the deployment
 // explicitly sets ALLOW_BUILTIN_AI="0". BYOK remains available in the player.
 
+import { rateLimit } from "./usage.server";
+
 const BYOK_MESSAGE =
   "This deployment requires you to bring your own AI key. Open the ✨ AI settings inside the player (or your dashboard) and add a free OpenRouter / OpenAI-compatible key to continue.";
 
-type Bucket = { count: number; resetAt: number };
-const aiBuckets = new Map<string, Bucket>();
-
 function clientIpFromHeaders(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]!.trim();
-  return headers.get("cf-connecting-ip") || headers.get("x-real-ip") || "unknown";
+  // Headers set by the host come first: anyone can send their own x-forwarded-for.
+  return (
+    headers.get("cf-connecting-ip") ||
+    headers.get("x-real-ip") ||
+    headers.get("x-forwarded-for")?.split(",")[0]!.trim() ||
+    "unknown"
+  );
 }
 
 export async function assertPublicAiRateLimit(
@@ -28,21 +31,13 @@ export async function assertPublicAiRateLimit(
   } catch {
     return;
   }
-  const key = `${feature}:${ip}`;
-  const now = Date.now();
-  const bucket = aiBuckets.get(key);
-  if (!bucket || bucket.resetAt < now) {
-    aiBuckets.set(key, { count: 1, resetAt: now + windowMs });
-    return;
-  }
-  if (bucket.count >= limit) {
-    const error = new Error(
-      `Too many ${feature} requests. Please wait ${Math.ceil((bucket.resetAt - now) / 1000)}s and retry, or add your own AI key in the player ✨ AI settings.`,
-    );
-    (error as { status?: number }).status = 429;
-    throw error;
-  }
-  bucket.count += 1;
+  const { ok, retryAfter } = rateLimit(`${feature}:${ip}`, { limit, windowMs });
+  if (ok) return;
+  const error = new Error(
+    `Too many ${feature} requests. Please wait ${Math.ceil(retryAfter / 1000)}s and retry, or add your own AI key in the player ✨ AI settings.`,
+  );
+  (error as { status?: number }).status = 429;
+  throw error;
 }
 
 export function assertBuiltinAiAllowed(): string {

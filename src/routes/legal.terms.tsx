@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { createFileRoute } from "@tanstack/react-router";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/legal/terms")({
   head: () => ({
@@ -8,9 +9,9 @@ export const Route = createFileRoute("/legal/terms")({
       { name: "description", content: "Plyrxio beta terms of service: acceptable use, trial terms, disclaimers, and account rules." },
       { property: "og:title", content: "Plyrxio — Terms of Service" },
       { property: "og:description", content: "Terms governing the Plyrxio beta service." },
-      { property: "og:url", content: "https://play-fluent-ai.lovable.app/legal/terms" },
+      { property: "og:url", content: `${SITE_URL}/legal/terms` },
     ],
-    links: [{ rel: "canonical", href: "https://play-fluent-ai.lovable.app/legal/terms" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/legal/terms` }],
   }),
   component: Terms,
 });

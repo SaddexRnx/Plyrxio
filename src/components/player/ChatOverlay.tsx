@@ -5,7 +5,7 @@ import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { chatWithVideo } from "@/lib/videoAi.functions";
-import type { Cue } from "@/lib/captions";
+import { fitCues, type Cue } from "@/lib/captions";
 import { loadChat, saveChat } from "@/lib/videoAiCache";
 import { runChat } from "@/lib/aiClient";
 
@@ -90,14 +90,15 @@ export function ChatOverlay({
       return;
     }
     setMsg("");
-    const history = messages.map((m) => ({ role: m.role, text: m.text }));
+    // The server accepts 30 turns of up to 4,000 characters.
+    const history = messages.slice(-20).map((m) => ({ role: m.role, text: (m.text || "…").slice(0, 4000) }));
     const nextMessages: Msg[] = [...messages, { role: "user", text }];
     setMessages(nextMessages);
     setBusy(true);
     try {
       const res = await runChat(chatFn, {
         title,
-        cues: transcript.map((c) => ({ start: c.start, end: c.end, text: c.text })),
+        cues: fitCues(transcript, 2000),
         history,
         question: text,
       });

@@ -2,6 +2,7 @@
 // popular languages, AI cost estimate over the last N days.
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { readAllRows } from "@/lib/usageRows";
 import { z } from "zod";
 
 const Input = z.object({ days: z.number().int().min(1).max(90).default(30) });
@@ -11,13 +12,13 @@ export const getMyAnalytics = createServerFn({ method: "GET" })
   .validator((d: unknown) => Input.parse(d))
   .handler(async ({ data, context }) => {
     const since = new Date(Date.now() - data.days * 86_400_000).toISOString();
-    const { data: events, error } = await context.supabase
+    const rows = await readAllRows((from, to) => context.supabase
       .from("usage_events")
       .select("event_type, quantity, metadata, created_at, embed_project_id")
       .eq("user_id", context.userId)
-      .gte("created_at", since);
-    if (error) throw new Error(error.message);
-    const rows = events ?? [];
+      .gte("created_at", since)
+      .order("created_at", { ascending: true })
+      .range(from, to));
 
     let playerViews = 0;
     let translationRequests = 0;
