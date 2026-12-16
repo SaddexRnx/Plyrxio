@@ -34,8 +34,7 @@ export type SubtitleStyleParams = {
 const VALID_THEMES = Object.keys(THEME_COLORS) as SubtitleTheme[];
 const VALID_POSITIONS: SubtitlePosition[] = ["top", "middle", "bottom"];
 
-const clamp = (n: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, n));
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 const toNum = (v: unknown): number | null => {
   if (v === undefined || v === null || v === "") return null;

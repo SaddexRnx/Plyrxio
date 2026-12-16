@@ -59,32 +59,49 @@ export const Route = createFileRoute("/api/public/embed-captions")({
           });
           if (pageRes.status === 429) {
             return Response.json(
-              { error: "YouTube is rate-limiting caption extraction. Try again in a minute or use AI generation." },
+              {
+                error:
+                  "YouTube is rate-limiting caption extraction. Try again in a minute or use AI generation.",
+              },
               { status: 429 },
             );
           }
           if (pageRes.status === 403 || pageRes.status === 451) {
             return Response.json(
-              { error: "YouTube blocked this request (region/consent). Try AI generation instead." },
+              {
+                error: "YouTube blocked this request (region/consent). Try AI generation instead.",
+              },
               { status: 403 },
             );
           }
           if (!pageRes.ok) {
             return Response.json(
-              { error: `Couldn't reach YouTube (HTTP ${pageRes.status}). Try AI generation instead.` },
+              {
+                error: `Couldn't reach YouTube (HTTP ${pageRes.status}). Try AI generation instead.`,
+              },
               { status: 502 },
             );
           }
           const html = await pageRes.text();
           if (/consent\.youtube\.com|before you continue to youtube/i.test(html)) {
             return Response.json(
-              { error: "YouTube served a consent page and blocked caption data. Try AI generation instead." },
+              {
+                error:
+                  "YouTube served a consent page and blocked caption data. Try AI generation instead.",
+              },
               { status: 451 },
             );
           }
-          if (/"playabilityStatus":\s*{[^}]*"status":\s*"(LOGIN_REQUIRED|AGE_VERIFICATION_REQUIRED|UNPLAYABLE)"/.test(html)) {
+          if (
+            /"playabilityStatus":\s*{[^}]*"status":\s*"(LOGIN_REQUIRED|AGE_VERIFICATION_REQUIRED|UNPLAYABLE)"/.test(
+              html,
+            )
+          ) {
             return Response.json(
-              { error: "This video is age-gated or private — captions can't be extracted. Try AI generation." },
+              {
+                error:
+                  "This video is age-gated or private — captions can't be extracted. Try AI generation.",
+              },
               { status: 403 },
             );
           }
@@ -115,12 +132,13 @@ export const Route = createFileRoute("/api/public/embed-captions")({
             tracks.find((t) => t.languageCode?.toLowerCase().startsWith("en")) ??
             tracks[0];
 
-          const capUrl =
-            pick.baseUrl.replace(/\\u0026/g, "&").replace(/\\\//g, "/") + "&fmt=json3";
+          const capUrl = pick.baseUrl.replace(/\\u0026/g, "&").replace(/\\\//g, "/") + "&fmt=json3";
           const capRes = await fetch(capUrl);
           if (!capRes.ok) {
             return Response.json(
-              { error: `Failed to fetch caption track (HTTP ${capRes.status}). Try AI generation.` },
+              {
+                error: `Failed to fetch caption track (HTTP ${capRes.status}). Try AI generation.`,
+              },
               { status: 502 },
             );
           }

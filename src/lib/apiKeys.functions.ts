@@ -42,12 +42,14 @@ export const listMyApiKeys = createServerFn({ method: "GET" })
 
 export const createApiKey = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ name: z.string().trim().min(1).max(60) }).parse(d))
+  .validator((d: unknown) => z.object({ name: z.string().trim().min(1).max(60) }).parse(d))
   .handler(async ({ data, context }) => {
     // 5-key soft cap per user.
     const { count } = await context.supabase
-      .from("api_keys").select("id", { count: "exact", head: true })
-      .eq("user_id", context.userId).is("revoked_at", null);
+      .from("api_keys")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", context.userId)
+      .is("revoked_at", null);
     if ((count ?? 0) >= 5) throw new Error("API key limit reached (5). Revoke one first.");
 
     const token = `plx_live_${await randomToken()}`;
@@ -67,11 +69,13 @@ export const createApiKey = createServerFn({ method: "POST" })
 
 export const revokeApiKey = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("api_keys")
+    const { error } = await context.supabase
+      .from("api_keys")
       .update({ revoked_at: new Date().toISOString() })
-      .eq("id", data.id).eq("user_id", context.userId);
+      .eq("id", data.id)
+      .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

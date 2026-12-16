@@ -16,7 +16,10 @@ export function apiError(status: number, code: string, message: string): Respons
 export async function authenticateApiKey(request: Request): Promise<AuthOk | AuthFail> {
   const header = request.headers.get("authorization") ?? "";
   if (!header.startsWith("Bearer ")) {
-    return { ok: false, response: apiError(401, "missing_token", "Provide Authorization: Bearer plx_…") };
+    return {
+      ok: false,
+      response: apiError(401, "missing_token", "Provide Authorization: Bearer plx_…"),
+    };
   }
   const token = header.slice(7).trim();
   if (!token.startsWith("plx_")) {
@@ -34,7 +37,13 @@ export async function authenticateApiKey(request: Request): Promise<AuthOk | Aut
     return { ok: false, response: apiError(401, "invalid_token", "API key is invalid or revoked") };
   }
   // Fire-and-forget last-used stamp.
-  supabaseAdmin.from("api_keys").update({ last_used_at: new Date().toISOString() })
-    .eq("id", data.id).then(() => {}, () => {});
+  supabaseAdmin
+    .from("api_keys")
+    .update({ last_used_at: new Date().toISOString() })
+    .eq("id", data.id)
+    .then(
+      () => {},
+      () => {},
+    );
   return { ok: true, userId: data.user_id, keyId: data.id };
 }

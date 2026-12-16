@@ -6,9 +6,9 @@ import { STT_PROVIDER_LABELS, type SttProviderId } from "@/lib/stt";
 
 const PROVIDER_ICONS: Record<string, typeof Cpu> = {
   "browser-whisper": Cpu,
-  "server-lovable": Cloud,
+  "server-cloud": Cloud,
   "custom-openai": Sparkles,
-  "lovable-gemini": Cloud,
+  "builtin-ai": Cloud,
   "custom-openrouter": Sparkles,
 };
 
@@ -33,7 +33,8 @@ export function CostsTab() {
         <div className="mb-3 text-sm font-semibold">Per-provider breakdown</div>
         {data.providers.length === 0 ? (
           <p className="text-sm text-white/50">
-            No AI activity in the last 30 days yet. Costs appear here after you generate or translate captions.
+            No AI activity in the last 30 days yet. Costs appear here after you generate or
+            translate captions.
           </p>
         ) : (
           <div className="space-y-2">
@@ -41,18 +42,25 @@ export function CostsTab() {
               const Icon = PROVIDER_ICONS[p.id] ?? Cloud;
               const label = STT_PROVIDER_LABELS[p.id as SttProviderId] ?? p.id;
               return (
-                <div key={p.id} className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 text-sm">
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 text-sm"
+                >
                   <div className="flex items-center gap-2">
                     <Icon className="h-4 w-4 text-white/60" />
                     <span className="text-white/90">{label}</span>
                     {p.id === "browser-whisper" && (
-                      <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">FREE</span>
+                      <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                        FREE
+                      </span>
                     )}
                   </div>
                   <div className="flex items-center gap-4 text-xs text-white/60">
                     <span>{p.events} calls</span>
                     {p.sttMinutes > 0 && <span>{p.sttMinutes.toFixed(1)} min</span>}
-                    {p.tokensIn + p.tokensOut > 0 && <span>{fmt(p.tokensIn + p.tokensOut)} tokens</span>}
+                    {p.tokensIn + p.tokensOut > 0 && (
+                      <span>{fmt(p.tokensIn + p.tokensOut)} tokens</span>
+                    )}
                     <span className="font-mono text-white/80">{p.credits.toFixed(4)} cr</span>
                   </div>
                 </div>
@@ -61,7 +69,8 @@ export function CostsTab() {
           </div>
         )}
         <p className="mt-3 text-xs text-white/40">
-          Costs are estimates. Browser Whisper runs on-device with 0 network cost. Switch to it from the ✨ AI settings in the player when your device supports it.
+          Costs are estimates. Browser Whisper runs on-device with 0 network cost. Switch to it from
+          the ✨ AI settings in the player when your device supports it.
         </p>
       </section>
     </div>

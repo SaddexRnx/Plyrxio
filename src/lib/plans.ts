@@ -6,10 +6,10 @@ export interface PlanLimits {
   translationRequestsPerMonth: number;
   aiChatRequestsPerMonth: number;
   embedLoadsPerMonth: number;
-  languagesPerProject: number;         // Infinity for pro/enterprise
-  customBranding: boolean;             // hide "Powered by Plyrxio"
-  apiAccess: boolean;                  // /api/v1/*
-  priorityQueue: boolean;              // jobs.priority boost
+  languagesPerProject: number; // Infinity for pro/enterprise
+  customBranding: boolean; // hide "Powered by Plyrxio"
+  apiAccess: boolean; // /api/v1/*
+  priorityQueue: boolean; // jobs.priority boost
   concurrentJobs: number;
 }
 
@@ -55,14 +55,19 @@ export const PLAN_LABELS: Record<AppPlan, string> = {
   enterprise: "Enterprise",
 };
 
-export type QuotaFeature = "stt_minutes" | "translation_requests" | "ai_chat_requests" | "embed_loads";
+export type QuotaFeature =
+  "stt_minutes" | "translation_requests" | "ai_chat_requests" | "embed_loads";
 
 export function limitForFeature(plan: AppPlan, feature: QuotaFeature): number {
   const l = PLAN_LIMITS[plan];
   switch (feature) {
-    case "stt_minutes": return l.sttMinutesPerMonth;
-    case "translation_requests": return l.translationRequestsPerMonth;
-    case "ai_chat_requests": return l.aiChatRequestsPerMonth;
-    case "embed_loads": return l.embedLoadsPerMonth;
+    case "stt_minutes":
+      return l.sttMinutesPerMonth;
+    case "translation_requests":
+      return l.translationRequestsPerMonth;
+    case "ai_chat_requests":
+      return l.aiChatRequestsPerMonth;
+    case "embed_loads":
+      return l.embedLoadsPerMonth;
   }
 }

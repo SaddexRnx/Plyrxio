@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { FREE_ROUTER } from "@/lib/customAi";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type AiSettingsPublic = {
@@ -25,7 +26,7 @@ export const getMyAiSettings = createServerFn({ method: "GET" })
       enabled: false,
       base_url: "https://openrouter.ai/api/v1",
       api_key_encrypted: null,
-      default_model: "google/gemini-2.0-flash-exp:free",
+      default_model: FREE_ROUTER,
       models: {},
       backup_models: {},
     };
@@ -35,7 +36,9 @@ export const getMyAiSettings = createServerFn({ method: "GET" })
         const { decryptFor } = await import("@/lib/crypto.server");
         const k = decryptFor("AI_KEY_SECRET", s.api_key_encrypted);
         mask = k.length > 8 ? `${k.slice(0, 4)}…${k.slice(-4)}` : "••••";
-      } catch { mask = "••••"; }
+      } catch {
+        mask = "••••";
+      }
     }
     return {
       enabled: s.enabled,
@@ -60,7 +63,7 @@ const SaveSchema = z.object({
 
 export const saveMyAiSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => SaveSchema.parse(input))
+  .validator((input: unknown) => SaveSchema.parse(input))
   .handler(async ({ context, data }) => {
     let encrypted: string | null | undefined = undefined;
     if (data.clearApiKey) encrypted = null;

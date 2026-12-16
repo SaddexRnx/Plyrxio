@@ -2,9 +2,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { assertBuiltinAiAllowed, BYOK_MESSAGE } from "@/lib/aiBudget.server";
 import { getBuiltInAiConfig } from "@/lib/ai-gateway.server";
+import { isSameOrigin, limitByIp } from "@/lib/publicRoute.server";
 
 // Speech-to-text proxy. Accepts multipart/form-data with a `file` field
-// (audio or short video) and streams the Lovable AI Gateway SSE response
+// (audio or short video) and streams the AI provider SSE response
 // straight to the client so subtitles can appear progressively.
 
 const MAX_BYTES = 20 * 1024 * 1024; // 20 MiB — matches gateway limit safely.
@@ -13,6 +14,21 @@ export const Route = createFileRoute("/api/public/transcribe")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        // This spends the site owner's AI credit, so keep it to our own player.
+        if (!isSameOrigin(request))
+          return new Response("Not allowed from other sites", { status: 403 });
+        // Long videos arrive as 2 to 5 minute pieces, so one hour is about 30 requests.
+        const rl = limitByIp(request, "transcribe", { limit: 45, windowMs: 10 * 60_000 });
+        if (!rl.ok) {
+          return new Response(
+            "Too many transcriptions. Please wait a few minutes, or add your own AI key.",
+            {
+              status: 429,
+              headers: { "retry-after": String(Math.ceil(rl.retryAfter / 1000)) },
+            },
+          );
+        }
+
         let key: string;
         try {
           key = assertBuiltinAiAllowed();

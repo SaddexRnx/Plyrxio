@@ -79,7 +79,9 @@ export function SubtitleSettings({
               key={mode.value}
               onClick={() => onSubtitleModeChange(mode.value)}
               className={`rounded px-2 py-1.5 text-xs transition ${
-                subtitleMode === mode.value ? "bg-white text-black" : "text-white/60 hover:text-white"
+                subtitleMode === mode.value
+                  ? "bg-white text-black"
+                  : "text-white/60 hover:text-white"
               }`}
             >
               {mode.label}
@@ -124,10 +126,7 @@ export function SubtitleStyleControls({
         />
       </Row>
 
-      <Row
-        label="Delay"
-        value={`${(style.delayMs / 1000).toFixed(1)}s`}
-      >
+      <Row label="Delay" value={`${(style.delayMs / 1000).toFixed(1)}s`}>
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -146,7 +145,6 @@ export function SubtitleStyleControls({
           />
         </div>
       </Row>
-
 
       <div className="mb-4">
         <div className="mb-1.5 text-xs text-white/60">Theme</div>
@@ -228,10 +226,7 @@ export function SubtitleStyleControls({
           <div className="text-xs font-medium text-white">Background blur</div>
           <div className="text-[10px] text-white/50">Frosted glass behind captions</div>
         </div>
-        <Switch
-          checked={style.bgBlur}
-          onCheckedChange={(v) => set("bgBlur", v)}
-        />
+        <Switch checked={style.bgBlur} onCheckedChange={(v) => set("bgBlur", v)} />
       </div>
     </div>
   );

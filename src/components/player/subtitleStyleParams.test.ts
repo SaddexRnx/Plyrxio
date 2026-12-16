@@ -74,14 +74,11 @@ describe("validateSubtitleStyleParams — ccBg", () => {
 });
 
 describe("validateSubtitleStyleParams — ccTheme", () => {
-  it.each(["classic", "mono", "highContrast", "neon"] as const)(
-    "accepts %s",
-    (theme) => {
-      const { style, issues } = validateSubtitleStyleParams({ ccTheme: theme });
-      expect(style.theme).toBe(theme);
-      expect(issues).toEqual([]);
-    },
-  );
+  it.each(["classic", "mono", "highContrast", "neon"] as const)("accepts %s", (theme) => {
+    const { style, issues } = validateSubtitleStyleParams({ ccTheme: theme });
+    expect(style.theme).toBe(theme);
+    expect(issues).toEqual([]);
+  });
 
   it("reports unknown theme and falls back to default", () => {
     const { style, issues } = validateSubtitleStyleParams({ ccTheme: "rainbow" });
@@ -191,7 +188,15 @@ describe("aggregation and helpers", () => {
   });
 
   it("serializeSubtitleStyleParams round-trips through validate", () => {
-    const original = { fontSize: 22, theme: "mono", bgOpacity: 30, position: "top", secondaryLang: "es", bgBlur: true, delayMs: 0 } as const;
+    const original = {
+      fontSize: 22,
+      theme: "mono",
+      bgOpacity: 30,
+      position: "top",
+      secondaryLang: "es",
+      bgBlur: true,
+      delayMs: 0,
+    } as const;
     const serialized = serializeSubtitleStyleParams(original);
     expect(serialized).toEqual({
       ccSize: 22,

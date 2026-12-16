@@ -20,7 +20,10 @@ export function loadGlossary(): Glossary {
       out[lang] = entries
         .map((e) => (e && typeof e === "object" ? (e as Partial<GlossaryEntry>) : {}))
         .filter((e) => e.source && e.target)
-        .map((e) => ({ source: String(e.source).slice(0, 120), target: String(e.target).slice(0, 200) }));
+        .map((e) => ({
+          source: String(e.source).slice(0, 120),
+          target: String(e.target).slice(0, 200),
+        }));
     }
     return out;
   } catch {
@@ -30,7 +33,11 @@ export function loadGlossary(): Glossary {
 
 export function saveGlossary(g: Glossary): void {
   if (typeof window === "undefined") return;
-  try { window.localStorage.setItem(KEY, JSON.stringify(g)); } catch { /* ignore */ }
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(g));
+  } catch {
+    /* ignore */
+  }
 }
 
 export function getEntries(g: Glossary, lang: string): GlossaryEntry[] {

@@ -12,7 +12,6 @@ export type SubtitleStyle = {
   delayMs: number; // -10000..+10000 subtitle time offset in ms; +ve = later
 };
 
-
 export const LANG_OPTIONS: { code: SubtitleLang; label: string }[] = [
   { code: "off", label: "Off" },
   { code: "en", label: "English" },
@@ -64,7 +63,6 @@ export const DEFAULT_SUBTITLE_STYLE: SubtitleStyle = {
   bgBlur: true,
   delayMs: 0,
 };
-
 
 export const THEME_COLORS: Record<
   SubtitleTheme,

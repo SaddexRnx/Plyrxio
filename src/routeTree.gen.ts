@@ -9,45 +9,35 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as LegalRouteImport } from './routes/legal'
-import { Route as EmbedRouteImport } from './routes/embed'
-import { Route as DocsRouteImport } from './routes/docs'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as LegalTermsRouteImport } from './routes/legal.terms'
-import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
-import { Route as LegalDmcaRouteImport } from './routes/legal.dmca'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as DocsRouteImport } from './routes/docs'
+import { Route as EmbedRouteImport } from './routes/embed'
+import { Route as LegalRouteImport } from './routes/legal'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as ApiPublicTranscribeRouteImport } from './routes/api/public/transcribe'
-import { Route as ApiPublicResolveMediaRouteImport } from './routes/api/public/resolve-media'
-import { Route as ApiPublicMediaProxyRouteImport } from './routes/api/public/media-proxy'
-import { Route as ApiPublicEmbedResolveRouteImport } from './routes/api/public/embed-resolve'
-import { Route as ApiPublicEmbedCaptionsRouteImport } from './routes/api/public/embed-captions'
+import { Route as LegalDmcaRouteImport } from './routes/legal.dmca'
+import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
+import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as ApiPublicCustomAiRouteImport } from './routes/api/public/custom-ai'
-import { Route as ApiPublicV1TranslateRouteImport } from './routes/api/public/v1/translate'
+import { Route as ApiPublicEmbedCaptionsRouteImport } from './routes/api/public/embed-captions'
+import { Route as ApiPublicEmbedResolveRouteImport } from './routes/api/public/embed-resolve'
+import { Route as ApiPublicMediaProxyRouteImport } from './routes/api/public/media-proxy'
+import { Route as ApiPublicResolveMediaRouteImport } from './routes/api/public/resolve-media'
+import { Route as ApiPublicTranscribeRouteImport } from './routes/api/public/transcribe'
 import { Route as ApiPublicHooksWorkerTickRouteImport } from './routes/api/public/hooks/worker-tick'
+import { Route as ApiPublicV1TranslateRouteImport } from './routes/api/public/v1/translate'
 import { Route as ApiPublicV1JobsIdRouteImport } from './routes/api/public/v1/jobs.$id'
 
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LegalRoute = LegalRouteImport.update({
-  id: '/legal',
-  path: '/legal',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EmbedRoute = EmbedRouteImport.update({
-  id: '/embed',
-  path: '/embed',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocsRoute = DocsRouteImport.update({
-  id: '/docs',
-  path: '/docs',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -55,18 +45,39 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const EmbedRoute = EmbedRouteImport.update({
+  id: '/embed',
+  path: '/embed',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LegalTermsRoute = LegalTermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
+const LegalRoute = LegalRouteImport.update({
+  id: '/legal',
+  path: '/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const LegalDmcaRoute = LegalDmcaRouteImport.update({
+  id: '/dmca',
+  path: '/dmca',
   getParentRoute: () => LegalRoute,
 } as any)
 const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
@@ -74,34 +85,14 @@ const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => LegalRoute,
 } as any)
-const LegalDmcaRoute = LegalDmcaRouteImport.update({
-  id: '/dmca',
-  path: '/dmca',
+const LegalTermsRoute = LegalTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => LegalRoute,
 } as any)
-const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const ApiPublicTranscribeRoute = ApiPublicTranscribeRouteImport.update({
-  id: '/api/public/transcribe',
-  path: '/api/public/transcribe',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicResolveMediaRoute = ApiPublicResolveMediaRouteImport.update({
-  id: '/api/public/resolve-media',
-  path: '/api/public/resolve-media',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicMediaProxyRoute = ApiPublicMediaProxyRouteImport.update({
-  id: '/api/public/media-proxy',
-  path: '/api/public/media-proxy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicEmbedResolveRoute = ApiPublicEmbedResolveRouteImport.update({
-  id: '/api/public/embed-resolve',
-  path: '/api/public/embed-resolve',
+const ApiPublicCustomAiRoute = ApiPublicCustomAiRouteImport.update({
+  id: '/api/public/custom-ai',
+  path: '/api/public/custom-ai',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicEmbedCaptionsRoute = ApiPublicEmbedCaptionsRouteImport.update({
@@ -109,14 +100,24 @@ const ApiPublicEmbedCaptionsRoute = ApiPublicEmbedCaptionsRouteImport.update({
   path: '/api/public/embed-captions',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicCustomAiRoute = ApiPublicCustomAiRouteImport.update({
-  id: '/api/public/custom-ai',
-  path: '/api/public/custom-ai',
+const ApiPublicEmbedResolveRoute = ApiPublicEmbedResolveRouteImport.update({
+  id: '/api/public/embed-resolve',
+  path: '/api/public/embed-resolve',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicV1TranslateRoute = ApiPublicV1TranslateRouteImport.update({
-  id: '/api/public/v1/translate',
-  path: '/api/public/v1/translate',
+const ApiPublicMediaProxyRoute = ApiPublicMediaProxyRouteImport.update({
+  id: '/api/public/media-proxy',
+  path: '/api/public/media-proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicResolveMediaRoute = ApiPublicResolveMediaRouteImport.update({
+  id: '/api/public/resolve-media',
+  path: '/api/public/resolve-media',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTranscribeRoute = ApiPublicTranscribeRouteImport.update({
+  id: '/api/public/transcribe',
+  path: '/api/public/transcribe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHooksWorkerTickRoute =
@@ -125,6 +126,11 @@ const ApiPublicHooksWorkerTickRoute =
     path: '/api/public/hooks/worker-tick',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1TranslateRoute = ApiPublicV1TranslateRouteImport.update({
+  id: '/api/public/v1/translate',
+  path: '/api/public/v1/translate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicV1JobsIdRoute = ApiPublicV1JobsIdRouteImport.update({
   id: '/api/public/v1/jobs/$id',
   path: '/api/public/v1/jobs/$id',
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRoute
   '/embed': typeof EmbedRoute
   '/legal': typeof LegalRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/legal/dmca': typeof LegalDmcaRoute
@@ -158,6 +165,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/embed': typeof EmbedRoute
   '/legal': typeof LegalRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/legal/dmca': typeof LegalDmcaRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   '/docs': typeof DocsRoute
   '/embed': typeof EmbedRoute
   '/legal': typeof LegalRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/legal/dmca': typeof LegalDmcaRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/embed'
     | '/legal'
+    | '/robots.txt'
     | '/sitemap.xml'
     | '/dashboard'
     | '/legal/dmca'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/embed'
     | '/legal'
+    | '/robots.txt'
     | '/sitemap.xml'
     | '/dashboard'
     | '/legal/dmca'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/embed'
     | '/legal'
+    | '/robots.txt'
     | '/sitemap.xml'
     | '/_authenticated/dashboard'
     | '/legal/dmca'
@@ -270,6 +282,7 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRoute
   EmbedRoute: typeof EmbedRoute
   LegalRoute: typeof LegalRouteWithChildren
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiPublicCustomAiRoute: typeof ApiPublicCustomAiRoute
   ApiPublicEmbedCaptionsRoute: typeof ApiPublicEmbedCaptionsRoute
@@ -284,39 +297,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/legal': {
-      id: '/legal'
-      path: '/legal'
-      fullPath: '/legal'
-      preLoaderRoute: typeof LegalRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/embed': {
-      id: '/embed'
-      path: '/embed'
-      fullPath: '/embed'
-      preLoaderRoute: typeof EmbedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs': {
-      id: '/docs'
-      path: '/docs'
-      fullPath: '/docs'
-      preLoaderRoute: typeof DocsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -326,18 +311,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/legal/terms': {
-      id: '/legal/terms'
-      path: '/terms'
-      fullPath: '/legal/terms'
-      preLoaderRoute: typeof LegalTermsRouteImport
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/embed': {
+      id: '/embed'
+      path: '/embed'
+      fullPath: '/embed'
+      preLoaderRoute: typeof EmbedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal': {
+      id: '/legal'
+      path: '/legal'
+      fullPath: '/legal'
+      preLoaderRoute: typeof LegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/legal/dmca': {
+      id: '/legal/dmca'
+      path: '/dmca'
+      fullPath: '/legal/dmca'
+      preLoaderRoute: typeof LegalDmcaRouteImport
       parentRoute: typeof LegalRoute
     }
     '/legal/privacy': {
@@ -347,46 +374,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LegalPrivacyRouteImport
       parentRoute: typeof LegalRoute
     }
-    '/legal/dmca': {
-      id: '/legal/dmca'
-      path: '/dmca'
-      fullPath: '/legal/dmca'
-      preLoaderRoute: typeof LegalDmcaRouteImport
+    '/legal/terms': {
+      id: '/legal/terms'
+      path: '/terms'
+      fullPath: '/legal/terms'
+      preLoaderRoute: typeof LegalTermsRouteImport
       parentRoute: typeof LegalRoute
     }
-    '/_authenticated/dashboard': {
-      id: '/_authenticated/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/api/public/transcribe': {
-      id: '/api/public/transcribe'
-      path: '/api/public/transcribe'
-      fullPath: '/api/public/transcribe'
-      preLoaderRoute: typeof ApiPublicTranscribeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/resolve-media': {
-      id: '/api/public/resolve-media'
-      path: '/api/public/resolve-media'
-      fullPath: '/api/public/resolve-media'
-      preLoaderRoute: typeof ApiPublicResolveMediaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/media-proxy': {
-      id: '/api/public/media-proxy'
-      path: '/api/public/media-proxy'
-      fullPath: '/api/public/media-proxy'
-      preLoaderRoute: typeof ApiPublicMediaProxyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/embed-resolve': {
-      id: '/api/public/embed-resolve'
-      path: '/api/public/embed-resolve'
-      fullPath: '/api/public/embed-resolve'
-      preLoaderRoute: typeof ApiPublicEmbedResolveRouteImport
+    '/api/public/custom-ai': {
+      id: '/api/public/custom-ai'
+      path: '/api/public/custom-ai'
+      fullPath: '/api/public/custom-ai'
+      preLoaderRoute: typeof ApiPublicCustomAiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/embed-captions': {
@@ -396,18 +395,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicEmbedCaptionsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/custom-ai': {
-      id: '/api/public/custom-ai'
-      path: '/api/public/custom-ai'
-      fullPath: '/api/public/custom-ai'
-      preLoaderRoute: typeof ApiPublicCustomAiRouteImport
+    '/api/public/embed-resolve': {
+      id: '/api/public/embed-resolve'
+      path: '/api/public/embed-resolve'
+      fullPath: '/api/public/embed-resolve'
+      preLoaderRoute: typeof ApiPublicEmbedResolveRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/v1/translate': {
-      id: '/api/public/v1/translate'
-      path: '/api/public/v1/translate'
-      fullPath: '/api/public/v1/translate'
-      preLoaderRoute: typeof ApiPublicV1TranslateRouteImport
+    '/api/public/media-proxy': {
+      id: '/api/public/media-proxy'
+      path: '/api/public/media-proxy'
+      fullPath: '/api/public/media-proxy'
+      preLoaderRoute: typeof ApiPublicMediaProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/resolve-media': {
+      id: '/api/public/resolve-media'
+      path: '/api/public/resolve-media'
+      fullPath: '/api/public/resolve-media'
+      preLoaderRoute: typeof ApiPublicResolveMediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/transcribe': {
+      id: '/api/public/transcribe'
+      path: '/api/public/transcribe'
+      fullPath: '/api/public/transcribe'
+      preLoaderRoute: typeof ApiPublicTranscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/worker-tick': {
@@ -415,6 +428,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/hooks/worker-tick'
       fullPath: '/api/public/hooks/worker-tick'
       preLoaderRoute: typeof ApiPublicHooksWorkerTickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/translate': {
+      id: '/api/public/v1/translate'
+      path: '/api/public/v1/translate'
+      fullPath: '/api/public/v1/translate'
+      preLoaderRoute: typeof ApiPublicV1TranslateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/jobs/$id': {
@@ -459,6 +479,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRoute,
   EmbedRoute: EmbedRoute,
   LegalRoute: LegalRouteWithChildren,
+  RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiPublicCustomAiRoute: ApiPublicCustomAiRoute,
   ApiPublicEmbedCaptionsRoute: ApiPublicEmbedCaptionsRoute,
@@ -473,3 +494,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

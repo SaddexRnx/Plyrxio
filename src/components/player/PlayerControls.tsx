@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useState } from "react";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,6 +43,7 @@ export function PlayerControls({
   durationSec = 0,
   highlights,
   quality,
+  qualities = [],
   onQuality,
   onToggleSubs,
   subsOn,
@@ -76,6 +78,8 @@ export function PlayerControls({
   durationSec?: number;
   highlights: Highlight[];
   quality: string;
+  /** Versions of this video that really exist. The menu hides when there is one. */
+  qualities?: string[];
   onQuality: (q: string) => void;
   onToggleSubs: () => void;
   subsOn: boolean;
@@ -96,6 +100,9 @@ export function PlayerControls({
   onOpenAiSettings?: () => void;
   customAiOn?: boolean;
 }) {
+  // The phone and desktop rows both hold this menu. Two open copies close each
+  // other, so only the visible row gets one.
+  const wide = useMediaQuery("(min-width: 640px)");
   const [hoverPct, setHoverPct] = useState<number | null>(null);
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
@@ -178,23 +185,31 @@ export function PlayerControls({
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 text-white sm:flex sm:gap-1.5 md:gap-2">
         <div className="flex min-w-0 items-center gap-1 sm:contents sm:gap-1.5 md:gap-2">
           <ControlButton onClick={onTogglePlay} label={playing ? "Pause" : "Play"}>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={playing ? "pause" : "play"}
-              initial={{ scale: 0.6, opacity: 0, rotate: -20 }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              exit={{ scale: 0.6, opacity: 0, rotate: 20 }}
-              transition={{ duration: 0.15 }}
-              className="grid place-items-center"
-            >
-              {playing ? <Pause className="h-4 w-4" fill="currentColor" /> : <Play className="ml-0.5 h-4 w-4" fill="currentColor" />}
-            </motion.span>
-          </AnimatePresence>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={playing ? "pause" : "play"}
+                initial={{ scale: 0.6, opacity: 0, rotate: -20 }}
+                animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                exit={{ scale: 0.6, opacity: 0, rotate: 20 }}
+                transition={{ duration: 0.15 }}
+                className="grid place-items-center"
+              >
+                {playing ? (
+                  <Pause className="h-4 w-4" fill="currentColor" />
+                ) : (
+                  <Play className="ml-0.5 h-4 w-4" fill="currentColor" />
+                )}
+              </motion.span>
+            </AnimatePresence>
           </ControlButton>
 
           <div className="group flex shrink-0 items-center gap-1 sm:gap-2">
             <ControlButton onClick={onToggleMute} label={muted ? "Unmute" : "Mute"}>
-              {muted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+              {muted || volume === 0 ? (
+                <VolumeX className="h-4 w-4" />
+              ) : (
+                <Volume2 className="h-4 w-4" />
+              )}
             </ControlButton>
             <input
               type="range"
@@ -219,14 +234,18 @@ export function PlayerControls({
           <ControlButton active={subsOn} onClick={onToggleSubs} label="Captions">
             <Captions className="h-4 w-4" />
           </ControlButton>
-          <SubtitleSettings
-            style={subtitleStyle}
-            onChange={onSubtitleStyleChange}
-            open={ccStyleOpen}
-            onOpenChange={onCcStyleOpenChange}
-            subtitleMode={subtitleMode}
-            onSubtitleModeChange={onSubtitleModeChange}
-          />
+          {wide ? (
+            <span />
+          ) : (
+            <SubtitleSettings
+              style={subtitleStyle}
+              onChange={onSubtitleStyleChange}
+              open={ccStyleOpen}
+              onOpenChange={onCcStyleOpenChange}
+              subtitleMode={subtitleMode}
+              onSubtitleModeChange={onSubtitleModeChange}
+            />
+          )}
           <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
             <FileText className="h-4 w-4" />
           </ControlButton>
@@ -234,40 +253,52 @@ export function PlayerControls({
             <ControlButton active={chatOpen} onClick={onToggleChat} label="AI Chat">
               <MessageSquare className="h-4 w-4" />
             </ControlButton>
-          ) : <span />}
+          ) : (
+            <span />
+          )}
           {onOpenAiSettings ? (
-            <ControlButton active={customAiOn} onClick={onOpenAiSettings} label={customAiOn ? "AI provider custom on" : "AI provider"}>
+            <ControlButton
+              active={customAiOn}
+              onClick={onOpenAiSettings}
+              label={customAiOn ? "AI provider custom on" : "AI provider"}
+            >
               <Sparkles className="h-4 w-4" />
             </ControlButton>
-          ) : <span />}
+          ) : (
+            <span />
+          )}
           {onPip ? (
             <ControlButton onClick={onPip} label="Picture in Picture">
               <PictureInPicture2 className="h-4 w-4" />
             </ControlButton>
-          ) : <span />}
+          ) : (
+            <span />
+          )}
         </div>
 
         <div className="col-span-2 mt-1 hidden min-w-0 items-center gap-0.5 overflow-x-auto overscroll-contain no-scrollbar pr-1 sm:col-span-1 sm:mt-0 sm:ml-auto sm:flex sm:gap-1.5 md:gap-2 [&>*]:shrink-0">
-
-          <ControlButton
-            active={subsOn}
-            onClick={onToggleSubs}
-            label="Captions"
-          >
+          <ControlButton active={subsOn} onClick={onToggleSubs} label="Captions">
             <Captions className="h-4 w-4" />
           </ControlButton>
-           <SubtitleSettings
-             style={subtitleStyle}
-             onChange={onSubtitleStyleChange}
-             open={ccStyleOpen}
-             onOpenChange={onCcStyleOpenChange}
-             subtitleMode={subtitleMode}
-             onSubtitleModeChange={onSubtitleModeChange}
-           />
+          {wide && (
+            <SubtitleSettings
+              style={subtitleStyle}
+              onChange={onSubtitleStyleChange}
+              open={ccStyleOpen}
+              onOpenChange={onCcStyleOpenChange}
+              subtitleMode={subtitleMode}
+              onSubtitleModeChange={onSubtitleModeChange}
+            />
+          )}
           <ControlButton active={summaryOpen} onClick={onToggleSummary} label="Summary">
             <FileText className="h-4 w-4" />
           </ControlButton>
-          <ControlButton className="max-sm:hidden" active={chatOpen} onClick={onToggleChat} label="AI Chat">
+          <ControlButton
+            className="max-sm:hidden"
+            active={chatOpen}
+            onClick={onToggleChat}
+            label="AI Chat"
+          >
             <MessageSquare className="h-4 w-4" />
           </ControlButton>
           {onOpenAiSettings && (
@@ -280,35 +311,37 @@ export function PlayerControls({
             </ControlButton>
           )}
 
-          <DropdownMenu open={qualityOpen} onOpenChange={onQualityOpenChange}>
-            <DropdownMenuTrigger asChild>
-              <button
-                aria-label="Quality"
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white data-[state=open]:bg-white/15 data-[state=open]:text-white sm:h-9 sm:w-9"
-              >
-                <Settings2 className="h-4 w-4" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              collisionPadding={12}
-              className="min-w-[160px] max-h-[min(60vh,24rem)] overflow-y-auto overscroll-contain border-white/10 bg-black/90 text-white backdrop-blur-xl"
-            >
-              <DropdownMenuLabel className="text-xs text-white/40">
-                Quality · <span className="text-white/70">{quality}</span>
-              </DropdownMenuLabel>
-              {["Auto", "Original", "2160p", "1440p", "1080p", "720p", "480p", "360p", "240p"].map((q) => (
-                <DropdownMenuItem
-                  key={q}
-                  onSelect={() => onQuality(q)}
-                  className={`flex items-center justify-between gap-4 ${quality === q ? "text-white" : "text-white/70"}`}
+          {qualities.length > 1 && (
+            <DropdownMenu open={qualityOpen} onOpenChange={onQualityOpenChange}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  aria-label="Quality"
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-white/80 transition hover:bg-white/10 hover:text-white data-[state=open]:bg-white/15 data-[state=open]:text-white sm:h-9 sm:w-9"
                 >
-                  <span>{q}</span>
-                  {quality === q && <Check className="h-3.5 w-3.5" />}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  <Settings2 className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                collisionPadding={12}
+                className="min-w-[160px] max-h-[min(60vh,24rem)] overflow-y-auto overscroll-contain border-white/10 bg-black/90 text-white backdrop-blur-xl"
+              >
+                <DropdownMenuLabel className="text-xs text-white/40">
+                  Quality · <span className="text-white/70">{quality}</span>
+                </DropdownMenuLabel>
+                {["Auto", ...qualities].map((q) => (
+                  <DropdownMenuItem
+                    key={q}
+                    onSelect={() => onQuality(q)}
+                    className={`flex items-center justify-between gap-4 ${quality === q ? "text-white" : "text-white/70"}`}
+                  >
+                    <span>{q}</span>
+                    {quality === q && <Check className="h-3.5 w-3.5" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
 
           {onPip && (
             <ControlButton onClick={onPip} label="Picture in Picture">
@@ -362,4 +395,3 @@ function ControlButton({
     </motion.button>
   );
 }
-
