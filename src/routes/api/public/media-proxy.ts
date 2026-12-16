@@ -3,15 +3,24 @@ import { fetchPublic, isSameOrigin, limitByIp } from "@/lib/publicRoute.server";
 
 // Lets the player read media whose server sends no CORS headers. Only our own
 // player may use it, and it only passes media through.
-const MEDIA = /^(video|audio|image)\/|^application\/(octet-stream|mp4|ogg|x-mpegurl|vnd\.apple\.mpegurl|dash\+xml|x-subrip)|^binary\/octet-stream|^text\/(vtt|plain)/i;
+const MEDIA =
+  /^(video|audio|image)\/|^application\/(octet-stream|mp4|ogg|x-mpegurl|vnd\.apple\.mpegurl|dash\+xml|x-subrip)|^binary\/octet-stream|^text\/(vtt|plain)/i;
 
-const PASS = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"];
+const PASS = [
+  "content-type",
+  "content-length",
+  "content-range",
+  "accept-ranges",
+  "etag",
+  "last-modified",
+];
 
 export const Route = createFileRoute("/api/public/media-proxy")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        if (!isSameOrigin(request)) return new Response("Not allowed from other sites", { status: 403 });
+        if (!isSameOrigin(request))
+          return new Response("Not allowed from other sites", { status: 403 });
         const rl = limitByIp(request, "media", { limit: 300, windowMs: 60_000 });
         if (!rl.ok) {
           return new Response("Too many requests", {
@@ -48,9 +57,12 @@ export const Route = createFileRoute("/api/public/media-proxy")({
           }
           return new Response(upstream.body, { status: upstream.status, headers });
         } catch (err) {
-          return new Response(`Upstream fetch failed: ${err instanceof Error ? err.message : String(err)}`, {
-            status: 502,
-          });
+          return new Response(
+            `Upstream fetch failed: ${err instanceof Error ? err.message : String(err)}`,
+            {
+              status: 502,
+            },
+          );
         }
       },
     },

@@ -12,7 +12,10 @@ type ApiModel = { id?: string; name?: string; architecture?: { output_modalities
 
 export function pickFreeModels(models: ApiModel[]): FreeModel[] {
   const free = models
-    .filter((m) => m.id?.endsWith(":free") && (m.architecture?.output_modalities ?? ["text"]).includes("text"))
+    .filter(
+      (m) =>
+        m.id?.endsWith(":free") && (m.architecture?.output_modalities ?? ["text"]).includes("text"),
+    )
     .map((m) => ({ id: m.id!, label: m.name ?? m.id! }))
     .sort((a, b) => a.label.localeCompare(b.label));
   return [...FALLBACK, ...free];
@@ -34,8 +37,12 @@ export function useFreeModels(enabled = true): FreeModel[] {
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    void fetchFreeModels().then((m) => { if (live) setModels(m); });
-    return () => { live = false; };
+    void fetchFreeModels().then((m) => {
+      if (live) setModels(m);
+    });
+    return () => {
+      live = false;
+    };
   }, [enabled]);
   return models;
 }

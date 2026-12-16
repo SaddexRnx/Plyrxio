@@ -2,13 +2,17 @@
 // Imported lazily from route handlers to keep the client bundle clean.
 import { PLAN_LIMITS, type PlanId } from "@/lib/quotas";
 
-export type EventType = "embed_load" | "video_play" | "translation" | "stt_minute" | "ai_chat" | "ai_summary";
+export type EventType =
+  "embed_load" | "video_play" | "translation" | "stt_minute" | "ai_chat" | "ai_summary";
 
 // In-memory rate limiter (per Worker instance). Not a substitute for real infra,
 // but blocks trivial bursts from a single IP hitting a single embed.
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
-export function rateLimit(key: string, opts: { limit: number; windowMs: number }): { ok: boolean; retryAfter: number } {
+export function rateLimit(
+  key: string,
+  opts: { limit: number; windowMs: number },
+): { ok: boolean; retryAfter: number } {
   const now = Date.now();
   // Forget finished windows so the map can't grow for as long as the server runs.
   if (buckets.size > 5_000) for (const [k, v] of buckets) if (v.resetAt < now) buckets.delete(k);
@@ -25,8 +29,11 @@ export function rateLimit(key: string, opts: { limit: number; windowMs: number }
 export function hostFromHeaders(h: Headers): string | null {
   const origin = h.get("origin") || h.get("referer");
   if (!origin) return null;
-  try { return new URL(origin).hostname.toLowerCase(); }
-  catch { return null; }
+  try {
+    return new URL(origin).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
 }
 
 export async function logUsage(params: {
@@ -50,7 +57,8 @@ export async function logUsage(params: {
     const bumps: Record<string, number> = {};
     if (params.eventType === "stt_minute") bumps._stt_minutes = params.quantity ?? 1;
     if (params.eventType === "translation") bumps._translation_requests = params.quantity ?? 1;
-    if (params.eventType === "ai_chat" || params.eventType === "ai_summary") bumps._ai_chat_requests = params.quantity ?? 1;
+    if (params.eventType === "ai_chat" || params.eventType === "ai_summary")
+      bumps._ai_chat_requests = params.quantity ?? 1;
     if (params.eventType === "embed_load") bumps._embed_loads = params.quantity ?? 1;
     if (Object.keys(bumps).length) {
       await supabaseAdmin.rpc("increment_quota", { _user_id: params.userId, ...bumps });
@@ -63,22 +71,43 @@ export async function logUsage(params: {
 /** Fetch the current month's quota row (nullable). */
 export async function getCurrentQuota(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const period = new Date(); period.setUTCDate(1); period.setUTCHours(0, 0, 0, 0);
+  const period = new Date();
+  period.setUTCDate(1);
+  period.setUTCHours(0, 0, 0, 0);
   const { data } = await supabaseAdmin
-    .from("usage_quotas").select("stt_minutes, translation_requests, ai_chat_requests, embed_loads")
-    .eq("user_id", userId).eq("period_start", period.toISOString().slice(0, 10)).maybeSingle();
+    .from("usage_quotas")
+    .select("stt_minutes, translation_requests, ai_chat_requests, embed_loads")
+    .eq("user_id", userId)
+    .eq("period_start", period.toISOString().slice(0, 10))
+    .maybeSingle();
   return data ?? { stt_minutes: 0, translation_requests: 0, ai_chat_requests: 0, embed_loads: 0 };
 }
 
-export async function checkQuota(userId: string, plan: PlanId, need: Partial<Record<EventType, number>>): Promise<{ ok: true } | { ok: false; reason: string }> {
+export async function checkQuota(
+  userId: string,
+  plan: PlanId,
+  need: Partial<Record<EventType, number>>,
+): Promise<{ ok: true } | { ok: false; reason: string }> {
   const limits = PLAN_LIMITS[plan];
   const q = await getCurrentQuota(userId);
-  if ((need.stt_minute ?? 0) > 0 && Number(q.stt_minutes) + (need.stt_minute ?? 0) > limits.sttMinutesPerMonth)
+  if (
+    (need.stt_minute ?? 0) > 0 &&
+    Number(q.stt_minutes) + (need.stt_minute ?? 0) > limits.sttMinutesPerMonth
+  )
     return { ok: false, reason: `Monthly STT limit reached (${limits.sttMinutesPerMonth} min).` };
-  if ((need.translation ?? 0) > 0 && q.translation_requests + (need.translation ?? 0) > limits.translationRequestsPerMonth)
-    return { ok: false, reason: `Monthly translation limit reached (${limits.translationRequestsPerMonth}).` };
+  if (
+    (need.translation ?? 0) > 0 &&
+    q.translation_requests + (need.translation ?? 0) > limits.translationRequestsPerMonth
+  )
+    return {
+      ok: false,
+      reason: `Monthly translation limit reached (${limits.translationRequestsPerMonth}).`,
+    };
   const chatNeed = (need.ai_chat ?? 0) + (need.ai_summary ?? 0);
   if (chatNeed > 0 && q.ai_chat_requests + chatNeed > limits.aiChatRequestsPerMonth)
-    return { ok: false, reason: `Monthly AI chat/summary limit reached (${limits.aiChatRequestsPerMonth}).` };
+    return {
+      ok: false,
+      reason: `Monthly AI chat/summary limit reached (${limits.aiChatRequestsPerMonth}).`,
+    };
   return { ok: true };
 }

@@ -15,14 +15,18 @@ export const Route = createFileRoute("/api/public/transcribe")({
     handlers: {
       POST: async ({ request }) => {
         // This spends the site owner's AI credit, so keep it to our own player.
-        if (!isSameOrigin(request)) return new Response("Not allowed from other sites", { status: 403 });
+        if (!isSameOrigin(request))
+          return new Response("Not allowed from other sites", { status: 403 });
         // Long videos arrive as 2 to 5 minute pieces, so one hour is about 30 requests.
         const rl = limitByIp(request, "transcribe", { limit: 45, windowMs: 10 * 60_000 });
         if (!rl.ok) {
-          return new Response("Too many transcriptions. Please wait a few minutes, or add your own AI key.", {
-            status: 429,
-            headers: { "retry-after": String(Math.ceil(rl.retryAfter / 1000)) },
-          });
+          return new Response(
+            "Too many transcriptions. Please wait a few minutes, or add your own AI key.",
+            {
+              status: 429,
+              headers: { "retry-after": String(Math.ceil(rl.retryAfter / 1000)) },
+            },
+          );
         }
 
         let key: string;

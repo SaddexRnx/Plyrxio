@@ -12,7 +12,9 @@ export const Route = createFileRoute("/api/public/v1/jobs/$id")({
         const { data, error } = await supabaseAdmin
           .from("jobs")
           .select("id, type, status, attempts, result, error, created_at, updated_at")
-          .eq("id", params.id).eq("user_id", auth.userId).maybeSingle();
+          .eq("id", params.id)
+          .eq("user_id", auth.userId)
+          .maybeSingle();
         if (error) return apiError(500, "read_failed", error.message);
         if (!data) return apiError(404, "not_found", "Job not found");
         return Response.json(data);

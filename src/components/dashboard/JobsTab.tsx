@@ -37,9 +37,15 @@ export function JobsTab() {
         <div>
           <div className="text-xs uppercase tracking-wide text-white/50">Background jobs</div>
           <div className="mt-1 text-lg font-semibold">Recent activity</div>
-          <p className="mt-1 text-xs text-white/50">Translations and summaries run in the background and are cached — poll status via the API.</p>
+          <p className="mt-1 text-xs text-white/50">
+            Translations and summaries run in the background and are cached — poll status via the
+            API.
+          </p>
         </div>
-        <button onClick={() => refetch()} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-xs hover:bg-white/10">
+        <button
+          onClick={() => refetch()}
+          className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-xs hover:bg-white/10"
+        >
           <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} /> Refresh
         </button>
       </div>
@@ -52,20 +58,35 @@ export function JobsTab() {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[540px] text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-white/40">
-              <tr><th className="pb-2 pr-3">Type</th><th className="pb-2 pr-3">Status</th><th className="pb-2 pr-3">Attempts</th><th className="pb-2 pr-3">Created</th><th className="pb-2">Error</th></tr>
+              <tr>
+                <th className="pb-2 pr-3">Type</th>
+                <th className="pb-2 pr-3">Status</th>
+                <th className="pb-2 pr-3">Attempts</th>
+                <th className="pb-2 pr-3">Created</th>
+                <th className="pb-2">Error</th>
+              </tr>
             </thead>
             <tbody className="text-white/80">
               {rows.map((j) => (
                 <tr key={j.id} className="border-t border-white/5">
                   <td className="py-2 pr-3 font-mono text-xs">{j.type}</td>
                   <td className="py-2 pr-3">
-                    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${STATUS_STYLES[j.status] ?? "bg-white/10"}`}>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${STATUS_STYLES[j.status] ?? "bg-white/10"}`}
+                    >
                       <StatusIcon status={j.status} /> {j.status}
                     </span>
                   </td>
                   <td className="py-2 pr-3 text-xs text-white/60">{j.attempts}</td>
-                  <td className="py-2 pr-3 text-xs text-white/60">{new Date(j.created_at).toLocaleString()}</td>
-                  <td className="py-2 text-xs text-orange-200/80 truncate max-w-[220px]" title={j.error ?? ""}>{j.error ?? "—"}</td>
+                  <td className="py-2 pr-3 text-xs text-white/60">
+                    {new Date(j.created_at).toLocaleString()}
+                  </td>
+                  <td
+                    className="py-2 text-xs text-orange-200/80 truncate max-w-[220px]"
+                    title={j.error ?? ""}
+                  >
+                    {j.error ?? "—"}
+                  </td>
                 </tr>
               ))}
             </tbody>

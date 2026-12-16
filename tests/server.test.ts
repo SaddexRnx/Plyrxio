@@ -40,19 +40,38 @@ describe("where an embed may play", () => {
 
 describe("public routes", () => {
   it("refuses addresses inside a private network", () => {
-    for (const h of ["localhost", "127.0.0.1", "10.1.2.3", "172.20.0.1", "192.168.1.1", "169.254.169.254", "[::1]", "[::ffff:7f00:1]", "intranet"]) {
+    for (const h of [
+      "localhost",
+      "127.0.0.1",
+      "10.1.2.3",
+      "172.20.0.1",
+      "192.168.1.1",
+      "169.254.169.254",
+      "[::1]",
+      "[::ffff:7f00:1]",
+      "intranet",
+    ]) {
       expect(isPrivateHost(h), h).toBe(true);
     }
-    for (const h of ["example.com", "8.8.8.8", "[2606:4700::1111]"]) expect(isPrivateHost(h), h).toBe(false);
+    for (const h of ["example.com", "8.8.8.8", "[2606:4700::1111]"])
+      expect(isPrivateHost(h), h).toBe(false);
   });
 
   it("checks every redirect", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 302, headers: { location: "http://127.0.0.1/" } })));
-    await expect(fetchPublic(new URL("https://example.com/a.mp4"))).rejects.toThrow("Host not allowed");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () => new Response(null, { status: 302, headers: { location: "http://127.0.0.1/" } }),
+      ),
+    );
+    await expect(fetchPublic(new URL("https://example.com/a.mp4"))).rejects.toThrow(
+      "Host not allowed",
+    );
   });
 
   it("knows its own pages from other sites", () => {
-    const req = (h: Record<string, string>) => new Request("https://plyrxio.test/api", { headers: h });
+    const req = (h: Record<string, string>) =>
+      new Request("https://plyrxio.test/api", { headers: h });
     expect(isSameOrigin(req({ "sec-fetch-site": "same-origin" }))).toBe(true);
     expect(isSameOrigin(req({ "sec-fetch-site": "cross-site" }))).toBe(false);
     expect(isSameOrigin(req({}))).toBe(false);
@@ -90,7 +109,10 @@ describe("secrets", () => {
 describe("usage totals", () => {
   it("reads past the first 1,000 rows", async () => {
     const all = Array.from({ length: 2345 }, (_, i) => i);
-    const rows = await readAllRows(async (from, to) => ({ data: all.slice(from, to + 1), error: null }));
+    const rows = await readAllRows(async (from, to) => ({
+      data: all.slice(from, to + 1),
+      error: null,
+    }));
     expect(rows).toEqual(all);
   });
 });

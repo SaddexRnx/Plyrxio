@@ -23,11 +23,7 @@ import { ChatOverlay } from "./ChatOverlay";
 import { CustomAiDialog } from "./CustomAiDialog";
 import { isCustomAiActive } from "@/lib/customAi";
 import { Logo } from "@/components/landing/Logo";
-import {
-  DEFAULT_SUBTITLE_STYLE,
-  LANG_LABELS,
-  type SubtitleStyle,
-} from "./subtitleStyle";
+import { DEFAULT_SUBTITLE_STYLE, LANG_LABELS, type SubtitleStyle } from "./subtitleStyle";
 import { loadSubtitleStyle } from "./subtitleStorage";
 import { loadPlayerPrefs, savePlayerPrefs } from "@/lib/playerPrefs";
 import { translateLines } from "@/lib/translate.functions";
@@ -95,9 +91,7 @@ function fmtEta(startedAt: number, progress: number, videoDurationSec = 0) {
   // Rule of thumb: STT takes ~0.5x realtime, plus a small fixed overhead.
   const expectedTotalMs = Math.max(20_000, videoDurationSec * 500 + 8_000);
   const measuredTotalMs = progress > 0 ? (elapsedMs / progress) * 100 : Infinity;
-  const totalMs = progress >= 15
-    ? measuredTotalMs
-    : Math.max(expectedTotalMs, elapsedMs + 5_000);
+  const totalMs = progress >= 15 ? measuredTotalMs : Math.max(expectedTotalMs, elapsedMs + 5_000);
   const remainingMs = Math.max(0, totalMs - elapsedMs);
   const s = Math.round(remainingMs / 1000);
   if (s < 60) return `${s}s remaining`;
@@ -105,7 +99,6 @@ function fmtEta(startedAt: number, progress: number, videoDurationSec = 0) {
   const r = s % 60;
   return `${m}m ${String(r).padStart(2, "0")}s remaining`;
 }
-
 
 function friendlyAiMessage(error: unknown) {
   const msg = error instanceof Error ? error.message : String(error);
@@ -132,10 +125,50 @@ const BUILTIN_LANGS: BuiltInLang[] = ["en", "es", "fr", "de", "ja", "ar", "zh", 
 type DemoCue = { at: number } & Record<BuiltInLang, string>;
 
 const demoTrack: DemoCue[] = [
-  { at: 0, en: "Welcome to the Q3 investor update.", es: "Bienvenidos a la actualización del tercer trimestre.", fr: "Bienvenue à la mise à jour du T3.", de: "Willkommen zum Q3-Investoren-Update.", ja: "第3四半期の投資家アップデートへようこそ。", ar: "مرحبًا بكم في تحديث الربع الثالث للمستثمرين.", zh: "欢迎参加第三季度投资者更新会议。", pt: "Bem-vindos à atualização do 3º trimestre." },
-  { at: 5, en: "Revenue grew 24% year over year.", es: "Los ingresos crecieron un 24% interanual.", fr: "Les revenus ont augmenté de 24 % en glissement annuel.", de: "Der Umsatz stieg im Jahresvergleich um 24 %.", ja: "収益は前年比24%増加しました。", ar: "نمت الإيرادات بنسبة 24٪ على أساس سنوي.", zh: "收入同比增长24%。", pt: "A receita cresceu 24% em relação ao ano anterior." },
-  { at: 10, en: "Enterprise adoption exceeded our forecast.", es: "La adopción empresarial superó nuestro pronóstico.", fr: "L'adoption en entreprise a dépassé nos prévisions.", de: "Die Unternehmensakzeptanz übertraf unsere Prognose.", ja: "エンタープライズ導入は予測を上回りました。", ar: "تجاوز اعتماد المؤسسات توقعاتنا.", zh: "企业采用超出了我们的预期。", pt: "A adoção empresarial superou nossa previsão." },
-  { at: 15, en: "We continue to invest in edge inference.", es: "Seguimos invirtiendo en inferencia en el borde.", fr: "Nous continuons d'investir dans l'inférence en périphérie.", de: "Wir investieren weiter in Edge-Inferenz.", ja: "エッジ推論への投資を続けています。", ar: "نواصل الاستثمار في الاستدلال الطرفي.", zh: "我们继续投资边缘推理。", pt: "Continuamos investindo em inferência de borda." },
+  {
+    at: 0,
+    en: "Welcome to the Q3 investor update.",
+    es: "Bienvenidos a la actualización del tercer trimestre.",
+    fr: "Bienvenue à la mise à jour du T3.",
+    de: "Willkommen zum Q3-Investoren-Update.",
+    ja: "第3四半期の投資家アップデートへようこそ。",
+    ar: "مرحبًا بكم في تحديث الربع الثالث للمستثمرين.",
+    zh: "欢迎参加第三季度投资者更新会议。",
+    pt: "Bem-vindos à atualização do 3º trimestre.",
+  },
+  {
+    at: 5,
+    en: "Revenue grew 24% year over year.",
+    es: "Los ingresos crecieron un 24% interanual.",
+    fr: "Les revenus ont augmenté de 24 % en glissement annuel.",
+    de: "Der Umsatz stieg im Jahresvergleich um 24 %.",
+    ja: "収益は前年比24%増加しました。",
+    ar: "نمت الإيرادات بنسبة 24٪ على أساس سنوي.",
+    zh: "收入同比增长24%。",
+    pt: "A receita cresceu 24% em relação ao ano anterior.",
+  },
+  {
+    at: 10,
+    en: "Enterprise adoption exceeded our forecast.",
+    es: "La adopción empresarial superó nuestro pronóstico.",
+    fr: "L'adoption en entreprise a dépassé nos prévisions.",
+    de: "Die Unternehmensakzeptanz übertraf unsere Prognose.",
+    ja: "エンタープライズ導入は予測を上回りました。",
+    ar: "تجاوز اعتماد المؤسسات توقعاتنا.",
+    zh: "企业采用超出了我们的预期。",
+    pt: "A adoção empresarial superou nossa previsão.",
+  },
+  {
+    at: 15,
+    en: "We continue to invest in edge inference.",
+    es: "Seguimos invirtiendo en inferencia en el borde.",
+    fr: "Nous continuons d'investir dans l'inférence en périphérie.",
+    de: "Wir investieren weiter in Edge-Inferenz.",
+    ja: "エッジ推論への投資を続けています。",
+    ar: "نواصل الاستثمار في الاستدلال الطرفي.",
+    zh: "我们继续投资边缘推理。",
+    pt: "Continuamos investindo em inferência de borda.",
+  },
 ];
 
 const builtinCues: Cue[] = demoTrack.map((d, i) => ({
@@ -259,7 +292,9 @@ export function PlayerContainer({
   const [ccStyleOpen, setCcStyleOpen] = useState(false);
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
   const [customAiOn, setCustomAiOn] = useState(false);
-  useEffect(() => { setCustomAiOn(isCustomAiActive()); }, [aiSettingsOpen]);
+  useEffect(() => {
+    setCustomAiOn(isCustomAiActive());
+  }, [aiSettingsOpen]);
   const [uiVisible, setUiVisible] = useState(true);
   const [burstKey, setBurstKey] = useState(0);
   const [burstIcon, setBurstIcon] = useState<"play" | "pause">("play");
@@ -280,9 +315,14 @@ export function PlayerContainer({
 
   // Glossary: pinned translations per target language, injected into the prompt.
   const [glossary, setGlossary] = useState<Glossary>(() => loadGlossary());
-  const [glossaryDraft, setGlossaryDraft] = useState<{ source: string; target: string }>({ source: "", target: "" });
+  const [glossaryDraft, setGlossaryDraft] = useState<{ source: string; target: string }>({
+    source: "",
+    target: "",
+  });
   const [previewOpen, setPreviewOpen] = useState(false);
-  useEffect(() => { saveGlossary(glossary); }, [glossary]);
+  useEffect(() => {
+    saveGlossary(glossary);
+  }, [glossary]);
 
   // AI summary state (TL;DR + chapters + action items) derived from the transcript.
   const [summary, setSummary] = useState<SummaryData | null>(null);
@@ -292,7 +332,9 @@ export function PlayerContainer({
   const summarizedKeyRef = useRef<string>("");
   const [summaryTick, setSummaryTick] = useState(0); // bumped by "Regenerate"
   const durationRef = useRef(duration);
-  useEffect(() => { durationRef.current = duration; }, [duration]);
+  useEffect(() => {
+    durationRef.current = duration;
+  }, [duration]);
 
   // Inferred speaker labels + per-cue assignments (from a second AI pass).
   const [speakers, setSpeakers] = useState<SpeakerData | null>(null);
@@ -404,7 +446,9 @@ export function PlayerContainer({
             cancelled = true;
             delete translationStatus.current[cacheKey];
             setTranslateRetryAfter(wait);
-            toast.warning("Rate limited — will auto-retry", { description: `Retrying in ${wait}s` });
+            toast.warning("Rate limited — will auto-retry", {
+              description: `Retrying in ${wait}s`,
+            });
             return;
           }
           toast.error("AI translation paused", { description: r.error });
@@ -466,10 +510,13 @@ export function PlayerContainer({
           setTranslateProgress(0);
           return;
         }
-        clearTimer = setTimeout(() => {
-          setTranslatingLang(null);
-          setTranslateProgress(0);
-        }, failed ? 0 : 500);
+        clearTimer = setTimeout(
+          () => {
+            setTranslatingLang(null);
+            setTranslateProgress(0);
+          },
+          failed ? 0 : 500,
+        );
       });
 
     return () => {
@@ -603,12 +650,16 @@ export function PlayerContainer({
   }, [playing]);
 
   const fs = useCallback(() => {
-    const el = ref.current as (HTMLDivElement & {
-      webkitRequestFullscreen?: () => Promise<void>;
-    }) | null;
-    const v = videoRef.current as (HTMLVideoElement & {
-      webkitEnterFullscreen?: () => void;
-    }) | null;
+    const el = ref.current as
+      | (HTMLDivElement & {
+          webkitRequestFullscreen?: () => Promise<void>;
+        })
+      | null;
+    const v = videoRef.current as
+      | (HTMLVideoElement & {
+          webkitEnterFullscreen?: () => void;
+        })
+      | null;
     const doc = document as Document & {
       webkitExitFullscreen?: () => Promise<void>;
       webkitFullscreenElement?: Element | null;
@@ -625,10 +676,12 @@ export function PlayerContainer({
   }, []);
 
   const pip = useCallback(async () => {
-    const v = videoRef.current as (HTMLVideoElement & {
-      webkitSetPresentationMode?: (m: string) => void;
-      webkitPresentationMode?: string;
-    }) | null;
+    const v = videoRef.current as
+      | (HTMLVideoElement & {
+          webkitSetPresentationMode?: (m: string) => void;
+          webkitPresentationMode?: string;
+        })
+      | null;
     if (!v) return;
     try {
       const doc = document as Document & { pictureInPictureElement?: Element | null };
@@ -649,7 +702,6 @@ export function PlayerContainer({
       });
     }
   }, []);
-
 
   const wake = useCallback(() => {
     setUiVisible(true);
@@ -694,7 +746,14 @@ export function PlayerContainer({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+      if (
+        el &&
+        (el.tagName === "INPUT" ||
+          el.tagName === "TEXTAREA" ||
+          el.tagName === "SELECT" ||
+          el.isContentEditable)
+      )
+        return;
       // Leave browser shortcuts (Ctrl+C, Ctrl+F, Ctrl+S…) and focused buttons alone.
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if ((e.key === " " || e.key === "Enter") && el?.closest("button, a, [role=button]")) return;
@@ -706,18 +765,53 @@ export function PlayerContainer({
           e.preventDefault();
           togglePlay();
           break;
-        case "ArrowLeft": e.preventDefault(); seekBy(-5); break;
-        case "ArrowRight": e.preventDefault(); seekBy(5); break;
-        case "j": case "J": seekBy(-10); break;
-        case "l": case "L": seekBy(10); break;
-        case "ArrowUp": e.preventDefault(); setVolume((v) => Math.min(100, v + 5)); setMuted(false); break;
-        case "ArrowDown": e.preventDefault(); setVolume((v) => Math.max(0, v - 5)); break;
-        case "m": case "M": setMuted((m) => !m); break;
-        case "c": case "C": setSubsOn((s) => !s); break;
-        case "s": case "S": setSummaryOpen((s) => !s); break;
-        case "f": case "F": fs(); break;
-        case "Escape": if (anyOverlayOpen) closeAllOverlays(); break;
-        case "?": setHelpOpen((h) => !h); break;
+        case "ArrowLeft":
+          e.preventDefault();
+          seekBy(-5);
+          break;
+        case "ArrowRight":
+          e.preventDefault();
+          seekBy(5);
+          break;
+        case "j":
+        case "J":
+          seekBy(-10);
+          break;
+        case "l":
+        case "L":
+          seekBy(10);
+          break;
+        case "ArrowUp":
+          e.preventDefault();
+          setVolume((v) => Math.min(100, v + 5));
+          setMuted(false);
+          break;
+        case "ArrowDown":
+          e.preventDefault();
+          setVolume((v) => Math.max(0, v - 5));
+          break;
+        case "m":
+        case "M":
+          setMuted((m) => !m);
+          break;
+        case "c":
+        case "C":
+          setSubsOn((s) => !s);
+          break;
+        case "s":
+        case "S":
+          setSummaryOpen((s) => !s);
+          break;
+        case "f":
+        case "F":
+          fs();
+          break;
+        case "Escape":
+          if (anyOverlayOpen) closeAllOverlays();
+          break;
+        case "?":
+          setHelpOpen((h) => !h);
+          break;
       }
     };
     window.addEventListener("keydown", onKey);
@@ -730,13 +824,9 @@ export function PlayerContainer({
     return findActiveCueIdx(activeCues, shifted);
   }, [activeCues, time, subtitleStyle.delayMs]);
 
-
   // Stable per-video cache key (src + transcript fingerprint) — reused by
   // summary and chat persistence so reloading the same video is instant.
-  const videoKey = useMemo(
-    () => makeVideoKey(src, activeCues),
-    [src, activeCues],
-  );
+  const videoKey = useMemo(() => makeVideoKey(src, activeCues), [src, activeCues]);
 
   // -------- AI summary from transcript (localStorage-cached) --------
   useEffect(() => {
@@ -869,7 +959,17 @@ export function PlayerContainer({
         setSpeakersLoading(false);
       }
     };
-  }, [videoKey, activeCues, inferSpeakersFn, title, summary, summaryOpen, stt.active, summaryLoading, summaryError]);
+  }, [
+    videoKey,
+    activeCues,
+    inferSpeakersFn,
+    title,
+    summary,
+    summaryOpen,
+    stt.active,
+    summaryLoading,
+    summaryError,
+  ]);
 
   // -------- Progress bar highlights from AI chapters (fall back to demo) --------
   const derivedHighlights: Highlight[] = useMemo(() => {
@@ -891,8 +991,8 @@ export function PlayerContainer({
 
   const primaryText =
     effectiveSource === "builtin"
-      ? demoTrack[activeIdx]?.en ?? ""
-      : activeCues[activeIdx]?.text ?? "";
+      ? (demoTrack[activeIdx]?.en ?? "")
+      : (activeCues[activeIdx]?.text ?? "");
 
   const lang = subtitleStyle.secondaryLang;
   let secondaryText: string | undefined;
@@ -914,7 +1014,11 @@ export function PlayerContainer({
   }
 
   const progress = duration > 0 ? (time / duration) * 100 : 0;
-  const buffered = src ? (duration > 0 ? Math.min(100, (bufferedEnd / duration) * 100) : 0) : Math.min(100, progress + 8);
+  const buffered = src
+    ? duration > 0
+      ? Math.min(100, (bufferedEnd / duration) * 100)
+      : 0
+    : Math.min(100, progress + 8);
   const controlsHidden = !uiVisible && playing && !anyOverlayOpen;
 
   // -------- Extract captions from a YouTube URL --------
@@ -932,9 +1036,7 @@ export function PlayerContainer({
     }
     setExtracting(true);
     try {
-      const res = await fetch(
-        `/api/public/embed-captions?url=${encodeURIComponent(raw)}&lang=en`,
-      );
+      const res = await fetch(`/api/public/embed-captions?url=${encodeURIComponent(raw)}&lang=en`);
       if (!res.ok) {
         const j = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(j.error ?? `Failed (${res.status})`);
@@ -978,7 +1080,8 @@ export function PlayerContainer({
     try {
       const text = await file.text();
       const cues = parseSubtitleFile(text, name);
-      if (cues.length === 0) throw new Error("Couldn't parse cues — must be a valid .srt or .vtt file.");
+      if (cues.length === 0)
+        throw new Error("Couldn't parse cues — must be a valid .srt or .vtt file.");
       setExtractedCues(cues);
       setExtractLang("uploaded");
       setExtractName(name);
@@ -987,7 +1090,9 @@ export function PlayerContainer({
         description: "Pick a Secondary language to translate — no STT needed.",
       });
     } catch (err) {
-      toast.error("Upload failed", { description: err instanceof Error ? err.message : String(err) });
+      toast.error("Upload failed", {
+        description: err instanceof Error ? err.message : String(err),
+      });
     }
   }, []);
 
@@ -995,7 +1100,9 @@ export function PlayerContainer({
   const [embedTracks, setEmbedTracks] = useState<EmbeddedTrack[]>([]);
   const [bitmapTracks, setBitmapTracks] = useState<BitmapTrack[]>([]);
   const [embedBusy, setEmbedBusy] = useState(false);
-  const [embedProgress, setEmbedProgress] = useState<{ phase: string; ratio?: number } | null>(null);
+  const [embedProgress, setEmbedProgress] = useState<{ phase: string; ratio?: number } | null>(
+    null,
+  );
   const [embedDetected, setEmbedDetected] = useState(false); // set once per src, success or fail
   const [selectedEmbedKeys, setSelectedEmbedKeys] = useState<Set<string>>(new Set());
   const embedAbortRef = useRef<AbortController | null>(null);
@@ -1028,9 +1135,9 @@ export function PlayerContainer({
   // Session + persisted cache of extracted results keyed by src. Rehydrated
   // from localStorage on mount so URL-based sources skip ffmpeg across
   // sessions; blob: URLs are intentionally not persisted.
-  const embedCacheRef = useRef<
-    Map<string, { tracks: EmbeddedTrack[]; bitmap: BitmapTrack[] }>
-  >(new Map());
+  const embedCacheRef = useRef<Map<string, { tracks: EmbeddedTrack[]; bitmap: BitmapTrack[] }>>(
+    new Map(),
+  );
 
   // Server-side cache handles (per-user, syncs across devices). Falls back
   // silently to local cache when the user isn't signed in or the network fails.
@@ -1041,10 +1148,7 @@ export function PlayerContainer({
     embedCacheRef.current = loadPersistedEmbedCache();
   }, []);
 
-  const trackKey = useCallback(
-    (t: EmbeddedTrack) => `${t.index}-${t.lang}-${t.codec}`,
-    [],
-  );
+  const trackKey = useCallback((t: EmbeddedTrack) => `${t.index}-${t.lang}-${t.codec}`, []);
 
   // Persist a detection result to both local + (if signed-in) server cache.
   const persistExtractResult = useCallback(
@@ -1086,7 +1190,9 @@ export function PlayerContainer({
   const runDetectEmbedded = useCallback(
     async (silentIfNone = false) => {
       if (embedBusy) return;
-      lastFfmpegOpRef.current = () => { void runDetectEmbedded(silentIfNone); };
+      lastFfmpegOpRef.current = () => {
+        void runDetectEmbedded(silentIfNone);
+      };
       const key = src ?? "";
 
       // Cached result — reuse without touching ffmpeg.
@@ -1207,13 +1313,17 @@ export function PlayerContainer({
   useEffect(() => {
     if (!src || !src.startsWith("blob:")) return;
     if (embedCacheRef.current.has(src)) return;
-    const id = setTimeout(() => { void runDetectEmbedded(true); }, 350);
+    const id = setTimeout(() => {
+      void runDetectEmbedded(true);
+    }, 350);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
   // -------- Multi-track batch translation --------
-  const [batchBusy, setBatchBusy] = useState<{ done: number; total: number; label: string } | null>(null);
+  const [batchBusy, setBatchBusy] = useState<{ done: number; total: number; label: string } | null>(
+    null,
+  );
   const [bilingualMode, setBilingualMode] = useState(false);
   const runTranslateSelectedTracks = useCallback(async () => {
     const targetLang = subtitleStyle.secondaryLang;
@@ -1285,7 +1395,9 @@ export function PlayerContainer({
   ]);
 
   // -------- OCR bitmap subtitle tracks (PGS / VobSub / DVB) --------
-  const [ocrBusy, setOcrBusy] = useState<{ index: number; phase: string; ratio?: number } | null>(null);
+  const [ocrBusy, setOcrBusy] = useState<{ index: number; phase: string; ratio?: number } | null>(
+    null,
+  );
   const ocrAbortRef = useRef<AbortController | null>(null);
 
   const cancelOcr = useCallback(() => {
@@ -1302,7 +1414,9 @@ export function PlayerContainer({
         return;
       }
       if (ocrBusy) return;
-      lastFfmpegOpRef.current = () => { void runOcrBitmapTrack(track); };
+      lastFfmpegOpRef.current = () => {
+        void runOcrBitmapTrack(track);
+      };
       if (!duration || duration <= 0) {
         toast.error("Waiting for media duration — try again in a moment.");
         return;
@@ -1318,8 +1432,7 @@ export function PlayerContainer({
           durationSec: duration,
           signal: controller.signal,
           langHint: track.lang,
-          onProgress: (p) =>
-            setOcrBusy({ index: track.index, phase: p.phase, ratio: p.ratio }),
+          onProgress: (p) => setOcrBusy({ index: track.index, phase: p.phase, ratio: p.ratio }),
         });
         setExtractedCues(cues);
         setExtractLang(track.lang || "und");
@@ -1342,16 +1455,6 @@ export function PlayerContainer({
     },
     [src, duration, ocrBusy],
   );
-
-
-
-
-
-
-
-
-
-
 
   // -------- Generate AI captions from current media (STT) --------
   const runTranscribe = useCallback(async () => {
@@ -1406,13 +1509,25 @@ export function PlayerContainer({
             setStt((s) => ({ ...s, partial: "Downloading the private on-device caption model…" }));
             const local = await browserWhisperProvider.transcribe(blob, localDuration, {
               signal: controller.signal,
-              onProgress: ({ note }) => setStt((s) => ({ ...s, partial: note ?? "Running captions on this device" })),
+              onProgress: ({ note }) =>
+                setStt((s) => ({ ...s, partial: note ?? "Running captions on this device" })),
             });
-            const localCues: Cue[] = local.cues.map((cue) => ({ start: cue.startTime, end: cue.endTime, text: cue.text }));
+            const localCues: Cue[] = local.cues.map((cue) => ({
+              start: cue.startTime,
+              end: cue.endTime,
+              text: cue.text,
+            }));
             if (localCues.length > 0) {
               setAiCues(localCues);
               setCueSource("ai");
-              setStt((s) => ({ ...s, active: false, progress: 100, phase: "done", partial: "", segments: localCues.length }));
+              setStt((s) => ({
+                ...s,
+                active: false,
+                progress: 100,
+                phase: "done",
+                partial: "",
+                segments: localCues.length,
+              }));
               toast.success(`Generated ${localCues.length} on-device captions`);
               setTimeout(() => setStt((s) => ({ ...s, progress: 0 })), 800);
               return;
@@ -1424,17 +1539,23 @@ export function PlayerContainer({
         }
       }
 
-      const chunks = blob.size > 18 * 1024 * 1024
-        ? await splitMediaIntoAudioChunks(blob)
-        : [{ blob, start: 0, duration: videoRef.current?.duration || duration || 60 }];
+      const chunks =
+        blob.size > 18 * 1024 * 1024
+          ? await splitMediaIntoAudioChunks(blob)
+          : [{ blob, start: 0, duration: videoRef.current?.duration || duration || 60 }];
       let completeCues: Cue[] = [];
       for (let index = 0; index < chunks.length; index++) {
         const chunk = chunks[index];
         const form = new FormData();
         const extension = chunks.length > 1 ? "wav" : extensionForMime(chunk.blob.type);
         form.append("file", chunk.blob, `audio-${index + 1}.${extension}`);
-        const res = await fetch("/api/public/transcribe", { method: "POST", body: form, signal: controller.signal });
-        if (!res.ok || !res.body) throw new Error((await res.text().catch(() => "")) || `HTTP ${res.status}`);
+        const res = await fetch("/api/public/transcribe", {
+          method: "POST",
+          body: form,
+          signal: controller.signal,
+        });
+        if (!res.ok || !res.body)
+          throw new Error((await res.text().catch(() => "")) || `HTTP ${res.status}`);
         const text = await readTranscriptStream(res.body, (partial) => {
           setStt((s) => ({ ...s, partial: partial.slice(-140) }));
         });
@@ -1446,7 +1567,11 @@ export function PlayerContainer({
         completeCues = [...completeCues, ...newCues];
         setAiCues(completeCues);
         setCueSource("ai");
-        setStt((s) => ({ ...s, progress: Math.round(((index + 1) / chunks.length) * 100), segments: completeCues.length }));
+        setStt((s) => ({
+          ...s,
+          progress: Math.round(((index + 1) / chunks.length) * 100),
+          segments: completeCues.length,
+        }));
       }
       setStt((s) => ({
         ...s,
@@ -1472,7 +1597,9 @@ export function PlayerContainer({
       if (!controller.signal.aborted) {
         toast.error("Transcription failed", { description: msg });
       }
-    } finally { /* request cleanup is handled by AbortController */ }
+    } finally {
+      /* request cleanup is handled by AbortController */
+    }
   }, [src, stt.active, duration]);
 
   // Transcription is user-initiated only — no auto-run on load.
@@ -1577,7 +1704,11 @@ export function PlayerContainer({
       if (!glossaryLang) return;
       setGlossary((g) => {
         const cur = getEntries(g, glossaryLang);
-        return setEntries(g, glossaryLang, cur.filter((_, i) => i !== idx));
+        return setEntries(
+          g,
+          glossaryLang,
+          cur.filter((_, i) => i !== idx),
+        );
       });
       const key = `${cuesKey}:${glossaryLang}`;
       delete translationStatus.current[key];
@@ -1601,7 +1732,12 @@ export function PlayerContainer({
       }}
       onDoubleClick={(e) => {
         // Double-clicking a word in a panel selects it. Only the video goes fullscreen.
-        if ((e.target as HTMLElement).closest("[data-player-overlay], [data-player-controls], button, input, textarea, select")) return;
+        if (
+          (e.target as HTMLElement).closest(
+            "[data-player-overlay], [data-player-controls], button, input, textarea, select",
+          )
+        )
+          return;
         fs();
       }}
       className="group/player relative w-full min-h-[360px] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] sm:min-h-0"
@@ -1616,13 +1752,17 @@ export function PlayerContainer({
           playsInline
           preload="metadata"
           onClick={smartVideoClick}
-          onPlay={() => { setPlaying(true); setHasStarted(true); }}
+          onPlay={() => {
+            setPlaying(true);
+            setHasStarted(true);
+          }}
           onPause={() => setPlaying(false)}
           onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
           onProgress={(e) => {
             const { buffered: b, currentTime } = e.currentTarget;
             for (let i = 0; i < b.length; i++) {
-              if (b.start(i) <= currentTime + 0.5 && b.end(i) >= currentTime) setBufferedEnd(b.end(i));
+              if (b.start(i) <= currentTime + 0.5 && b.end(i) >= currentTime)
+                setBufferedEnd(b.end(i));
             }
           }}
           onLoadedMetadata={(e) => {
@@ -1701,7 +1841,9 @@ export function PlayerContainer({
                 setHasStarted(true);
                 const v = videoRef.current;
                 if (v) {
-                  v.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+                  v.play()
+                    .then(() => setPlaying(true))
+                    .catch(() => setPlaying(false));
                 }
               }}
               className="pointer-events-auto grid h-20 w-20 cursor-pointer place-items-center rounded-full border border-white/20 bg-white/10 text-white shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] backdrop-blur-md transition hover:scale-105 hover:bg-white/20 sm:h-24 sm:w-24"
@@ -1726,8 +1868,6 @@ export function PlayerContainer({
         )}
       </AnimatePresence>
 
-
-
       {/* Watermark / title */}
       <motion.div
         animate={{ opacity: uiVisible && !panelOverlayOpen ? 1 : 0, y: uiVisible ? 0 : -6 }}
@@ -1737,9 +1877,7 @@ export function PlayerContainer({
         <div className="text-xs font-medium uppercase tracking-widest text-white/50">
           {src ? "Now playing" : "Live · Aurora Labs"}
         </div>
-        <div className="text-lg font-semibold text-white">
-          {title ?? "Q3 Earnings Call"}
-        </div>
+        <div className="text-lg font-semibold text-white">{title ?? "Q3 Earnings Call"}</div>
       </motion.div>
 
       {/* Top-right buttons */}
@@ -1827,16 +1965,18 @@ export function PlayerContainer({
             </div>
 
             <div className="grid gap-1.5">
-              {isDemo && <SourceRow
-                label="Original"
-                sub={
-                  effectiveSource === "builtin"
-                    ? `${builtinCues.length} demo cues`
-                    : "Built-in track"
-                }
-                selected={cueSource === "builtin"}
-                onClick={() => selectCueSource("builtin")}
-              />}
+              {isDemo && (
+                <SourceRow
+                  label="Original"
+                  sub={
+                    effectiveSource === "builtin"
+                      ? `${builtinCues.length} demo cues`
+                      : "Built-in track"
+                  }
+                  selected={cueSource === "builtin"}
+                  onClick={() => selectCueSource("builtin")}
+                />
+              )}
               <SourceRow
                 label="Uploaded / Extracted"
                 sub={
@@ -1905,7 +2045,8 @@ export function PlayerContainer({
               </div>
               <div className="flex items-center justify-between gap-2">
                 <div className="text-[11px] text-white/50">
-                  Skip transcription — translate an existing file straight into your target language.
+                  Skip transcription — translate an existing file straight into your target
+                  language.
                 </div>
                 <input
                   ref={subFileRef}
@@ -1945,8 +2086,12 @@ export function PlayerContainer({
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-400/25 bg-amber-400/[0.06] px-2 py-1.5 text-[10px] text-amber-100">
                         <span>
                           Timing issues:{" "}
-                          {issues.overlaps > 0 && <span className="mr-1">{issues.overlaps} overlap</span>}
-                          {issues.missing > 0 && <span className="mr-1">{issues.missing} missing/zero</span>}
+                          {issues.overlaps > 0 && (
+                            <span className="mr-1">{issues.overlaps} overlap</span>
+                          )}
+                          {issues.missing > 0 && (
+                            <span className="mr-1">{issues.missing} missing/zero</span>
+                          )}
                           {issues.outOfOrder > 0 && <span>{issues.outOfOrder} out-of-order</span>}
                         </span>
                         <button
@@ -1990,7 +2135,9 @@ export function PlayerContainer({
                                   : "text-white/70 hover:bg-white/[0.06] hover:text-white"
                               }`}
                             >
-                              <span className="w-10 shrink-0 tabular-nums text-white/40">{fmt(cue.start)}</span>
+                              <span className="w-10 shrink-0 tabular-nums text-white/40">
+                                {fmt(cue.start)}
+                              </span>
                               <span className="line-clamp-2 flex-1">{cue.text}</span>
                             </button>
                           );
@@ -2027,63 +2174,79 @@ export function PlayerContainer({
                     disabled={!src}
                     className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-black transition hover:bg-white/90 disabled:opacity-40"
                   >
-                    {embedTracks.length > 0 || bitmapTracks.length > 0 ? "Re-detect" : "Detect tracks"}
+                    {embedTracks.length > 0 || bitmapTracks.length > 0
+                      ? "Re-detect"
+                      : "Detect tracks"}
                   </button>
                 )}
               </div>
               <div className="text-[11px] text-white/50">
-                Reads text subtitle streams already inside the file — no STT credits used. First run downloads the extractor (~30 MB, cached).
+                Reads text subtitle streams already inside the file — no STT credits used. First run
+                downloads the extractor (~30 MB, cached).
               </div>
 
               {/* ffmpeg diagnostics + retry — only shown on error or after a successful load. */}
-              {ffDiag && (ffDiag.status === "error" || ffDiag.status === "ready" || ffDiag.status === "loading") && (
-                <div className="mt-2 rounded-lg border border-white/10 bg-black/30 p-2 text-[10px] text-white/60">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={
-                          "inline-block h-1.5 w-1.5 rounded-full " +
-                          (ffDiag.status === "ready"
-                            ? "bg-emerald-400"
-                            : ffDiag.status === "error"
-                            ? "bg-red-400"
-                            : "bg-amber-400 animate-pulse")
-                        }
-                      />
-                      <span className="font-medium text-white/80">
-                        ffmpeg {ffDiag.status}
-                        {ffDiag.status === "ready" && ffDiag.loadMs != null ? ` · ${ffDiag.loadMs}ms` : ""}
-                      </span>
-                    </div>
-                    {(ffDiag.status === "error" || ffDiag.selfCheck === "failed") && (
-                      <button
-                        onClick={() => void retryFfmpeg()}
-                        disabled={ffRetrying}
-                        className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] font-medium text-white transition hover:bg-white/15 disabled:opacity-50"
-                      >
-                        {ffRetrying ? "Retrying…" : "Retry ffmpeg load"}
-                      </button>
-                    )}
-                  </div>
-                  {(ffDiag.coreCdn || ffDiag.wasmCdn) && (
-                    <div className="mt-1 flex flex-wrap gap-1.5 text-[10px] text-white/55">
-                      <span>core: <b className="text-white/75">{ffDiag.coreCdn ?? "—"}</b></span>
-                      <span>wasm: <b className="text-white/75">{ffDiag.wasmCdn ?? "—"}</b></span>
-                      <span>attempts: <b className="text-white/75">{ffDiag.attempts}</b></span>
-                    </div>
-                  )}
-                  {ffDiag.lastError && (
-                    <div className="mt-1 rounded-md border border-red-400/20 bg-red-500/5 p-1.5">
-                      <div className="text-[10px] text-red-300/90">
-                        <b>{ffDiag.lastError.phase}</b>: {ffDiag.lastError.message}
+              {ffDiag &&
+                (ffDiag.status === "error" ||
+                  ffDiag.status === "ready" ||
+                  ffDiag.status === "loading") && (
+                  <div className="mt-2 rounded-lg border border-white/10 bg-black/30 p-2 text-[10px] text-white/60">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={
+                            "inline-block h-1.5 w-1.5 rounded-full " +
+                            (ffDiag.status === "ready"
+                              ? "bg-emerald-400"
+                              : ffDiag.status === "error"
+                                ? "bg-red-400"
+                                : "bg-amber-400 animate-pulse")
+                          }
+                        />
+                        <span className="font-medium text-white/80">
+                          ffmpeg {ffDiag.status}
+                          {ffDiag.status === "ready" && ffDiag.loadMs != null
+                            ? ` · ${ffDiag.loadMs}ms`
+                            : ""}
+                        </span>
                       </div>
-                      {ffDiag.lastError.hint && (
-                        <div className="mt-0.5 text-[10px] text-white/70">💡 {ffDiag.lastError.hint}</div>
+                      {(ffDiag.status === "error" || ffDiag.selfCheck === "failed") && (
+                        <button
+                          onClick={() => void retryFfmpeg()}
+                          disabled={ffRetrying}
+                          className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] font-medium text-white transition hover:bg-white/15 disabled:opacity-50"
+                        >
+                          {ffRetrying ? "Retrying…" : "Retry ffmpeg load"}
+                        </button>
                       )}
                     </div>
-                  )}
-                </div>
-              )}
+                    {(ffDiag.coreCdn || ffDiag.wasmCdn) && (
+                      <div className="mt-1 flex flex-wrap gap-1.5 text-[10px] text-white/55">
+                        <span>
+                          core: <b className="text-white/75">{ffDiag.coreCdn ?? "—"}</b>
+                        </span>
+                        <span>
+                          wasm: <b className="text-white/75">{ffDiag.wasmCdn ?? "—"}</b>
+                        </span>
+                        <span>
+                          attempts: <b className="text-white/75">{ffDiag.attempts}</b>
+                        </span>
+                      </div>
+                    )}
+                    {ffDiag.lastError && (
+                      <div className="mt-1 rounded-md border border-red-400/20 bg-red-500/5 p-1.5">
+                        <div className="text-[10px] text-red-300/90">
+                          <b>{ffDiag.lastError.phase}</b>: {ffDiag.lastError.message}
+                        </div>
+                        {ffDiag.lastError.hint && (
+                          <div className="mt-0.5 text-[10px] text-white/70">
+                            💡 {ffDiag.lastError.hint}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
               {embedBusy && (
                 <div className="mt-2">
@@ -2224,7 +2387,8 @@ export function PlayerContainer({
                     Bitmap subtitle tracks found
                   </div>
                   <div className="mb-2 text-[10px] leading-snug text-amber-100/70">
-                    PGS/VobSub streams are images. Run OCR per track to convert them to text — best on Latin-script languages. Long files can take a few minutes.
+                    PGS/VobSub streams are images. Run OCR per track to convert them to text — best
+                    on Latin-script languages. Long files can take a few minutes.
                   </div>
                   <div className="flex flex-col gap-1.5">
                     {bitmapTracks.map((b) => {
@@ -2291,34 +2455,35 @@ export function PlayerContainer({
               {/* Detected-but-empty — no text or bitmap streams. Most common
                   cause is that the captions are burned into the video frames,
                   which browsers can't read. Offer STT / upload as the fix. */}
-              {!embedBusy && embedDetected && embedTracks.length === 0 && bitmapTracks.length === 0 && (
-                <div className="mt-2 rounded-lg border border-white/10 bg-white/[0.04] p-2">
-                  <div className="mb-1 text-[11px] font-medium text-white/85">
-                    No subtitle streams found
+              {!embedBusy &&
+                embedDetected &&
+                embedTracks.length === 0 &&
+                bitmapTracks.length === 0 && (
+                  <div className="mt-2 rounded-lg border border-white/10 bg-white/[0.04] p-2">
+                    <div className="mb-1 text-[11px] font-medium text-white/85">
+                      No subtitle streams found
+                    </div>
+                    <div className="mb-2 text-[10px] leading-snug text-white/60">
+                      Captions may be burned into the video frames (no separate stream to read).
+                      Generate them with AI speech-to-text, or upload a matching .srt/.vtt file.
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        onClick={() => void runTranscribe()}
+                        className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-black transition hover:bg-white/90"
+                      >
+                        Generate with AI (STT)
+                      </button>
+                      <button
+                        onClick={() => subFileRef.current?.click()}
+                        className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/85 transition hover:bg-white/10"
+                      >
+                        Upload .srt / .vtt
+                      </button>
+                    </div>
                   </div>
-                  <div className="mb-2 text-[10px] leading-snug text-white/60">
-                    Captions may be burned into the video frames (no separate stream to read).
-                    Generate them with AI speech-to-text, or upload a matching .srt/.vtt file.
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      onClick={() => void runTranscribe()}
-                      className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-black transition hover:bg-white/90"
-                    >
-                      Generate with AI (STT)
-                    </button>
-                    <button
-                      onClick={() => subFileRef.current?.click()}
-                      className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-white/85 transition hover:bg-white/10"
-                    >
-                      Upload .srt / .vtt
-                    </button>
-                  </div>
-                </div>
-              )}
+                )}
             </div>
-
-
 
             {/* Glossary — pinned translations for the current target language */}
             {glossaryLang && glossaryLang !== "off" && glossaryLang !== "en" && (
@@ -2330,7 +2495,8 @@ export function PlayerContainer({
                   </span>
                 </div>
                 <p className="mb-2 text-[10px] leading-snug text-white/40">
-                  Pin how key phrases (product names, characters, jargon) must be translated. Changes re-run translation.
+                  Pin how key phrases (product names, characters, jargon) must be translated.
+                  Changes re-run translation.
                 </p>
                 <div className="flex gap-1.5">
                   <input
@@ -2345,7 +2511,11 @@ export function PlayerContainer({
                     placeholder="Preferred"
                     className="flex-1 rounded-md border border-white/10 bg-black/40 px-2 py-1 text-[11px] text-white placeholder:text-white/30 focus:border-white/30 focus:outline-none"
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && glossaryDraft.source.trim() && glossaryDraft.target.trim()) {
+                      if (
+                        e.key === "Enter" &&
+                        glossaryDraft.source.trim() &&
+                        glossaryDraft.target.trim()
+                      ) {
                         addGlossaryEntry(glossaryDraft);
                         setGlossaryDraft({ source: "", target: "" });
                       }
@@ -2426,7 +2596,8 @@ export function PlayerContainer({
                   Runs on the current audio. Best on local files (≤ 20 MB).
                   {duration > 0 && (
                     <div className="mt-0.5 text-white/40">
-                      ≈ {Math.max(1, Math.ceil(duration / 60))} min of audio · uses built-in AI credits.
+                      ≈ {Math.max(1, Math.ceil(duration / 60))} min of audio · uses built-in AI
+                      credits.
                     </div>
                   )}
                 </div>
@@ -2541,7 +2712,6 @@ export function PlayerContainer({
               </>
             ) : translatingLang ? (
               <>
-
                 <div className="mb-2 flex items-center gap-2 text-xs font-medium text-white">
                   <motion.span
                     animate={{ rotate: 360 }}
@@ -2574,7 +2744,8 @@ export function PlayerContainer({
                 <div className="mt-1 flex justify-between text-[10px] font-medium tabular-nums text-white/50">
                   <span>{translateProgress}%</span>
                   <span>
-                    {activeCues.length} lines · {isCustomAiActive() ? "using your AI key" : "built-in AI credits"}
+                    {activeCues.length} lines ·{" "}
+                    {isCustomAiActive() ? "using your AI key" : "built-in AI credits"}
                   </span>
                 </div>
               </>
@@ -2585,7 +2756,10 @@ export function PlayerContainer({
                 </span>
                 <span>Rate limited — retrying in {translateRetryAfter}s</span>
                 <button
-                  onClick={(e) => { e.stopPropagation(); setTranslateRetryAfter(0); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setTranslateRetryAfter(0);
+                  }}
                   className="pointer-events-auto ml-auto rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/80 transition hover:bg-white/15"
                 >
                   Cancel
@@ -2632,7 +2806,10 @@ export function PlayerContainer({
       <motion.div
         animate={{ opacity: uiVisible ? 1 : 0, y: uiVisible ? 0 : 12 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        style={{ zIndex: panelOverlayOpen ? 1 : 50, pointerEvents: uiVisible && !panelOverlayOpen ? "auto" : "none" }}
+        style={{
+          zIndex: panelOverlayOpen ? 1 : 50,
+          pointerEvents: uiVisible && !panelOverlayOpen ? "auto" : "none",
+        }}
         className="absolute inset-x-0 bottom-0"
         data-player-controls
       >
@@ -2643,7 +2820,10 @@ export function PlayerContainer({
           buffered={buffered}
           onSeekPct={seekPct}
           volume={volume}
-          onVolume={(v) => { setVolume(v); if (v > 0) setMuted(false); }}
+          onVolume={(v) => {
+            setVolume(v);
+            if (v > 0) setMuted(false);
+          }}
           muted={muted}
           onToggleMute={() => setMuted((m) => !m)}
           currentTime={fmt(time)}
@@ -2655,9 +2835,10 @@ export function PlayerContainer({
           onQuality={(nextQuality) => {
             const current = videoRef.current?.currentTime ?? time;
             setQuality(nextQuality);
-            const next = nextQuality === "Auto" || nextQuality === "Original"
-              ? src
-              : sources?.[nextQuality] ?? src;
+            const next =
+              nextQuality === "Auto" || nextQuality === "Original"
+                ? src
+                : (sources?.[nextQuality] ?? src);
             setPlaybackSrc(next);
             requestAnimationFrame(() => {
               if (!videoRef.current) return;
@@ -2742,7 +2923,9 @@ export function PlayerContainer({
               delete all[`spk::${videoKey}`];
               localStorage.setItem("plyrxio:videoai:v1", JSON.stringify(all));
             }
-          } catch { /* noop */ }
+          } catch {
+            /* noop */
+          }
           setSummaryTick((t) => t + 1);
         }}
         transcript={activeCues}
@@ -2785,7 +2968,9 @@ async function readTranscriptStream(
           accumulated += event.delta;
           onPartial(accumulated);
         } else if (event.type === "transcript.text.done") finalText = event.text ?? accumulated;
-      } catch { /* ignore malformed events */ }
+      } catch {
+        /* ignore malformed events */
+      }
     }
   }
   const text = (finalText || accumulated).trim();

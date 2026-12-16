@@ -10,20 +10,16 @@ export type CueSource = "builtin" | "extracted" | "ai";
 // metadata pipelines need (source, language, confidence). All parsers accept
 // and emit `Cue`; `toSubtitleCues()` promotes them to the unified shape.
 export type SubtitleCueSource =
-  | "html_track"
-  | "embedded_subtitle"
-  | "uploaded_file"
-  | "whisper"
-  | "browser_ai";
+  "html_track" | "embedded_subtitle" | "uploaded_file" | "whisper" | "browser_ai";
 
 export type SubtitleCue = {
   id: string;
   startTime: number;
   endTime: number;
   text: string;
-  language: string;     // ISO code or "und"
+  language: string; // ISO code or "und"
   source: SubtitleCueSource;
-  confidence?: number;  // 0..1 (OCR / STT); omit for text-native tracks.
+  confidence?: number; // 0..1 (OCR / STT); omit for text-native tracks.
 };
 
 export function toSubtitleCues(
@@ -46,7 +42,8 @@ export function toSubtitleCues(
 // RTL script detection — Arabic, Hebrew, Persian/Urdu, Syriac, Thaana, N'Ko.
 // Used by the overlay to switch text-align + direction so captions render
 // correctly for Arabic. Purely visual; parsing is unaffected.
-const RTL_RE = /[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u07C0-\u07FF\u08A0-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+const RTL_RE =
+  /[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u07C0-\u07FF\u08A0-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 
 export function isRtlText(text: string): boolean {
   return RTL_RE.test(text);
@@ -65,7 +62,6 @@ export function findActiveCueIdx(cues: Cue[], time: number): number {
   }
   return -1;
 }
-
 
 // Split a plain-text transcript into balanced subtitle-length chunks and
 // distribute them evenly across the media duration. Used when the STT model
@@ -157,7 +153,10 @@ export function parseWebVtt(text: string): Cue[] {
       buf.push(lines[i]);
       i++;
     }
-    const text = buf.join(" ").replace(/<[^>]+>/g, "").trim();
+    const text = buf
+      .join(" ")
+      .replace(/<[^>]+>/g, "")
+      .trim();
     if (text) cues.push({ start, end, text });
   }
   return cues;
@@ -184,11 +183,20 @@ export function parseAss(text: string): Cue[] {
       .trim();
   for (const raw of lines) {
     const line = raw.trim();
-    if (/^\[Events\]/i.test(line)) { inEvents = true; continue; }
-    if (/^\[/.test(line)) { inEvents = false; continue; }
+    if (/^\[Events\]/i.test(line)) {
+      inEvents = true;
+      continue;
+    }
+    if (/^\[/.test(line)) {
+      inEvents = false;
+      continue;
+    }
     if (!inEvents) continue;
     if (/^Format\s*:/i.test(line)) {
-      format = line.slice(line.indexOf(":") + 1).split(",").map((s) => s.trim().toLowerCase());
+      format = line
+        .slice(line.indexOf(":") + 1)
+        .split(",")
+        .map((s) => s.trim().toLowerCase());
       continue;
     }
     if (/^Dialogue\s*:/i.test(line) && format) {
@@ -217,7 +225,13 @@ export function parseTtml(text: string): Cue[] {
     if (!s) return NaN;
     // 00:00:12.500 or 00:00:12:15 (frames)
     let m = s.match(/^(\d+):(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?$/);
-    if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + (m[4] ? Number(m[4]) / 10 ** m[4].length : 0);
+    if (m)
+      return (
+        Number(m[1]) * 3600 +
+        Number(m[2]) * 60 +
+        Number(m[3]) +
+        (m[4] ? Number(m[4]) / 10 ** m[4].length : 0)
+      );
     // 12.5s / 500ms / 5m
     m = s.match(/^([\d.]+)(ms|s|m|h)$/i);
     if (m) {
@@ -262,7 +276,11 @@ export function parseTtml(text: string): Cue[] {
 export function parseSubtitleFile(text: string, filename?: string): Cue[] {
   const ext = (filename || "").toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? "";
   const looksAss = ext === "ass" || ext === "ssa" || /\[Script Info\]|\[Events\]/i.test(text);
-  const looksTtml = ext === "ttml" || ext === "dfxp" || ext === "xml" || /<tt\b|<tt:tt\b|xmlns[^"']*ttml/i.test(text);
+  const looksTtml =
+    ext === "ttml" ||
+    ext === "dfxp" ||
+    ext === "xml" ||
+    /<tt\b|<tt:tt\b|xmlns[^"']*ttml/i.test(text);
   if (looksAss) {
     const cues = parseAss(text);
     if (cues.length > 0) return cues;
@@ -274,7 +292,6 @@ export function parseSubtitleFile(text: string, filename?: string): Cue[] {
   // Default: SRT / WebVTT (parseWebVtt handles both).
   return parseWebVtt(text);
 }
-
 
 export function detectYouTubeId(url: string): string | null {
   try {
@@ -314,7 +331,11 @@ export function fitCues(cues: Cue[], max: number): Cue[] {
   const out: Cue[] = [];
   for (let i = 0; i < cues.length; i += size) {
     const group = cues.slice(i, i + size);
-    out.push({ start: group[0].start, end: group[group.length - 1].end, text: group.map((c) => c.text).join(" ") });
+    out.push({
+      start: group[0].start,
+      end: group[group.length - 1].end,
+      text: group.map((c) => c.text).join(" "),
+    });
   }
   return out;
 }
@@ -322,7 +343,7 @@ export function fitCues(cues: Cue[], max: number): Cue[] {
 // -------- Cue timing sanity ------------------------------------------------
 export type CueTimingIssue = {
   overlaps: number; // count of cues that start before the previous ends
-  missing: number;  // cues with zero/negative duration or NaN
+  missing: number; // cues with zero/negative duration or NaN
   outOfOrder: number; // cues whose start goes backwards
 };
 

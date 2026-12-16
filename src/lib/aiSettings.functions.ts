@@ -36,7 +36,9 @@ export const getMyAiSettings = createServerFn({ method: "GET" })
         const { decryptFor } = await import("@/lib/crypto.server");
         const k = decryptFor("AI_KEY_SECRET", s.api_key_encrypted);
         mask = k.length > 8 ? `${k.slice(0, 4)}…${k.slice(-4)}` : "••••";
-      } catch { mask = "••••"; }
+      } catch {
+        mask = "••••";
+      }
     }
     return {
       enabled: s.enabled,

@@ -4,7 +4,10 @@ const PAGE = 1000;
 const MAX_PAGES = 50;
 
 export async function readAllRows<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+  page: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
 ): Promise<T[]> {
   const rows: T[] = [];
   for (let i = 0; i < MAX_PAGES; i++) {

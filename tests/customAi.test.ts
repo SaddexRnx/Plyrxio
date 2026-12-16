@@ -45,22 +45,31 @@ describe("a visitor's own AI key", () => {
 describe("calling the AI", () => {
   it("falls back to a working free model when the saved one is gone", async () => {
     const asked: string[] = [];
-    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: { body: string }) => {
-      const { model } = JSON.parse(init.body);
-      asked.push(model);
-      return Response.json(
-        model === FREE_ROUTER
-          ? { ok: true, content: '```json\n{"lines":["salut"]}\n```' }
-          : { ok: false, error: "No such model", upstreamStatus: 404 },
-      );
-    }));
-    const out = await callCustomAiJson({ ...mine, model: "gone/model:free" }, [{ role: "user", content: "x" }], "translate");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: { body: string }) => {
+        const { model } = JSON.parse(init.body);
+        asked.push(model);
+        return Response.json(
+          model === FREE_ROUTER
+            ? { ok: true, content: '```json\n{"lines":["salut"]}\n```' }
+            : { ok: false, error: "No such model", upstreamStatus: 404 },
+        );
+      }),
+    );
+    const out = await callCustomAiJson(
+      { ...mine, model: "gone/model:free" },
+      [{ role: "user", content: "x" }],
+      "translate",
+    );
     expect(out).toEqual({ lines: ["salut"] });
     expect(asked).toEqual(["gone/model:free", FREE_ROUTER]);
   });
 
   it("tells the server which site an embed is on", async () => {
-    const fetcher = vi.fn(async (_url: string, _init: { body: string }) => Response.json({ ok: true, content: "{}" }));
+    const fetcher = vi.fn(async (_url: string, _init: { body: string }) =>
+      Response.json({ ok: true, content: "{}" }),
+    );
     vi.stubGlobal("fetch", fetcher);
     setEmbedAi(owners, "example.com");
     await callCustomAiJson(loadCustomAi(), [{ role: "user", content: "x" }]);

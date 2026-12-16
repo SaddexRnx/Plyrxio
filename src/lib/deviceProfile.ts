@@ -37,7 +37,9 @@ async function probe(): Promise<DeviceProfile> {
       const adapter = await gpu.requestAdapter().catch(() => null);
       hasWebGPU = !!adapter;
     }
-  } catch { /* noop */ }
+  } catch {
+    /* noop */
+  }
 
   let tier: DeviceTier = "weak";
   if (hasWebGPU && memoryGB >= 8 && cores >= 8 && !isMobile) tier = "strong";
@@ -47,4 +49,7 @@ async function probe(): Promise<DeviceProfile> {
   return { cores, memoryGB, hasWebGPU, isMobile, tier };
 }
 
-export function resetDeviceProfile() { cached = null; probing = null; }
+export function resetDeviceProfile() {
+  cached = null;
+  probing = null;
+}

@@ -56,7 +56,8 @@ export function SummaryPanel({
     const id = window.setInterval(() => setNowTick(Date.now()), 500);
     return () => window.clearInterval(id);
   }, [loading]);
-  const elapsedSec = loading && loadingStartedAt ? Math.max(0, Math.round((nowTick - loadingStartedAt) / 1000)) : 0;
+  const elapsedSec =
+    loading && loadingStartedAt ? Math.max(0, Math.round((nowTick - loadingStartedAt) / 1000)) : 0;
 
   const mobileMotion = {
     initial: { y: "100%", opacity: 0 },
@@ -114,7 +115,11 @@ export function SummaryPanel({
                   title="Regenerate"
                   className="grid h-8 w-8 place-items-center rounded-md text-white/60 hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                  {loading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
                 </button>
                 <button
                   onClick={onClose}
@@ -134,7 +139,9 @@ export function SummaryPanel({
                     tab === t ? "bg-white/10 text-white" : "text-white/50 hover:text-white/80"
                   }`}
                 >
-                  {t === "summary" ? "Summary" : `Transcript${transcript.length ? ` (${transcript.length})` : ""}`}
+                  {t === "summary"
+                    ? "Summary"
+                    : `Transcript${transcript.length ? ` (${transcript.length})` : ""}`}
                 </button>
               ))}
             </div>
@@ -144,7 +151,8 @@ export function SummaryPanel({
                 <div className="space-y-5">
                   {!hasTranscript && !loading && (
                     <div className="rounded-lg border border-white/10 bg-white/[0.03] p-4 text-xs text-white/60">
-                      Load a video and generate captions (AI or extracted) to unlock an AI summary of the actual content.
+                      Load a video and generate captions (AI or extracted) to unlock an AI summary
+                      of the actual content.
                     </div>
                   )}
                   {error && (
@@ -171,12 +179,16 @@ export function SummaryPanel({
                     ) : summary?.tldr ? (
                       <p className="mt-2 text-sm leading-relaxed text-white/85">{summary.tldr}</p>
                     ) : (
-                      <p className="mt-2 text-sm text-white/40">{hasTranscript ? "No summary yet." : "—"}</p>
+                      <p className="mt-2 text-sm text-white/40">
+                        {hasTranscript ? "No summary yet." : "—"}
+                      </p>
                     )}
                   </section>
 
                   <section>
-                    <div className="text-xs uppercase tracking-wider text-white/40">Key chapters</div>
+                    <div className="text-xs uppercase tracking-wider text-white/40">
+                      Key chapters
+                    </div>
                     {loading ? (
                       <div className="mt-2 space-y-2">
                         {[0, 1, 2].map((i) => (
@@ -194,18 +206,24 @@ export function SummaryPanel({
                               <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px] text-white/80">
                                 {fmtSec(c.seconds)}
                               </span>
-                              <span className="text-sm text-white/85 group-hover:text-white">{c.label}</span>
+                              <span className="text-sm text-white/85 group-hover:text-white">
+                                {c.label}
+                              </span>
                             </button>
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="mt-2 text-sm text-white/40">{hasTranscript ? "No chapters detected." : "—"}</p>
+                      <p className="mt-2 text-sm text-white/40">
+                        {hasTranscript ? "No chapters detected." : "—"}
+                      </p>
                     )}
                   </section>
 
                   <section>
-                    <div className="text-xs uppercase tracking-wider text-white/40">Action items</div>
+                    <div className="text-xs uppercase tracking-wider text-white/40">
+                      Action items
+                    </div>
                     {loading ? (
                       <div className="mt-2 h-4 w-2/3 animate-pulse rounded bg-white/10" />
                     ) : summary?.actionItems.length ? (
@@ -213,7 +231,10 @@ export function SummaryPanel({
                         {summary.actionItems.map((a, i) => (
                           <li key={i} className="flex items-start gap-3 rounded-lg p-1.5">
                             <Checkbox id={`a-${i}`} className="mt-0.5 border-white/30" />
-                            <label htmlFor={`a-${i}`} className="text-sm leading-snug text-white/85">
+                            <label
+                              htmlFor={`a-${i}`}
+                              className="text-sm leading-snug text-white/85"
+                            >
                               {a}
                             </label>
                           </li>
@@ -230,8 +251,8 @@ export function SummaryPanel({
                 <div>
                   {transcript.length === 0 ? (
                     <div className="rounded-lg border border-white/10 bg-white/[0.03] p-4 text-xs text-white/60">
-                      No transcript loaded yet. Generate AI captions from the top-right captions menu, or extract from a
-                      YouTube URL.
+                      No transcript loaded yet. Generate AI captions from the top-right captions
+                      menu, or extract from a YouTube URL.
                     </div>
                   ) : (
                     <>
@@ -261,7 +282,10 @@ export function SummaryPanel({
                           const spkIdx = speakers?.assignments[i];
                           const prevSpkIdx = i > 0 ? speakers?.assignments[i - 1] : undefined;
                           const spkChanged = speakers && spkIdx !== prevSpkIdx;
-                          const spkLabel = speakers && spkIdx != null ? speakers.labels[spkIdx] ?? `Speaker ${spkIdx + 1}` : null;
+                          const spkLabel =
+                            speakers && spkIdx != null
+                              ? (speakers.labels[spkIdx] ?? `Speaker ${spkIdx + 1}`)
+                              : null;
                           return (
                             <li key={i}>
                               {spkChanged && spkLabel && (
@@ -276,7 +300,9 @@ export function SummaryPanel({
                                 <span className="mt-0.5 shrink-0 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/70">
                                   {fmtSec(c.start)}
                                 </span>
-                                <span className="text-sm leading-snug text-white/85 group-hover:text-white">{c.text}</span>
+                                <span className="text-sm leading-snug text-white/85 group-hover:text-white">
+                                  {c.text}
+                                </span>
                               </button>
                             </li>
                           );
@@ -296,7 +322,9 @@ export function SummaryPanel({
                     [
                       `TL;DR\n${summary.tldr}\n\nCHAPTERS\n${summary.chapters
                         .map((c) => `${fmtSec(c.seconds)}  ${c.label}`)
-                        .join("\n")}\n\nACTION ITEMS\n${summary.actionItems.map((a) => `- ${a}`).join("\n")}`,
+                        .join(
+                          "\n",
+                        )}\n\nACTION ITEMS\n${summary.actionItems.map((a) => `- ${a}`).join("\n")}`,
                     ],
                     { type: "text/plain" },
                   );

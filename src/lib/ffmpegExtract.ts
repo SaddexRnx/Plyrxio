@@ -39,11 +39,7 @@ export type ExtractResult = {
 export class ExtractError extends Error {
   code: "aborted" | "no-tracks" | "bitmap-only" | "too-large" | "unknown";
   bitmap?: BitmapTrack[];
-  constructor(
-    code: ExtractError["code"],
-    message: string,
-    extra?: { bitmap?: BitmapTrack[] },
-  ) {
+  constructor(code: ExtractError["code"], message: string, extra?: { bitmap?: BitmapTrack[] }) {
     super(message);
     this.code = code;
     this.bitmap = extra?.bitmap;
@@ -107,8 +103,20 @@ async function loadOnce(): Promise<FFmpeg> {
     const ff = new FFmpeg();
 
     const [core, wasm] = await Promise.all([
-      fetchWithCdnSwitch((b) => coreAssetUrls(b).coreJs, "text/javascript", toBlobURL, "core", controller.signal),
-      fetchWithCdnSwitch((b) => coreAssetUrls(b).coreWasm, "application/wasm", toBlobURL, "wasm", controller.signal),
+      fetchWithCdnSwitch(
+        (b) => coreAssetUrls(b).coreJs,
+        "text/javascript",
+        toBlobURL,
+        "core",
+        controller.signal,
+      ),
+      fetchWithCdnSwitch(
+        (b) => coreAssetUrls(b).coreWasm,
+        "application/wasm",
+        toBlobURL,
+        "wasm",
+        controller.signal,
+      ),
     ]);
 
     setDiag({ coreCdn: core.cdn, wasmCdn: wasm.cdn });
@@ -136,7 +144,11 @@ async function loadOnce(): Promise<FFmpeg> {
       throw new Error(`ffmpeg self-check failed: ${msg}`);
     }
 
-    setDiag({ status: "ready", loadedAt: Date.now(), loadMs: Math.round(performance.now() - started) });
+    setDiag({
+      status: "ready",
+      loadedAt: Date.now(),
+      loadMs: Math.round(performance.now() - started),
+    });
     return ff;
   } catch (e) {
     setDiag({ status: "error" });
@@ -204,9 +216,12 @@ const TEXT_CODECS = new Set(["subrip", "srt", "ass", "ssa", "mov_text", "webvtt"
 
 // Parse ffmpeg -i output. Normal logs say `Stream #0:2(eng): Subtitle: subrip`,
 // the debug logs that ffmpeg.wasm prints say `Stream #0:2(eng), 0, 1/1000: Subtitle: subrip`.
-export function parseStreams(log: string): { index: number; codec: string; lang: string; title: string }[] {
+export function parseStreams(
+  log: string,
+): { index: number; codec: string; lang: string; title: string }[] {
   const out: { index: number; codec: string; lang: string; title: string }[] = [];
-  const re = /Stream #0:(\d+)(?:\[[^\]]*\])?(?:\(([^)]+)\))?(?:,[^:]*)?:\s+Subtitle:\s+([a-z0-9_]+)/i;
+  const re =
+    /Stream #0:(\d+)(?:\[[^\]]*\])?(?:\(([^)]+)\))?(?:,[^:]*)?:\s+Subtitle:\s+([a-z0-9_]+)/i;
   const lines = log.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const m = re.exec(lines[i]);
@@ -262,17 +277,26 @@ export async function extractEmbeddedSubtitles(
 
   // Cancel by terminating the shared instance mid-run.
   const onAbort = () => {
-    try { ff.terminate(); } catch { /* noop */ }
+    try {
+      ff.terminate();
+    } catch {
+      /* noop */
+    }
     ffmpegPromise = null;
   };
   signal?.addEventListener("abort", onAbort, { once: true });
 
   let logBuffer = "";
-  const logHandler = ({ message }: { message: string }) => { logBuffer += message + "\n"; };
+  const logHandler = ({ message }: { message: string }) => {
+    logBuffer += message + "\n";
+  };
   ff.on("log", logHandler);
 
   const progressHandler = ({ progress }: { progress: number }) => {
-    onProgress?.({ phase: "Extracting subtitle stream", ratio: Math.max(0, Math.min(1, progress)) });
+    onProgress?.({
+      phase: "Extracting subtitle stream",
+      ratio: Math.max(0, Math.min(1, progress)),
+    });
   };
   ff.on("progress", progressHandler);
 
@@ -321,23 +345,36 @@ export async function extractEmbeddedSubtitles(
       const out = `sub_${s.index}.vtt`;
       try {
         await ff.exec([
-          "-hide_banner", "-i", input,
-          "-map", `0:${s.index}`,
-          "-c:s", "webvtt",
-          "-y", out,
+          "-hide_banner",
+          "-i",
+          input,
+          "-map",
+          `0:${s.index}`,
+          "-c:s",
+          "webvtt",
+          "-y",
+          out,
         ]);
         const raw = await ff.readFile(out);
         const text =
           typeof raw === "string" ? raw : new TextDecoder("utf-8").decode(raw as Uint8Array);
         const cues = parseSubtitleFile(text, out);
         if (cues.length > 0) tracks.push({ ...s, cues });
-        try { await ff.deleteFile(out); } catch { /* noop */ }
+        try {
+          await ff.deleteFile(out);
+        } catch {
+          /* noop */
+        }
       } catch {
         // Skip this stream, keep going.
       }
     }
 
-    try { await ff.deleteFile(input); } catch { /* noop */ }
+    try {
+      await ff.deleteFile(input);
+    } catch {
+      /* noop */
+    }
 
     if (tracks.length === 0 && bitmap.length > 0) {
       throw new ExtractError(
@@ -413,7 +450,11 @@ let tesseractLang = "";
 async function getTesseract(lang: string): Promise<TessWorker> {
   if (tesseractWorkerPromise && tesseractLang === lang) return tesseractWorkerPromise;
   if (tesseractWorkerPromise) {
-    try { await (await tesseractWorkerPromise).terminate(); } catch { /* noop */ }
+    try {
+      await (await tesseractWorkerPromise).terminate();
+    } catch {
+      /* noop */
+    }
     tesseractWorkerPromise = null;
   }
   tesseractLang = lang;
@@ -432,23 +473,46 @@ async function getTesseract(lang: string): Promise<TessWorker> {
 
 // Map ISO-639-1 codes we see in track metadata to tesseract's 3-letter codes.
 const TESSERACT_LANG: Record<string, string> = {
-  en: "eng", eng: "eng",
-  fr: "fra", fra: "fra", fre: "fra",
-  es: "spa", spa: "spa",
-  de: "deu", deu: "deu", ger: "deu",
-  it: "ita", ita: "ita",
-  pt: "por", por: "por",
-  nl: "nld", nld: "nld", dut: "nld",
-  ru: "rus", rus: "rus",
-  ar: "ara", ara: "ara",
-  ja: "jpn", jpn: "jpn",
-  ko: "kor", kor: "kor",
-  zh: "chi_sim", chi: "chi_sim", "zh-cn": "chi_sim", "zh-tw": "chi_tra",
-  tr: "tur", tur: "tur",
-  pl: "pol", pol: "pol",
-  hi: "hin", hin: "hin",
-  he: "heb", heb: "heb",
-  fa: "fas", fas: "fas", per: "fas",
+  en: "eng",
+  eng: "eng",
+  fr: "fra",
+  fra: "fra",
+  fre: "fra",
+  es: "spa",
+  spa: "spa",
+  de: "deu",
+  deu: "deu",
+  ger: "deu",
+  it: "ita",
+  ita: "ita",
+  pt: "por",
+  por: "por",
+  nl: "nld",
+  nld: "nld",
+  dut: "nld",
+  ru: "rus",
+  rus: "rus",
+  ar: "ara",
+  ara: "ara",
+  ja: "jpn",
+  jpn: "jpn",
+  ko: "kor",
+  kor: "kor",
+  zh: "chi_sim",
+  chi: "chi_sim",
+  "zh-cn": "chi_sim",
+  "zh-tw": "chi_tra",
+  tr: "tur",
+  tur: "tur",
+  pl: "pol",
+  pol: "pol",
+  hi: "hin",
+  hin: "hin",
+  he: "heb",
+  heb: "heb",
+  fa: "fas",
+  fas: "fas",
+  per: "fas",
 };
 
 function pickTesseractLang(lang: string): string {
@@ -460,7 +524,11 @@ export async function terminateOcrWorker() {
   const p = tesseractWorkerPromise;
   tesseractWorkerPromise = null;
   if (!p) return;
-  try { (await p).terminate(); } catch { /* noop */ }
+  try {
+    (await p).terminate();
+  } catch {
+    /* noop */
+  }
 }
 
 export async function ocrBitmapTrack(
@@ -487,13 +555,19 @@ export async function ocrBitmapTrack(
   bail();
 
   const onAbort = () => {
-    try { ff.terminate(); } catch { /* noop */ }
+    try {
+      ff.terminate();
+    } catch {
+      /* noop */
+    }
     ffmpegPromise = null;
   };
   signal?.addEventListener("abort", onAbort, { once: true });
 
   let logBuffer = "";
-  const logHandler = ({ message }: { message: string }) => { logBuffer += message + "\n"; };
+  const logHandler = ({ message }: { message: string }) => {
+    logBuffer += message + "\n";
+  };
   ff.on("log", logHandler);
 
   try {
@@ -527,12 +601,18 @@ export async function ocrBitmapTrack(
     try {
       await ff.exec([
         "-hide_banner",
-        "-f", "lavfi",
-        "-i", `color=c=black:s=${W}x${H}:r=${FPS}:d=${dur.toFixed(2)}`,
-        "-i", input,
-        "-filter_complex", filter,
-        "-fps_mode", "vfr",
-        "-y", "ocr_%05d.png",
+        "-f",
+        "lavfi",
+        "-i",
+        `color=c=black:s=${W}x${H}:r=${FPS}:d=${dur.toFixed(2)}`,
+        "-i",
+        input,
+        "-filter_complex",
+        filter,
+        "-fps_mode",
+        "vfr",
+        "-y",
+        "ocr_%05d.png",
       ]);
     } catch (e) {
       throw new ExtractError("unknown", `Failed to render bitmap stream: ${(e as Error).message}`);
@@ -543,7 +623,10 @@ export async function ocrBitmapTrack(
     const ptsMatches = [...logBuffer.matchAll(/pts_time:([\d.]+)/g)];
     const timestamps = ptsMatches.map((m) => Number(m[1])).filter((n) => isFinite(n));
     if (timestamps.length === 0) {
-      throw new ExtractError("no-tracks", "No subtitle frames were rendered — the stream may be empty.");
+      throw new ExtractError(
+        "no-tracks",
+        "No subtitle frames were rendered — the stream may be empty.",
+      );
     }
 
     onProgress?.({ phase: "Loading OCR engine", ratio: 0.15 });
@@ -565,16 +648,25 @@ export async function ocrBitmapTrack(
       }
       onProgress?.({
         phase: `OCR frame ${i + 1}/${total}`,
-        ratio: 0.15 + (0.8 * (i / total)),
+        ratio: 0.15 + 0.8 * (i / total),
       });
       const blob = new Blob([png as unknown as BlobPart], { type: "image/png" });
       let text = "";
       try {
         const res = await worker.recognize(blob);
         text = (res.data.text || "").replace(/\s+\n/g, "\n").trim();
-      } catch { /* skip frame */ }
-      try { await ff.deleteFile(name); } catch { /* noop */ }
-      if (!text) { prevText = ""; continue; }
+      } catch {
+        /* skip frame */
+      }
+      try {
+        await ff.deleteFile(name);
+      } catch {
+        /* noop */
+      }
+      if (!text) {
+        prevText = "";
+        continue;
+      }
       const start = timestamps[i];
       const end = timestamps[i + 1] ?? Math.min(start + 5, dur);
       if (text === prevText && cues.length > 0) {
@@ -586,10 +678,17 @@ export async function ocrBitmapTrack(
       prevText = text;
     }
 
-    try { await ff.deleteFile(input); } catch { /* noop */ }
+    try {
+      await ff.deleteFile(input);
+    } catch {
+      /* noop */
+    }
 
     if (cues.length === 0) {
-      throw new ExtractError("no-tracks", "OCR produced no readable text. Try a different track or STT.");
+      throw new ExtractError(
+        "no-tracks",
+        "OCR produced no readable text. Try a different track or STT.",
+      );
     }
     onProgress?.({ phase: "Done", ratio: 1 });
     return cues;

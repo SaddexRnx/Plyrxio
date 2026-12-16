@@ -1,14 +1,17 @@
 // Browser-safe constants shared by dashboard + server code.
 export type PlanId = "free" | "pro" | "business";
 
-export const PLAN_LIMITS: Record<PlanId, {
-  label: string;
-  sttMinutesPerMonth: number;
-  translationRequestsPerMonth: number;
-  aiChatRequestsPerMonth: number;
-  maxEmbedProjects: number;
-  maxAllowedDomains: number;
-}> = {
+export const PLAN_LIMITS: Record<
+  PlanId,
+  {
+    label: string;
+    sttMinutesPerMonth: number;
+    translationRequestsPerMonth: number;
+    aiChatRequestsPerMonth: number;
+    maxEmbedProjects: number;
+    maxAllowedDomains: number;
+  }
+> = {
   free: {
     label: "Free",
     sttMinutesPerMonth: 120,
@@ -55,7 +58,11 @@ export function normalizeDomain(raw: string): string | null {
  * This stops other sites from pasting your embed code. It is not a lock against
  * someone who writes their own script; the quota and rate limits cover that.
  */
-export function embedHost(originHost: string | null, ownHost: string, reportedParent: string | null): string | null {
+export function embedHost(
+  originHost: string | null,
+  ownHost: string,
+  reportedParent: string | null,
+): string | null {
   if (originHost && originHost !== ownHost) return originHost;
   return reportedParent?.toLowerCase() || null;
 }

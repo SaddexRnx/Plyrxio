@@ -68,7 +68,10 @@ function loadOwnAi(): CustomAiConfig {
     if (!raw) {
       for (const k of LEGACY_KEYS) {
         const v = window.localStorage.getItem(k);
-        if (v) { raw = v; break; }
+        if (v) {
+          raw = v;
+          break;
+        }
       }
     }
     if (!raw) return DEFAULT_CUSTOM_AI;
@@ -112,7 +115,12 @@ export function backupModelForFeature(cfg: CustomAiConfig, feature: AiFeature): 
 
 type ChatMsg = { role: "system" | "user" | "assistant"; content: string };
 
-async function callOnce(cfg: CustomAiConfig, messages: ChatMsg[], model: string, json: boolean): Promise<string> {
+async function callOnce(
+  cfg: CustomAiConfig,
+  messages: ChatMsg[],
+  model: string,
+  json: boolean,
+): Promise<string> {
   const res = await fetch("/api/public/custom-ai", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -171,7 +179,9 @@ export async function callCustomAiJson<T = unknown>(
   const backup = feature ? backupModelForFeature(cfg, feature) : null;
   // Free models get retired often; this one keeps old saved settings working.
   const lastResort = /openrouter\.ai/i.test(cfg.baseUrl) ? FREE_ROUTER : null;
-  const candidates = Array.from(new Set([primary, backup, cfg.model, lastResort].filter(Boolean) as string[]));
+  const candidates = Array.from(
+    new Set([primary, backup, cfg.model, lastResort].filter(Boolean) as string[]),
+  );
 
   let lastErr: unknown = new Error("Custom AI failed.");
   for (const model of candidates) {

@@ -29,7 +29,9 @@ export const listMyEmbedProjects = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<EmbedProject[]> => {
     const { data, error } = await context.supabase
       .from("embed_projects")
-      .select("id, name, public_embed_id, allowed_domains, status, plan, secret_key_hash, created_at, updated_at")
+      .select(
+        "id, name, public_embed_id, allowed_domains, status, plan, secret_key_hash, created_at, updated_at",
+      )
       .eq("user_id", context.userId)
       .order("created_at", { ascending: true });
     if (error) throw error;
@@ -48,21 +50,35 @@ export const listMyEmbedProjects = createServerFn({ method: "GET" })
 
 export const createEmbedProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => z.object({
-    name: z.string().trim().min(1).max(60),
-  }).parse(input))
+  .validator((input: unknown) =>
+    z
+      .object({
+        name: z.string().trim().min(1).max(60),
+      })
+      .parse(input),
+  )
   .handler(async ({ context, data }) => {
     const { count } = await context.supabase
-      .from("embed_projects").select("id", { count: "exact", head: true })
+      .from("embed_projects")
+      .select("id", { count: "exact", head: true })
       .eq("user_id", context.userId);
     const max = PLAN_LIMITS.free.maxEmbedProjects; // plan is per-project; use free as ceiling for creation
-    if ((count ?? 0) >= max) throw new Error(`You've reached your embed-project limit (${max}). Delete one to add another.`);
+    if ((count ?? 0) >= max)
+      throw new Error(
+        `You've reached your embed-project limit (${max}). Delete one to add another.`,
+      );
     const publicEmbedId = `pub_${await randomHex(12)}`;
     const secretKeyHash = await randomHex(32);
     const { data: row, error } = await context.supabase
       .from("embed_projects")
-      .insert({ user_id: context.userId, name: data.name, public_embed_id: publicEmbedId, secret_key_hash: secretKeyHash })
-      .select("id").single();
+      .insert({
+        user_id: context.userId,
+        name: data.name,
+        public_embed_id: publicEmbedId,
+        secret_key_hash: secretKeyHash,
+      })
+      .select("id")
+      .single();
     if (error) throw error;
     return { id: row.id, publicEmbedId };
   });
@@ -82,9 +98,9 @@ export const updateEmbedProject = createServerFn({ method: "POST" })
     if (data.name !== undefined) patch.name = data.name;
     if (data.status !== undefined) patch.status = data.status;
     if (data.allowedDomains !== undefined) {
-      const cleaned = Array.from(new Set(
-        data.allowedDomains.map(normalizeDomain).filter((d): d is string => !!d),
-      ));
+      const cleaned = Array.from(
+        new Set(data.allowedDomains.map(normalizeDomain).filter((d): d is string => !!d)),
+      );
       if (cleaned.length > PLAN_LIMITS.free.maxAllowedDomains) {
         throw new Error(`Too many domains (max ${PLAN_LIMITS.free.maxAllowedDomains}).`);
       }
@@ -92,8 +108,10 @@ export const updateEmbedProject = createServerFn({ method: "POST" })
     }
     if (Object.keys(patch).length === 0) return { ok: true };
     const { error } = await context.supabase
-      .from("embed_projects").update(patch)
-      .eq("id", data.id).eq("user_id", context.userId);
+      .from("embed_projects")
+      .update(patch)
+      .eq("id", data.id)
+      .eq("user_id", context.userId);
     if (error) throw error;
     return { ok: true };
   });
@@ -104,8 +122,10 @@ export const regenerateEmbedSecret = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const secretKeyHash = await randomHex(32);
     const { error } = await context.supabase
-      .from("embed_projects").update({ secret_key_hash: secretKeyHash })
-      .eq("id", data.id).eq("user_id", context.userId);
+      .from("embed_projects")
+      .update({ secret_key_hash: secretKeyHash })
+      .eq("id", data.id)
+      .eq("user_id", context.userId);
     if (error) throw error;
     return { ok: true };
   });
@@ -115,8 +135,10 @@ export const deleteEmbedProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
-      .from("embed_projects").delete()
-      .eq("id", data.id).eq("user_id", context.userId);
+      .from("embed_projects")
+      .delete()
+      .eq("id", data.id)
+      .eq("user_id", context.userId);
     if (error) throw error;
     return { ok: true };
   });

@@ -3,7 +3,10 @@ import { rateLimit } from "@/lib/usage.server";
 
 /** True for addresses that point at this machine or a private network. */
 export function isPrivateHost(hostname: string): boolean {
-  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  const h = hostname
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.$/, "");
   if (!h || h === "localhost" || /\.(localhost|local|internal|home\.arpa)$/.test(h)) return true;
   if (h.includes(":")) {
     const mapped = h.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
@@ -18,7 +21,10 @@ export function isPrivateHost(hostname: string): boolean {
   if (!ip) return !h.includes(".");
   const [a, b] = [Number(ip[1]), Number(ip[2])];
   return (
-    a === 0 || a === 10 || a === 127 || a >= 224 ||
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    a >= 224 ||
     (a === 100 && b >= 64 && b <= 127) ||
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
@@ -40,7 +46,11 @@ export function isSameOrigin(request: Request): boolean {
   }
 }
 
-export function limitByIp(request: Request, name: string, opts: { limit: number; windowMs: number }) {
+export function limitByIp(
+  request: Request,
+  name: string,
+  opts: { limit: number; windowMs: number },
+) {
   const ip =
     request.headers.get("cf-connecting-ip") ??
     request.headers.get("x-real-ip") ??
@@ -50,10 +60,15 @@ export function limitByIp(request: Request, name: string, opts: { limit: number;
 }
 
 /** fetch() that checks every redirect before following it. */
-export async function fetchPublic(start: URL, init: RequestInit = {}, maxRedirects = 5): Promise<Response> {
+export async function fetchPublic(
+  start: URL,
+  init: RequestInit = {},
+  maxRedirects = 5,
+): Promise<Response> {
   let url = start;
   for (let hop = 0; hop <= maxRedirects; hop++) {
-    if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("Only http(s) URLs allowed");
+    if (url.protocol !== "https:" && url.protocol !== "http:")
+      throw new Error("Only http(s) URLs allowed");
     if (isPrivateHost(url.hostname)) throw new Error("Host not allowed");
     const res = await fetch(url.toString(), { ...init, redirect: "manual" });
     const location = res.headers.get("location");

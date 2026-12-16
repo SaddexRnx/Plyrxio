@@ -100,8 +100,11 @@ export const Route = createFileRoute("/api/public/custom-ai")({
 
             if (input.apiKey.startsWith("__embed_id:")) {
               const pubId = input.apiKey.slice("__embed_id:".length);
-              const { data } = await supabaseAdmin.from("embed_projects")
-                .select("id, user_id, allowed_domains, status, plan").eq("public_embed_id", pubId).maybeSingle();
+              const { data } = await supabaseAdmin
+                .from("embed_projects")
+                .select("id, user_id, allowed_domains, status, plan")
+                .eq("public_embed_id", pubId)
+                .maybeSingle();
               if (!data) return handledError("Unknown embed id.", 404);
               userId = data.user_id;
               embedProjectId = data.id;
@@ -118,11 +121,20 @@ export const Route = createFileRoute("/api/public/custom-ai")({
             if (status !== "active") return handledError("Embed disabled.", 403);
 
             // Domain check
-            const { hostFromHeaders, rateLimit, checkQuota, logUsage } = await import("@/lib/usage.server");
+            const { hostFromHeaders, rateLimit, checkQuota, logUsage } =
+              await import("@/lib/usage.server");
             const { embedHost, originAllowed } = await import("@/lib/quotas");
             const ownHost = new URL(request.url).hostname;
-            const originHost = embedHost(hostFromHeaders(request.headers), ownHost, input.parentHost ?? null);
-            if (allowedDomains.length > 0 && originHost !== ownHost && !originAllowed(originHost, allowedDomains)) {
+            const originHost = embedHost(
+              hostFromHeaders(request.headers),
+              ownHost,
+              input.parentHost ?? null,
+            );
+            if (
+              allowedDomains.length > 0 &&
+              originHost !== ownHost &&
+              !originAllowed(originHost, allowedDomains)
+            ) {
               return handledError(`Origin ${originHost ?? "unknown"} not allowed.`, 403);
             }
             // Per-user AI rate limit (30 req / minute)
@@ -133,17 +145,35 @@ export const Route = createFileRoute("/api/public/custom-ai")({
             if (!q.ok) return handledError(q.reason, 429);
 
             const [{ data: profile }, { data: settings }] = await Promise.all([
-              supabaseAdmin.from("profiles").select("trial_expires_at").eq("id", userId).maybeSingle(),
-              supabaseAdmin.from("user_ai_settings").select("api_key_encrypted, base_url").eq("user_id", userId).maybeSingle(),
+              supabaseAdmin
+                .from("profiles")
+                .select("trial_expires_at")
+                .eq("id", userId)
+                .maybeSingle(),
+              supabaseAdmin
+                .from("user_ai_settings")
+                .select("api_key_encrypted, base_url")
+                .eq("user_id", userId)
+                .maybeSingle(),
             ]);
-            if (!profile || new Date(profile.trial_expires_at).getTime() <= Date.now()) return handledError("Trial expired.", 403);
+            if (!profile || new Date(profile.trial_expires_at).getTime() <= Date.now())
+              return handledError("Trial expired.", 403);
             // The owner's key only ever goes to the address the owner saved with it.
-            if (!settings?.api_key_encrypted || !settings.base_url) return handledError("Owner has not set an AI key.", 424);
+            if (!settings?.api_key_encrypted || !settings.base_url)
+              return handledError("Owner has not set an AI key.", 424);
             const { decryptFor } = await import("@/lib/crypto.server");
-            try { input = { ...input, apiKey: decryptFor("AI_KEY_SECRET", settings.api_key_encrypted), baseUrl: settings.base_url }; }
-            catch { return handledError("Failed to unlock AI key.", 500); }
+            try {
+              input = {
+                ...input,
+                apiKey: decryptFor("AI_KEY_SECRET", settings.api_key_encrypted),
+                baseUrl: settings.base_url,
+              };
+            } catch {
+              return handledError("Failed to unlock AI key.", 500);
+            }
 
-            void embedProjectId; void plan;
+            void embedProjectId;
+            void plan;
             void logUsage({ userId, embedProjectId, eventType: "ai_chat", origin: originHost });
           }
           completionUrl(input.baseUrl);
@@ -182,10 +212,7 @@ export const Route = createFileRoute("/api/public/custom-ai")({
           try {
             parsed = JSON.parse(text);
           } catch {
-            return handledError(
-              `Custom AI returned non-JSON response: ${text.slice(0, 300)}`,
-              502,
-            );
+            return handledError(`Custom AI returned non-JSON response: ${text.slice(0, 300)}`, 502);
           }
           const content = parsed.choices?.[0]?.message?.content ?? "";
           if (!content) {
@@ -194,11 +221,13 @@ export const Route = createFileRoute("/api/public/custom-ai")({
           return json({ ok: true, content });
         } catch (error) {
           console.error("custom-ai fetch failed", error);
-          const msg = error instanceof Error ? `${error.name}: ${error.message}` : "Custom AI request failed.";
+          const msg =
+            error instanceof Error
+              ? `${error.name}: ${error.message}`
+              : "Custom AI request failed.";
           return handledError(msg, 502);
         }
       },
-
     },
   },
 });

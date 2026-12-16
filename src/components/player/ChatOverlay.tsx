@@ -79,19 +79,21 @@ export function ChatOverlay({
     saveChat(videoKey, []);
   };
 
-
   const send = async () => {
     const text = msg.trim();
     if (!text || busy) return;
     if (!hasTranscript) {
       toast.error("No transcript loaded", {
-        description: "Generate or extract captions first — the chat needs a transcript for context.",
+        description:
+          "Generate or extract captions first — the chat needs a transcript for context.",
       });
       return;
     }
     setMsg("");
     // The server accepts 30 turns of up to 4,000 characters.
-    const history = messages.slice(-20).map((m) => ({ role: m.role, text: (m.text || "…").slice(0, 4000) }));
+    const history = messages
+      .slice(-20)
+      .map((m) => ({ role: m.role, text: (m.text || "…").slice(0, 4000) }));
     const nextMessages: Msg[] = [...messages, { role: "user", text }];
     setMessages(nextMessages);
     setBusy(true);
@@ -168,11 +170,14 @@ export function ChatOverlay({
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs text-white/60">
                   {hasTranscript ? (
                     <>
-                      Ask anything about this video — it uses the loaded transcript ({transcript.length} lines) as
-                      context. Try: <em>"What are the key takeaways?"</em>
+                      Ask anything about this video — it uses the loaded transcript (
+                      {transcript.length} lines) as context. Try:{" "}
+                      <em>"What are the key takeaways?"</em>
                     </>
                   ) : (
-                    <>Load captions first (auto-generate, extract, or built-in) to enable AI chat.</>
+                    <>
+                      Load captions first (auto-generate, extract, or built-in) to enable AI chat.
+                    </>
                   )}
                 </div>
               )}
@@ -222,7 +227,9 @@ export function ChatOverlay({
                       void send();
                     }
                   }}
-                  placeholder={hasTranscript ? "Ask this video anything…" : "Load captions to enable chat"}
+                  placeholder={
+                    hasTranscript ? "Ask this video anything…" : "Load captions to enable chat"
+                  }
                   disabled={!hasTranscript || busy}
                   className="flex-1 bg-transparent text-sm text-white placeholder:text-white/40 outline-none disabled:opacity-60"
                 />
@@ -231,7 +238,11 @@ export function ChatOverlay({
                   disabled={!hasTranscript || busy || !msg.trim()}
                   className="grid h-8 w-8 place-items-center rounded-full bg-white text-black transition hover:bg-white/90 disabled:opacity-40"
                 >
-                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                  {busy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Send className="h-3.5 w-3.5" />
+                  )}
                 </button>
               </div>
             </div>

@@ -40,7 +40,10 @@ function write(cache: CacheShape) {
   }
 }
 
-export function loadPersistedEmbedCache(): Map<string, { tracks: EmbeddedTrack[]; bitmap: BitmapTrack[] }> {
+export function loadPersistedEmbedCache(): Map<
+  string,
+  { tracks: EmbeddedTrack[]; bitmap: BitmapTrack[] }
+> {
   const raw = read();
   const map = new Map<string, { tracks: EmbeddedTrack[]; bitmap: BitmapTrack[] }>();
   for (const [k, v] of Object.entries(raw)) {

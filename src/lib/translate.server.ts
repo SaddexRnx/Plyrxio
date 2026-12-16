@@ -24,7 +24,9 @@ function aiErrorMessage(error: unknown) {
   return message || "AI translation failed.";
 }
 
-export async function translateBatch(data: TranslateInput): Promise<{ lines: string[]; error?: string }> {
+export async function translateBatch(
+  data: TranslateInput,
+): Promise<{ lines: string[]; error?: string }> {
   const key = assertBuiltinAiAllowed();
 
   const gateway = createAiGatewayProvider(key);
