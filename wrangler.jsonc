@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "plyrxio",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "routes": [
+    {
+      "pattern": "plyrxio.sdxrnx.xyz",
+      "custom_domain": true
+    }
+  ],
+  "workers_dev": false,
+  "observability": {
+    "enabled": true
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "SUPABASE_URL": "https://mizqwhsjflgbmlwokxxl.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_hYwga5WvTtTaDX1XN3wbAA_2ICt9HrD"
+  }
+}

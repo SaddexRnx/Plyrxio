@@ -1,0 +1,2 @@
+REVOKE EXECUTE ON FUNCTION public.increment_quota(UUID, NUMERIC, INTEGER, INTEGER, INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.increment_quota(UUID, NUMERIC, INTEGER, INTEGER, INTEGER) TO service_role;
