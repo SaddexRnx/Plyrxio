@@ -70,7 +70,7 @@ function Section({
   return (
     <section
       id={id}
-      className="scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.03] p-6"
+      className="scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-6"
     >
       <div className="mb-4 flex items-center gap-2 text-white">
         <Icon className="h-5 w-5" />
@@ -185,7 +185,7 @@ while (true) {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-8 px-5 py-10 lg:grid-cols-[220px_1fr]">
+      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-5 py-10 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="hidden lg:block">
           <nav className="sticky top-24 space-y-1 text-sm">
             {[
@@ -207,7 +207,7 @@ while (true) {
           </nav>
         </aside>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/70">
               <BookOpen className="h-3.5 w-3.5" /> Documentation
@@ -234,11 +234,12 @@ while (true) {
                   dashboard
                 </Link>{" "}
                 → <strong>Embeds</strong> → create a project. You get a{" "}
-                <code className="rounded bg-black/40 px-1">public_embed_id</code>.
+                <code className="rounded bg-black/40 px-1 break-words">public_embed_id</code>.
               </li>
               <li>
                 Add your allowed domains (wildcards like{" "}
-                <code className="rounded bg-black/40 px-1">*.example.com</code> supported).
+                <code className="rounded bg-black/40 px-1 break-words">*.example.com</code>{" "}
+                supported).
               </li>
               <li>Paste the iframe snippet below into your site.</li>
             </ol>
@@ -335,11 +336,13 @@ while (true) {
             </p>
             <ul className="list-disc space-y-1 pl-5 text-white/70">
               <li>
-                Prefix: <code className="rounded bg-black/40 px-1">plx_live_…</code>
+                Prefix: <code className="rounded bg-black/40 px-1 break-words">plx_live_…</code>
               </li>
               <li>
                 Auth header:{" "}
-                <code className="rounded bg-black/40 px-1">Authorization: Bearer plx_live_…</code>
+                <code className="rounded bg-black/40 px-1 break-words">
+                  Authorization: Bearer plx_live_…
+                </code>
               </li>
               <li>
                 Revoke anytime — callers get <code>401</code> immediately.

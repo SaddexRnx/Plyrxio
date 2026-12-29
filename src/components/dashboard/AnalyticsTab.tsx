@@ -78,14 +78,14 @@ export function AnalyticsTab() {
       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <div className="mb-3 text-sm font-medium">Daily activity</div>
         {data?.timeline.length ? (
-          <div className="flex h-40 items-end gap-1">
+          <div className="flex h-40 items-end gap-px sm:gap-1">
             {data.timeline.map((d) => {
               const total = d.views + d.translations;
               const h = Math.round((total / maxDay) * 100);
               return (
                 <div
                   key={d.date}
-                  className="group flex flex-1 flex-col items-center gap-1"
+                  className="group flex h-full min-w-0 flex-1 justify-end flex-col items-center gap-1"
                   title={`${d.date}: ${d.views} views, ${d.translations} translations`}
                 >
                   <div

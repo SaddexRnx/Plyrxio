@@ -116,42 +116,42 @@ function Dashboard() {
           </p>
         </section>
 
-        <div className="mb-5 flex gap-1 rounded-lg border border-white/10 bg-white/[0.03] p-1 text-sm overflow-x-auto">
+        <div className="mb-5 grid grid-cols-3 gap-1 rounded-lg border border-white/10 bg-white/[0.03] p-1 text-xs sm:text-sm md:flex">
           <button
             onClick={() => setTab("embeds")}
-            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "embeds" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-1 py-2.5 transition sm:px-3 sm:py-2 ${tab === "embeds" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
           >
-            <Boxes className="h-4 w-4" /> Embeds
+            <Boxes className="h-4 w-4 shrink-0" /> Embeds
           </button>
           <button
             onClick={() => setTab("analytics")}
-            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "analytics" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-1 py-2.5 transition sm:px-3 sm:py-2 ${tab === "analytics" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
           >
-            <BarChart3 className="h-4 w-4" /> Analytics
+            <BarChart3 className="h-4 w-4 shrink-0" /> Analytics
           </button>
           <button
             onClick={() => setTab("jobs")}
-            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "jobs" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-1 py-2.5 transition sm:px-3 sm:py-2 ${tab === "jobs" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
           >
-            <ListChecks className="h-4 w-4" /> Jobs
+            <ListChecks className="h-4 w-4 shrink-0" /> Jobs
           </button>
           <button
             onClick={() => setTab("costs")}
-            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "costs" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-1 py-2.5 transition sm:px-3 sm:py-2 ${tab === "costs" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
           >
-            <Coins className="h-4 w-4" /> Costs
+            <Coins className="h-4 w-4 shrink-0" /> Costs
           </button>
           <button
             onClick={() => setTab("ai")}
-            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "ai" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-1 py-2.5 transition sm:px-3 sm:py-2 ${tab === "ai" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
           >
-            <Settings2 className="h-4 w-4" /> AI provider
+            <Settings2 className="h-4 w-4 shrink-0" /> AI provider
           </button>
           <button
             onClick={() => setTab("dev")}
-            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 transition ${tab === "dev" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
+            className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-1 py-2.5 transition sm:px-3 sm:py-2 ${tab === "dev" ? "bg-white/10 text-white" : "text-white/60 hover:text-white"}`}
           >
-            <Code2 className="h-4 w-4" /> Developer
+            <Code2 className="h-4 w-4 shrink-0" /> Developer
           </button>
         </div>
 
@@ -237,8 +237,8 @@ function AiSettingsCard({
 
   return (
     <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
           <div className="text-xs uppercase tracking-wide text-white/50">AI provider</div>
           <div className="mt-1 text-lg font-semibold">Bring your own key</div>
           <p className="mt-1 text-xs text-white/50">
@@ -246,7 +246,7 @@ function AiSettingsCard({
             encrypted at rest.
           </p>
         </div>
-        <label className="inline-flex items-center gap-2 text-xs">
+        <label className="inline-flex shrink-0 items-center gap-2 text-xs">
           <input
             type="checkbox"
             checked={enabled}
@@ -280,7 +280,7 @@ function AiSettingsCard({
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder={settings?.hasApiKey ? "Leave blank to keep existing" : "sk-or-v1-…"}
-              className="flex-1 rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm"
+              className="min-w-0 flex-1 rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm"
             />
             <button
               type="button"
@@ -386,8 +386,8 @@ function OpenRouterGuide() {
         </li>
         <li>
           Paste it above, leave the base URL as{" "}
-          <code className="rounded bg-black/40 px-1">https://openrouter.ai/api/v1</code>, tick{" "}
-          <em>Enabled</em>, and hit <em>Save</em>.
+          <code className="rounded bg-black/40 px-1 break-words">https://openrouter.ai/api/v1</code>
+          , tick <em>Enabled</em>, and hit <em>Save</em>.
         </li>
         <li>
           Use any <code className="rounded bg-black/40 px-1">:free</code> model — Plyrxio will retry

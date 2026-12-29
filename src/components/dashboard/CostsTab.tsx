@@ -22,7 +22,7 @@ export function CostsTab() {
   const t = data.totals;
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Credits (30d)" value={t.credits.toFixed(3)} icon={Coins} />
         <Stat label="STT minutes" value={t.sttMinutes.toFixed(1)} icon={Cloud} />
         <Stat label="Tokens in" value={fmt(t.tokensIn)} icon={Sparkles} />
@@ -44,7 +44,7 @@ export function CostsTab() {
               return (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 text-sm"
                 >
                   <div className="flex items-center gap-2">
                     <Icon className="h-4 w-4 text-white/60" />
@@ -55,7 +55,7 @@ export function CostsTab() {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-4 text-xs text-white/60">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/60">
                     <span>{p.events} calls</span>
                     {p.sttMinutes > 0 && <span>{p.sttMinutes.toFixed(1)} min</span>}
                     {p.tokensIn + p.tokensOut > 0 && (

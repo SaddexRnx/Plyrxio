@@ -81,7 +81,7 @@ export function DeveloperTab({ origin }: { origin: string }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Key name (e.g. Production server)"
-            className="flex-1 min-w-[220px] rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm"
+            className="min-w-[min(220px,100%)] flex-1 rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm"
           />
           <button
             onClick={onCreate}
@@ -98,7 +98,7 @@ export function DeveloperTab({ origin }: { origin: string }) {
               <ShieldAlert className="h-4 w-4" /> Copy this key now — it won't be shown again.
             </div>
             <div className="mt-2 flex items-center gap-2">
-              <code className="flex-1 truncate rounded bg-black/40 px-2 py-1.5 font-mono text-xs">
+              <code className="min-w-0 flex-1 truncate rounded bg-black/40 px-2 py-1.5 font-mono text-xs">
                 {freshToken}
               </code>
               <button
@@ -181,10 +181,12 @@ export function DeveloperTab({ origin }: { origin: string }) {
           Enqueue a translate job, then poll for the result. All endpoints require a Bearer API key.
         </p>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <div>
-            <div className="mb-1 flex items-center justify-between">
-              <div className="text-xs font-medium text-white/70">POST /api/public/v1/translate</div>
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="min-w-0">
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <div className="min-w-0 break-words text-xs font-medium text-white/70">
+                POST /api/public/v1/translate
+              </div>
               <button
                 onClick={() => copy(curlTranslate)}
                 className="rounded-md border border-white/10 bg-white/5 p-1.5 hover:bg-white/10"
@@ -199,9 +201,11 @@ export function DeveloperTab({ origin }: { origin: string }) {
               Returns <code>{'{ id, status: "queued" }'}</code> with HTTP 202.
             </p>
           </div>
-          <div>
-            <div className="mb-1 flex items-center justify-between">
-              <div className="text-xs font-medium text-white/70">GET /api/public/v1/jobs/:id</div>
+          <div className="min-w-0">
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <div className="min-w-0 break-words text-xs font-medium text-white/70">
+                GET /api/public/v1/jobs/:id
+              </div>
               <button
                 onClick={() => copy(curlStatus)}
                 className="rounded-md border border-white/10 bg-white/5 p-1.5 hover:bg-white/10"

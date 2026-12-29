@@ -115,14 +115,14 @@ function AuthPage() {
               Continue with Google
             </button>
 
-            <div className="my-4 flex items-center gap-3 text-xs text-white/40">
+            <div className="mt-4 -mb-2 flex items-center gap-3 text-xs text-white/40">
               <div className="h-px flex-1 bg-white/10" /> or email{" "}
               <div className="h-px flex-1 bg-white/10" />
             </div>
           </>
         )}
 
-        <form onSubmit={onSubmit} className="space-y-3">
+        <form onSubmit={onSubmit} className="mt-6 space-y-3">
           <input
             type="email"
             required

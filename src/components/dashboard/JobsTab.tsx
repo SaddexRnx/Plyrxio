@@ -33,8 +33,8 @@ export function JobsTab() {
 
   return (
     <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
           <div className="text-xs uppercase tracking-wide text-white/50">Background jobs</div>
           <div className="mt-1 text-lg font-semibold">Recent activity</div>
           <p className="mt-1 text-xs text-white/50">
@@ -44,7 +44,7 @@ export function JobsTab() {
         </div>
         <button
           onClick={() => refetch()}
-          className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-xs hover:bg-white/10"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-xs hover:bg-white/10"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} /> Refresh
         </button>

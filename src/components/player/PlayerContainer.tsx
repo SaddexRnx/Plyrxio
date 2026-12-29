@@ -1872,12 +1872,14 @@ export function PlayerContainer({
       <motion.div
         animate={{ opacity: uiVisible && !panelOverlayOpen ? 1 : 0, y: uiVisible ? 0 : -6 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none absolute left-5 top-5 z-10"
+        className="pointer-events-none absolute left-5 right-[9.5rem] top-5 z-10 sm:right-56"
       >
         <div className="text-xs font-medium uppercase tracking-widest text-white/50">
           {src ? "Now playing" : "Live · Aurora Labs"}
         </div>
-        <div className="text-lg font-semibold text-white">{title ?? "Q3 Earnings Call"}</div>
+        <div className="truncate text-lg font-semibold text-white">
+          {title ?? "Q3 Earnings Call"}
+        </div>
       </motion.div>
 
       {/* Top-right buttons */}
@@ -1949,7 +1951,7 @@ export function PlayerContainer({
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
             data-player-overlay
-            className="absolute right-5 top-16 z-[90] flex max-h-[calc(100vh-6rem)] w-[min(360px,calc(100%-2.5rem))] flex-col overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-black/85 p-4 backdrop-blur-2xl"
+            className="absolute right-5 top-16 z-[90] flex max-h-[calc(100%-5rem)] w-[min(360px,calc(100%-2.5rem))] flex-col overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-black/85 p-4 backdrop-blur-2xl"
           >
             <div className="mb-3 flex items-center justify-between">
               <div className="text-sm font-semibold text-white">Caption source</div>
@@ -2780,7 +2782,7 @@ export function PlayerContainer({
             transition={{ duration: 0.18 }}
             onClick={(e) => e.stopPropagation()}
             data-player-overlay
-            className="absolute left-1/2 top-1/2 z-40 w-[min(340px,90%)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/10 bg-black/80 p-5 backdrop-blur-2xl"
+            className="absolute left-1/2 top-1/2 z-40 max-h-[90%] w-[min(340px,90%)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/10 bg-black/80 p-5 backdrop-blur-2xl"
           >
             <div className="mb-3 text-sm font-semibold text-white">Keyboard shortcuts</div>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
